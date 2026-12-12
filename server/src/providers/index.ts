@@ -1,4 +1,4 @@
-import type { Platform } from '@freellmapi/shared/types.js';
+import type { Platform } from '@librepool/shared/types.js';
 import type { BaseProvider } from './base.js';
 import { GoogleProvider } from './google.js';
 import { OpenAICompatProvider } from './openai-compat.js';
@@ -29,6 +29,18 @@ import { GizmoProvider } from './gizmo.js';
 import { BlockRunProvider } from './blockrun.js';
 import { MoondreamProvider } from './moondream.js';
 import { JamaiProvider } from './jamai.js';
+import { GonkaProvider } from './gonka.js';
+import { AIHubMixProvider } from './aihubmix.js';
+import { WatsonxProvider } from './watsonx.js';
+import { NousProvider } from './nous.js';
+import { ArliProvider } from './arli.js';
+import { LlmkiwiProvider } from './llmkiwi.js';
+import { MeganovaProvider } from './meganova.js';
+import { MixlayerProvider } from './mixlayer.js';
+import { MoarkProvider } from './moark.js';
+import { SenseNovaProvider } from './sensenova.js';
+import { TokenHarborProvider } from './tokenharbor.js';
+import { ZroProvider } from './zro.js';
 import { NabhProvider } from './nabh.js';
 import { NovaiProvider } from './novai.js';
 import { FreeInferenceProvider } from './freeinference.js';
@@ -39,6 +51,7 @@ import { Router9Provider } from './router9.js';
 import { SeptorProvider } from './septor.js';
 import { ClodProvider } from './clod.js';
 import { SpeechifyProvider } from './speechify.js';
+import { VarosityProvider } from './varosity.js';
 import { FreeAiProvider } from './freeai.js';
 import { BlazeProvider } from './blaze.js';
 import { LucidityProvider } from './lucidity.js';
@@ -85,7 +98,7 @@ register(new OpenAICompatProvider({
 // Responses objects back to Chat Completions and handles flex-only models.
 // Sail grants $5 in free credits every month when a payment method is attached;
 // usage beyond that grant is pay-as-you-go. Live-tested 2026-09-01. Model rows
-// stay in Oracle so the existing Premium-now / Free-after-30-days gate applies.
+// stay in Oracle so the existing Premium-now / Free-after-15-days gate applies.
 register(new SailProvider());
 register(new AclideProvider());
 register(new SpekaProvider());
@@ -100,6 +113,140 @@ register(new GizmoProvider());
 register(new BlockRunProvider());
 register(new MoondreamProvider());
 register(new JamaiProvider());
+// Gonka Broker — OpenAI-compatible proxy (proxy.gonkabroker.com/v1). Free tier
+// is >=1M tokens/month, resetting on the 1st; no card, phone verification on
+// signup. Reasoning arrives in a dedicated `reasoning` field (mapped to
+// reasoning_content by the adapter); GET /test-auth validates keys. Live
+// /v1/models probe 2026-11-08: exactly 4 models (MiniMax M2.7, DeepSeek V4
+// Flash, GLM-5.3-Flash, BAAI/bge-m3 embeddings). Model rows live only in the
+// signed catalog, never in bundled seeds.
+register(new GonkaProvider());
+// AIHubMix — OpenAI-compatible gateway (aihubmix.com/v1). Free pool is 1M
+// tokens/day shared across the `-free` / `:free`-suffixed routes after a
+// one-time >=$1 top-up that stays as balance; 100 req/day, 5-10 req/min. The
+// free roster churns, so the adapter guards on the suffix, not a frozen list.
+// /v1/models is public, so there is no key-validation endpoint (KiosAPI
+// pattern: supportsKeyValidation=false). Live /v1/models probe 2026-11-08:
+// 662 models, 42 free. Model rows live only in the signed catalog.
+register(new AIHubMixProvider());
+// IBM watsonx.ai Lite — custom adapter: IAM token exchange plus project_id on
+// the native /ml/v1/text/chat and /ml/v1/text/chat_stream endpoints (IBM Cloud
+// API docs, read 2026-11-08). Free tier is 300K foundation-model tokens/month
+// and 20 CUH/month at 2 req/sec; a card is held for identity verification but
+// Lite never bills. Credential is project_id:api_key (JamAI composite form);
+// region comes from WATSONX_URL, default us-south. NOT live-probed: no IBM
+// Cloud account was available, so the adapter is built from the official docs
+// and the seeded model ids' Lite availability is unverified. Model rows live
+// only in the signed catalog.
+register(new WatsonxProvider());
+// Nous Portal — OpenAI-compatible inference API (inference-api.nousresearch.com/v1).
+// Free plan is $0 for :free models only: 50 RPM / 500,000 TPM, no published
+// monthly token cap; a portal key is required (a keyless chat call returns 402
+// even though the public catalog is readable). The free roster churns, so the
+// adapter guards on the :free suffix, not a frozen list. /v1/models is public,
+// so there is no key-validation endpoint (KiosAPI pattern:
+// supportsKeyValidation=false). Live /v1/models probe 2026-11-08: 396 models,
+// 4 free (solar-mini4, step-3.7-flash, longcat-2.5, beam-1.0). Model rows live
+// only in the signed catalog.
+register(new NousProvider());
+// Arli AI — OpenAI-compatible API (api.arliai.com/v1, vLLM backend). Free plan
+// is $0, no card: exactly one permanently free model,
+// Qwen3.5-27B-Derestricted, max 12K context (the model natively advertises
+// 262K), 1 request at a time, delayed responses. Every other model is a
+// 5-request / 2-day trial on free accounts — not a routing lane, not seeded,
+// and refused by the adapter. GET /v1/models requires a Bearer key (401
+// without one, verified live 2026-11-08), so the base class's default
+// validation applies. No key prefix is published. The catalog is dominated by
+// "derestricted" (uncensored) fine-tunes. Model rows live only in the signed
+// catalog.
+register(new ArliProvider());
+// LLM.kiwi — OpenAI-compatible chat API (api.llm.kiwi/v1). Free plan is €0,
+// no card (Google/GitHub OAuth sign-in, 3 active keys); no numeric quota is
+// published anywhere in the official docs, so there is no token figure to add
+// to the floor — a rate-limited uncapped lane, never summed. Live GET
+// /v1/models 2026-11-08 (pulled 3x, identical): 5 models, all free; `hrllm`
+// is described in the docs but absent from the live list, so it is not
+// seeded. Keys begin `sk_kiwi_` (official quickstart). GET /v1/models is
+// public, so it cannot validate a key: validateKey sends a minimal chat call
+// (model `auto`, max_tokens 1). `auto` is a router, so the identity check is
+// skipped for it. Tool calling is not documented. Model rows live only in
+// the signed catalog.
+register(new LlmkiwiProvider());
+// MegaNova AI — OpenAI-compatible inference API (api.meganova.ai/v1). Free
+// Tier 1 (Explorer) is $0, no card: 50 requests/day per free model, 60 RPM /
+// 200,000 TPM, reset 00:00 UTC. Inference keys begin `sk-` (live-verified:
+// the endpoint rejects `ak_` keys outright — those belong to the Platform /
+// billing API, not inference). Manta Pro 1.0 and GLM-4.7-Flash are tagged
+// "free" in the live list but get 0 RPD at Tier 1 — they need the $1 Tier 2
+// deposit, so they are not seeded. GET /v1/models is public, so it cannot
+// validate a key: validateKey sends a minimal chat call (Manta Mini,
+// max_tokens 1). ToS Annex A: free modules are "for evaluation and
+// interactive use only" — high-throughput/production use may lead to
+// suspension; flag before routing production traffic here. Model rows live
+// only in the signed catalog.
+register(new MeganovaProvider());
+// Mixlayer — OpenAI-compatible inference API (mixlayer.ai/v1; models.mixlayer.ai/v1
+// answers identically). Free tier is $0, no card: the `-free` models need no
+// prepaid credit (paid models return 402 on an empty balance); no numeric
+// RPM/TPM is published — limits are per organization and per model,
+// unpublished. The guard is a `-free` suffix rule, not a frozen list. GET
+// /v1/models requires a Bearer key (401 without one, verified live
+// 2026-11-08 on both hosts), so the base class's default validation applies.
+// No key prefix is published. Live evidence: docs quickstart + pricing page
+// (docs.mixlayer.com, read 2026-11-08); /v1/models probe 2026-11-08 returned
+// 401 without a key on both hosts. Model rows live only in the signed catalog.
+register(new MixlayerProvider());
+// Moark (Gitee AI) — OpenAI-compatible API (api.moark.com/v1). Free tier is
+// the "free experience access token": 100 calls/day per user across the
+// featured models, nothing bought (FAQ Q6, read 2026-11-08); at the cap the
+// API returns 400 已达到最大当日免费 API 使用次数… (FAQ Q17). Models marked
+// "free" in the square need a purchased resource package of any amount (FAQ
+// Q1) — not seeded. Only deepseek-v4-flash-0731 is confirmed callable on the
+// free token (vendor Claude Code guide + independent probe, verified
+// 2026-11-05); the featured roster is published only on the client-rendered
+// square, so the adapter guards on that one confirmed id. GET /v1/models is
+// public (live probe 2026-11-08: 200, 214 models), so there is no
+// key-validation endpoint (KiosAPI pattern: supportsKeyValidation=false).
+// Sign-in is via a Gitee account; non-mainland phone acceptance is
+// unverified. No key prefix is published. Model rows live only in the signed
+// catalog.
+register(new MoarkProvider());
+// SenseNova — OpenAI-compatible Token Plan API (token.sensenova.ai/v1).
+// Free tier is $0 during the public beta, no card: 1,500 requests per
+// model every rolling 5 hours, up to 20 keys. No permanent free tier is
+// published — paid Lite/Pro tiers are coming soon, so this lane is
+// beta-scoped. The China endpoint (token.sensenova.cn/v1) is a separate
+// platform with non-interchangeable keys. GET /v1/models requires a key
+// (401 without one, verified live 2026-11-08). No free-route guard: every
+// model on the global endpoint is $0 during the beta, and the roster
+// churns, so the signed catalog gates routable ids. Model rows live only
+// in the signed catalog.
+register(new SenseNovaProvider());
+// Token Harbor — OpenAI-compatible gateway (tokenharbor.ai/v1). Free plan
+// is $0, no card: a rolling 7-day list-price value allowance (amount
+// unpublished) shared across the :free routes, 60 req/min and 1,800
+// req/hour per account. The :free routes must be enabled in the dashboard
+// first; while enabled their prompts may be retained for diagnostics. The
+// free roster rotates, so the adapter guards on the :free suffix, not a
+// frozen list. GET /v1/models requires a key (401 invalid_api_key without
+// one, verified live 2026-11-08). Live Models page 2026-11-08: 2 free
+// (deepseek-v4.1-flash:free, mimo-v2.6-flash:free); TH-Rudder is
+// Webchat-only, not an API model. Model rows live only in the signed
+// catalog.
+register(new TokenHarborProvider());
+// Zro — OpenAI-compatible inference API (zro.moonmath.ai/v1). Free plan is
+// $0: daily usage on deepseek-v4.1-flash and glm-5.3-flash only, resetting
+// every calendar day; the allowance amount is unpublished, so seed rows carry
+// null limits. An account and API key are required (keys start `sk-`, so no
+// key-prefix detection; `ZRO_` matches the documented `ZRO_API_KEY` env var).
+// The quickstart asks new accounts to subscribe or add a usage pack, so a
+// card-free Free-only signup is unverified. The two free models are served in
+// different regions (DeepSeek US, GLM Europe) per the model pages. GET
+// /v1/models is key-gated (401 without a key, verified live 2026-11-08), so
+// the base class's default validation applies. The free set is frozen (the
+// Free plan names exactly two models); `auto` and the paid models are
+// rejected before any fetch. Model rows live only in the signed catalog.
+register(new ZroProvider());
 register(new NabhProvider());
 register(new NovaiProvider());
 register(new FreeInferenceProvider());
@@ -119,11 +266,12 @@ register(new ElectronHubProvider());
 register(new ExperientialProvider());
 // Router9 has shared monthly credits; Septor's zero-price models share daily
 // quota (its signup credit is one-time). Model rows live only in Oracle so
-// the existing Premium-now / Free-after-30-days gate remains authoritative.
+// the existing Premium-now / Free-after-15-days gate remains authoritative.
 register(new Router9Provider());
 register(new SeptorProvider());
 register(new ClodProvider());
 register(new SpeechifyProvider());
+register(new VarosityProvider());
 register(new FreeAiProvider());
 register(new BlazeProvider());
 // Five more OpenAI-compatible gateways. Each pins the response model to the
@@ -211,7 +359,7 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://openrouter.ai/api/v1',
   extraHeaders: {
     'HTTP-Referer': 'http://localhost:3001',
-    'X-Title': 'FreeLLMAPI',
+    'X-Title': 'LibrePool',
   },
   // #1403: OpenRouter reports the key's real credit balance and hard limit on
   // its key-info endpoint (outside /api/v1). limit/remaining are USD amounts
@@ -369,7 +517,7 @@ register(new OpenAICompatProvider({
 // underneath, so watch for reversion to paid. ~30 concurrent requests succeed
 // before 429s (no documented RPM/RPD). Free key from platform.agnes-ai.com,
 // no card. Catalog rows live in the catalog (premium → age into free); not
-// shipped as freeapi model migrations.
+// shipped as librepool model migrations.
 // agnes-2.0-flash reasons before answering (live-probed 20s TTFB on a
 // one-word completion, 2026-07-11), so the default 15s timeout aborted it;
 // 60s matches the other reasoning-hosting platforms.
@@ -394,7 +542,7 @@ register(new OpenAICompatProvider({
 // reka-flash-3 (text reasoning) and reka-edge-2603 (natively multimodal —
 // accepts image/video input). Balance is dashboard-only (no credits API).
 // Catalog rows live in the catalog (premium → age into free); they are NOT
-// shipped as freeapi model migrations.
+// shipped as librepool model migrations.
 register(new OpenAICompatProvider({
   platform: 'reka',
   name: 'Reka',
@@ -435,7 +583,7 @@ register(new OpenAICompatProvider({
   name: 'Routeway',
   baseUrl: 'https://api.routeway.ai/v1',
   extraHeaders: {
-    'User-Agent': 'Mozilla/5.0 FreeLLMAPI/1.0',
+    'User-Agent': 'Mozilla/5.0 LibrePool/1.0',
   },
 }));
 
@@ -464,7 +612,7 @@ register(new OpenAICompatProvider({
 
 // Aion Labs — OpenAI-compatible aggregator (api.aionlabs.ai/v1). Free key from
 // aionlabs.ai (no card); recurring free availability is catalog-managed so
-// premium users see rows immediately and free users get them after 30 days.
+// premium users see rows immediately and free users get them after 15 days.
 register(new OpenAICompatProvider({
   platform: 'aion',
   name: 'Aion Labs',
@@ -473,7 +621,7 @@ register(new OpenAICompatProvider({
 
 // Requesty — OpenAI-compatible router (router.requesty.ai/v1). Free key from
 // requesty.ai (no card); free model rows age into the public monthly catalog
-// through the standard 30-day gate.
+// through the standard 15-day gate.
 register(new OpenAICompatProvider({
   platform: 'requesty',
   name: 'Requesty',
@@ -488,7 +636,7 @@ register(new OpenAICompatProvider({
   name: 'NavyAI',
   baseUrl: 'https://api.navy/v1',
   extraHeaders: {
-    'User-Agent': 'FreeLLMAPI/1.0',
+    'User-Agent': 'LibrePool/1.0',
   },
 }));
 
@@ -497,7 +645,7 @@ register(new OpenAICompatProvider({
 // probed 2026-07-09: `mistral-large`, `mistral-medium-3-5`, and `tencent-hy3`
 // answered 200 with a zero-balance account; the rest of /v1/models was
 // credit- or plan-gated. Catalog rows live in the Oracle catalog (premium now,
-// free after the 30-day model-age gate).
+// free after the 15-day model-age gate).
 register(new OpenAICompatProvider({
   platform: 'nara',
   name: 'NaraRouter',
@@ -507,7 +655,7 @@ register(new OpenAICompatProvider({
 // SEA-LION (AI Singapore) — OpenAI-compatible first-party API (api.sea-lion.ai/v1).
 // Free key from sea-lion.ai (Google sign-in, no card, no region wall); recurring
 // free tier at 10 RPM. Catalog rows live in the Oracle catalog (premium now, free
-// after the 30-day model-age gate).
+// after the 15-day model-age gate).
 register(new OpenAICompatProvider({
   platform: 'sealion',
   name: 'SEA-LION',
@@ -520,7 +668,7 @@ register(new OpenAICompatProvider({
 // are intentionally unpublished (429 on cap) and free routes never fall back
 // to paid models, so a 429 is a clean quota signal, not a wallet risk.
 // Live-verified 2026-08-15. Catalog rows live in the Oracle catalog (premium
-// now, free after the 30-day model-age gate).
+// now, free after the 15-day model-age gate).
 register(new OpenAICompatProvider({
   platform: 'orcarouter',
   name: 'OrcaRouter',
@@ -538,7 +686,7 @@ register(new OpenAICompatProvider({
 // key) is a real check; no validateUrl override needed. A burst of parallel
 // requests trips an account-wide 429 on every :free model for several
 // minutes, which is why provider-quota pools the platform as one allowance.
-// Catalog rows live in the hosted catalog (premium now, free after the 30-day
+// Catalog rows live in the hosted catalog (premium now, free after the 15-day
 // model-age gate).
 register(new OpenAICompatProvider({
   platform: 'unorouter',
@@ -557,7 +705,7 @@ register(new OpenAICompatProvider({
 // positive — validateUrl points at /v1/usage instead, which 401s on a missing
 // or invalid ClientApiKey ("Invalid or disabled ClientApiKey"). Accepts
 // Authorization: Bearer or x-api-key. Catalog rows live in the hosted catalog
-// (premium now, free after the 30-day model-age gate); the ids in #947 are
+// (premium now, free after the 15-day model-age gate); the ids in #947 are
 // unverified against a live account and are candidates for catalog authoring,
 // where a bad id is caught by the health check instead of shipped as a default.
 register(new OpenAICompatProvider({
@@ -565,6 +713,63 @@ register(new OpenAICompatProvider({
   name: 'xKiro',
   baseUrl: 'https://api.xkiro.com/v1',
   validateUrl: 'https://api.xkiro.com/v1/usage',
+}));
+
+// CrowLLM (crowllm.com) — OpenAI-compatible aggregator; base URL
+// https://crowllm.com/v1. Free lane needs no card or top-up (own pricing
+// page, checked 2026-12-12). GET /v1/models and GET /api/pricing are public;
+// the seeded ids are the ones priced model_ratio=0/model_price=0 in the
+// 'free' group on 2026-12-12 (21 ids; three other ':free' ids were metered
+// and are excluded). Serving not probed (no key held). Catalog rows live in
+// the hosted catalog (premium now, free after the 15-day model-age gate).
+// Added 2026-12-12 via r/FreeAICredits provider discovery.
+register(new OpenAICompatProvider({
+  platform: 'crowllm',
+  name: 'CrowLLM',
+  baseUrl: 'https://crowllm.com/v1',
+}));
+
+// SandBase (sandbase.ai) — OpenAI-compatible gateway at api.sandbase.ai/v1.
+// deepseek/deepseek-v4.1-flash:free listed $0/$0, 1M context, 30 req/min on
+// the free tier (own model card, checked 2026-12-12); no card to start.
+// GET /v1/models 401s without a key, so default key validation is a real
+// check. Serving not probed (no key held). Catalog rows live in the hosted
+// catalog. Added 2026-12-12 via r/FreeAICredits provider discovery.
+register(new OpenAICompatProvider({
+  platform: 'sandbase',
+  name: 'SandBase',
+  baseUrl: 'https://api.sandbase.ai/v1',
+}));
+
+// Meta Model API (dev.meta.ai) — OpenAI-compatible Chat Completions at
+// https://api.meta.ai/v1, Bearer MODEL_API_KEY created in the dev.meta.ai
+// dashboard (API keys tab). TEMPORARY free lane approved by Alex 2026-12-12:
+// muse-ember-1.1 is free Dec 8 until 11:59pm PT Dec 15, 2026, rate limited
+// to 150 RPM / 3,000,000 TPM per team while free; after that $0.07 input /
+// $0.002 cached / $0.35 output per 1M tokens (own pricing docs, checked
+// 2026-12-12). The catalog seed row must be removed/rechecked Dec 16, 2026
+// (review item in the r/FreeAICredits state file). Serving not probed (no
+// key held). Added 2026-12-12 via r/FreeAICredits provider discovery.
+register(new OpenAICompatProvider({
+  platform: 'meta',
+  name: 'Meta Model API',
+  baseUrl: 'https://api.meta.ai/v1',
+}));
+
+// Runcomputer (runcomputer.id) — OpenAI-compatible aggregator at
+// https://api.runcomputer.id/v1, email signup, no card (top-up via
+// QRIS/USDT for paid models). AMBIGUOUS free claim, added on Alex's
+// explicit approval 2026-12-12: the own /beli-api-key page says
+// deepseek-v4.1-flash-1017 and subq-savant-1.4-free are free without
+// top-up, while the own price table lists both at $0.005 input /
+// $0.005 output per 1M tokens, and no free quota or rate limit is
+// published anywhere on the site (checked 2026-12-12). /v1/models 401s
+// keyless. Serving not probed (no key held). Added 2026-12-12 via
+// r/FreeAICredits provider discovery.
+register(new OpenAICompatProvider({
+  platform: 'runcomputer',
+  name: 'Runcomputer',
+  baseUrl: 'https://api.runcomputer.id/v1',
 }));
 
 // ModelScope (魔搭社区, Alibaba) — OpenAI-compatible inference API

@@ -72,6 +72,7 @@ export const PREFIX_MAP: Record<string, string> = {
   JAMAI_: 'jamai',
   NABH_: 'nabh',
   NOVAI_: 'novai',
+  VAROSITY_: 'varosity',
   FREEINFERENCE_: 'freeinference',
   FREEMODEL_: 'freemodel',
   GOOGLE_: 'google',
@@ -149,6 +150,11 @@ export const PREFIX_MAP: Record<string, string> = {
   UNOROUTER_: 'unorouter',
   UNO_ROUTER_: 'unorouter',
   XKIRO_: 'xkiro',
+  CROWLLM_: 'crowllm',
+  SANDBASE_: 'sandbase',
+  META_: 'meta',
+  MODEL_API_: 'meta',
+  RUNCOMPUTER_: 'runcomputer',
   MODELSCOPE_: 'modelscope',
   MODEL_SCOPE_: 'modelscope',
   ANYAPI_: 'anyapi',
@@ -165,6 +171,22 @@ export const PREFIX_MAP: Record<string, string> = {
   XFYUN_: 'xfyun',
   SPARK_: 'xfyun',
   IFLYTEK_: 'xfyun',
+  GONKA_: 'gonka',
+  GONKABROKER_: 'gonka',
+  AIHUBMIX_: 'aihubmix',
+  WATSONX_: 'watsonx',
+  NOUS_PORTAL_: 'nous',
+  NOUS_: 'nous',
+  ARLIAI_: 'arli',
+  ARLI_AI_: 'arli',
+  LLM_KIWI_: 'llmkiwi',
+  MEGANOVA_: 'meganova',
+  SENSENOVA_: 'sensenova',
+  TOKEN_HARBOR_: 'tokenharbor',
+  THK_LIVE_: 'tokenharbor',
+  THK_: 'tokenharbor',
+  ZRO_: 'zro',
+  LLM7_: 'llm7',
 };
 
 export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
@@ -197,6 +219,8 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   jamai: 'jamai',
   nabh: 'nabh',
   novai: 'novai',
+  varosity: 'varosity',
+  'varosity.ai': 'varosity',
   freeinference: 'freeinference',
   'freeinference.org': 'freeinference',
   freemodel: 'freemodel',
@@ -257,6 +281,11 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   unorouter: 'unorouter',
   'uno-router': 'unorouter',
   xkiro: 'xkiro',
+  crowllm: 'crowllm',
+  sandbase: 'sandbase',
+  meta: 'meta',
+  'meta-model-api': 'meta',
+  runcomputer: 'runcomputer',
   modelscope: 'modelscope',
   'model-scope': 'modelscope',
   anyapi: 'anyapi',
@@ -278,10 +307,46 @@ export const AUTH_JSON_PROVIDER_MAP: Record<string, string> = {
   linkup: 'linkup',
   parallel: 'parallel',
   keenable: 'keenable',
+  gonka: 'gonka',
+  gonkabroker: 'gonka',
+  aihubmix: 'aihubmix',
+  watsonx: 'watsonx',
+  nous: 'nous',
+  nousportal: 'nous',
+  arli: 'arli',
+  llmkiwi: 'llmkiwi',
+  'llm.kiwi': 'llmkiwi',
+  meganova: 'meganova',
+  'meganova-ai': 'meganova',
+  mixlayer: 'mixlayer',
+  moark: 'moark',
+  sensenova: 'sensenova',
+  tokenharbor: 'tokenharbor',
+  'token-harbor': 'tokenharbor',
+  zro: 'zro',
+  moonmath: 'zro',
+  llm7: 'llm7',
+  agnes: 'agnes',
+  routeway: 'routeway',
+  bazaarlink: 'bazaarlink',
+  kilo: 'kilo',
+  'kilo-code': 'kilo',
+  zhipu: 'zhipu',
+  'z-ai': 'zhipu',
+  cohere: 'cohere',
 };
 
 export function detectPlatform(prefix: string): string | null {
   return PREFIX_MAP[prefix] ?? null;
+}
+
+/** NVIDIA keys are minted as `nvapi-…` and AMD Radeon (TokenFactory) keys as
+ * `rc-` + 48 hex chars; neither carries an env-name prefix to detect from,
+ * so a bare pasted value would otherwise import with no platform. */
+export function detectPlatformFromValue(value: string): string | null {
+  if (/^nvapi-[A-Za-z0-9_-]{8,}/.test(value)) return 'nvidia';
+  if (/^rc-[0-9a-f]{48}$/i.test(value)) return 'radeon';
+  return null;
 }
 
 export function parseDotEnv(content: string): Array<{ key: string; value: string }> {
@@ -435,7 +500,7 @@ export function parseJson(content: string): Array<{ key: string; value: string }
 }
 
 /**
- * Parse the FreeLLMAPI export JSON format:
+ * Parse the LibrePool export JSON format:
  * { version: 1, exportedAt, source, keys: [{ platform, key, label, baseUrl? }] }
  * Returns key-value pairs compatible with toParsedKeys().
  */
@@ -622,7 +687,7 @@ export function parseAuthJson(content: string): ParseResult {
         continue;
       }
 
-      const platform = AUTH_JSON_PROVIDER_MAP[providerName] ?? null;
+      const platform = AUTH_JSON_PROVIDER_MAP[providerName] ?? detectPlatformFromValue(row.access_token.trim());
       if (!platform) {
         skipped.push(`${providerName}/${label}: no platform mapping`);
         continue;
@@ -786,14 +851,23 @@ function toParsedKeys(pairs: KeyPair[]): ParseResult {
   const skipped: string[] = [];
 
   const project = pairs.find(pair => pair.key.toUpperCase() === 'JAMAI_PROJECT_ID')?.value.trim();
+  const watsonxProject = pairs.find(pair => pair.key.toUpperCase() === 'WATSONX_PROJECT_ID')?.value.trim();
   for (const { key, value: rawValue, platform: statedPlatform, baseUrl, label, models } of pairs) {
     // Project metadata is not itself a credential. Support the SDK's paired
     // environment fields as well as our encrypted/exported composite value.
     if (key.toUpperCase() === 'JAMAI_PROJECT_ID') continue;
+    // watsonx.ai takes the same composite form (project_id:api_key); its
+    // region URL and token/space metadata are not credentials and must never
+    // be imported as keys — WATSONX_URL would otherwise match the WATSONX_
+    // prefix and be stored as a watsonx key.
+    if (key.toUpperCase() === 'WATSONX_PROJECT_ID') continue;
+    if (/^WATSONX_(URL|TOKEN|DEPLOYMENT_SPACE_ID|ZENAPIKEY)$/i.test(key)) continue;
     const value = project && /^JAMAI_(API_KEY|PAT|KEY)$/i.test(key) && !rawValue.includes(':')
-      ? `${project}:${rawValue.trim()}` : rawValue;
+      ? `${project}:${rawValue.trim()}`
+      : watsonxProject && /^WATSONX_(APIKEY|API_KEY|KEY)$/i.test(key) && !rawValue.includes(':')
+        ? `${watsonxProject}:${rawValue.trim()}` : rawValue;
     const prefix = extractPrefix(key);
-    const platform = statedPlatform ?? detectPlatform(prefix);
+    const platform = statedPlatform ?? detectPlatform(prefix) ?? detectPlatformFromValue(value);
     // The name before `=` becomes the stored label (splitRawKey in the import
     // route). Formats that carry a display name — export JSON and CSV column 3
     // — use it here, exactly as parseExportJson does, so an export/import
@@ -835,7 +909,7 @@ export function parseKeysFromFile(content: string, filename: string): ParseResul
   if (ext === '.json' || ext === '.jsonc') {
     const clean = stripTrailingCommas(stripJsoncComments(text));
 
-    // Check for FreeLLMAPI export format first (version + keys array)
+    // Check for LibrePool export format first (version + keys array)
     const exportResult = parseExportJson(clean);
     if (exportResult) return exportResult;
 

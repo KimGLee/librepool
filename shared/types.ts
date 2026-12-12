@@ -106,6 +106,7 @@ export type Platform =
   | 'nabh'
   // Daily-free video route; signed catalog only.
   | 'novai'
+  | 'varosity'
   // Research API; chat and embeddings share a daily quota. Requests are logged.
   | 'freeinference'
   // Personal BYOK client; shared monthly account allowance, Telegram verification.
@@ -136,7 +137,7 @@ export type Platform =
   // AnyAPI — OpenAI-compatible gateway. Free tier is $0/no card/recurring but
   // capped at 100K tokens/day over "free and basic" models only; no RPM/RPD is
   // published. Catalog rows live in the hosted catalog (premium now, free after
-  // 30 days).
+  // 15 days).
   | 'anyapi'
   // AMD Radeon Cloud TokenFactory — OpenAI-compatible shared inference. Its
   // rotating public-model roster is free without consuming instance credits,
@@ -198,26 +199,26 @@ export type Platform =
   // ainative.studio.
   | 'ainative'
   // Aion Labs — OpenAI-compatible aggregator with a no-card free API key.
-  // Catalog rows live in the Oracle catalog (premium now, free after 30 days).
+  // Catalog rows live in the Oracle catalog (premium now, free after 15 days).
   | 'aion'
   // Requesty — OpenAI-compatible router with no-card free models/credits.
-  // Catalog rows live in the Oracle catalog (premium now, free after 30 days).
+  // Catalog rows live in the Oracle catalog (premium now, free after 15 days).
   | 'requesty'
   // NavyAI — OpenAI-compatible unified API. Free plan is 150K tokens/day and
-  // 20 RPM; catalog rows live in the Oracle catalog (premium now, free after 30 days).
+  // 20 RPM; catalog rows live in the Oracle catalog (premium now, free after 15 days).
   | 'navy'
   // NaraRouter — OpenAI-compatible aggregator. Free account key from
   // router.bynara.id after Telegram channel/link verification; free-plan routes
-  // reset daily and are catalog-managed (premium now, free after 30 days).
+  // reset daily and are catalog-managed (premium now, free after 15 days).
   | 'nara'
   // SEA-LION (AI Singapore) — OpenAI-compatible first-party API. Free key
   // (Google sign-in, no card, no region wall) at 10 RPM; catalog rows live in
-  // the Oracle catalog (premium now, free after 30 days).
+  // the Oracle catalog (premium now, free after 15 days).
   | 'sealion'
   // OrcaRouter — OpenAI-compatible aggregator (api.orcarouter.ai/v1). Free key
   // from orcarouter.ai (no card); recurring rate-limited free aliases at $0
   // (never fall back to paid). Catalog rows live in the Oracle catalog
-  // (premium now, free after the 30-day model-age gate).
+  // (premium now, free after the 15-day model-age gate).
   | 'orcarouter'
   // UnoRouter (unorouter.com) — OpenAI-compatible aggregator. The web app is a
   // Next.js site at unorouter.com; the API lives at api.unorouter.com/v1. Free
@@ -226,15 +227,43 @@ export type Platform =
   // Live-probed 2026-08-23: /v1/models is public without a key but 401s on a
   // wrong key, and /v1/chat/completions 401s without a key, so default key
   // validation works. Catalog rows live in the hosted catalog (premium now,
-  // free after the 30-day model-age gate).
+  // free after the 15-day model-age gate).
   | 'unorouter'
   // xKiro (xkiro.com) — OpenAI-compatible gateway at api.xkiro.com/v1. Free key
   // from xkiro.com (no card); free plan is 5M tokens/day on its free models,
   // paid models 403 on a free key.
   // /v1/models is public (200 with no key), so key validation must probe
   // /v1/usage, which 401s on a missing/invalid ClientApiKey. Catalog rows live
-  // in the hosted catalog (premium now, free after the 30-day model-age gate).
+  // in the hosted catalog (premium now, free after the 15-day model-age gate).
   | 'xkiro'
+  // CrowLLM (crowllm.com) — OpenAI-compatible aggregator. Free lane needs no
+  // card or top-up (own pricing page, checked 2026-12-12); the zero-priced
+  // free-group ids are verified against its public /api/pricing (some
+  // ':free'-suffixed ids are metered, so the suffix alone is not the rule).
+  // Catalog rows live in the hosted catalog (premium now, free after the
+  // 15-day model-age gate). Added 2026-12-12 via r/FreeAICredits discovery.
+  | 'crowllm'
+  // SandBase (sandbase.ai) — OpenAI-compatible gateway at api.sandbase.ai/v1.
+  // deepseek/deepseek-v4.1-flash:free is listed $0/$0 with a 30 req/min free
+  // rate limit (own model card, checked 2026-12-12); no card to start. The
+  // 100 free calls/day allowance covers data APIs only, not LLMs. Catalog
+  // rows live in the hosted catalog. Added 2026-12-12 via r/FreeAICredits.
+  | 'sandbase'
+  // Meta Model API (dev.meta.ai) — OpenAI-compatible at api.meta.ai/v1,
+  // Bearer MODEL_API_KEY from the dev.meta.ai dashboard. TEMPORARY lane:
+  // muse-ember-1.1 is free only Dec 8 until 11:59pm PT Dec 15, 2026
+  // (150 RPM / 3M TPM per team while free), then $0.07/$0.35 per 1M tokens
+  // (own pricing docs, checked 2026-12-12). Alex approved adding it anyway
+  // 2026-12-12; the seed row must be removed/rechecked Dec 16, 2026.
+  | 'meta'
+  // Runcomputer (runcomputer.id) — OpenAI-compatible aggregator at
+  // api.runcomputer.id/v1, email signup, no card. AMBIGUOUS free claim:
+  // its /beli-api-key page says deepseek-v4.1-flash-1017 and
+  // subq-savant-1.4-free are free without top-up, while its own price
+  // table lists both at $0.005/$0.005 per 1M tokens and no free quota or
+  // rate limit is published (checked 2026-12-12). Alex approved adding
+  // the two models anyway 2026-12-12; serving unprobed (no key held).
+  | 'runcomputer'
   // ModelScope (魔搭社区, Alibaba) — OpenAI-compatible inference API
   // (api-inference.modelscope.cn/v1). Free tier moved to magic-grain (魔粒)
   // metering in 2026-08: ~250 魔粒/day account-wide at ~2 魔粒 per request
@@ -283,6 +312,76 @@ export type Platform =
   // aihorde.net key raises queue priority. Has a dedicated AIHordeProvider that
   // normalizes the proxy's OpenAI divergences. See issue #345.
   | 'aihorde'
+  // Gonka Broker — OpenAI-compatible proxy. Free tier is >=1M tokens/month,
+  // resetting on the 1st (no card, phone verification on signup); reasoning
+  // arrives in a dedicated `reasoning` field. Catalog rows live in the hosted
+  // catalog (premium now, free after the 15-day model-age gate).
+  | 'gonka'
+  // AIHubMix — OpenAI-compatible gateway. Free pool is 1M tokens/day shared
+  // across the `-free` / `:free`-suffixed routes after a one-time >=$1 top-up
+  // that stays as balance; the free roster churns, so the adapter guards on
+  // the suffix, not a frozen list. Catalog rows live in the hosted catalog
+  // (premium now, free after the 15-day model-age gate).
+  | 'aihubmix'
+  // IBM watsonx.ai Lite — custom adapter (IAM token exchange + project_id,
+  // native /ml/v1/text/chat). Free tier is 300K foundation-model tokens/month
+  // and 20 CUH/month at 2 req/sec; a card is held for identity verification
+  // but Lite never bills. Catalog rows live in the hosted catalog (premium
+  // now, free after the 15-day model-age gate).
+  | 'watsonx'
+  // Nous Portal — OpenAI-compatible inference API. Free plan is $0 for :free
+  // models only: 50 RPM / 500,000 TPM, no published monthly token cap; a
+  // portal key is required. The free roster churns, so the adapter guards on
+  // the :free suffix, not a frozen list. Catalog rows live in the hosted
+  // catalog (premium now, free after the 15-day model-age gate).
+  | 'nous'
+  // Arli AI — OpenAI-compatible API. Free plan is $0, no card: exactly one
+  // permanently free model (Qwen3.5-27B-Derestricted), max 12K context, 1
+  // request at a time; every other model is a 5-request / 2-day trial, not
+  // seeded. Catalog rows live in the hosted catalog (premium now, free after
+  // the 15-day model-age gate).
+  | 'arli'
+  // LLM.kiwi — OpenAI-compatible chat API. Free plan is €0, no card; no
+  // numeric quota is published, so it is a rate-limited uncapped lane, never
+  // summed. Catalog rows live in the hosted catalog (premium now, free after
+  // the 15-day model-age gate).
+  | 'llmkiwi'
+  // MegaNova AI — OpenAI-compatible inference API. Free Tier 1 is $0, no
+  // card: 50 requests/day per free model, 60 RPM / 200,000 TPM. Catalog rows
+  // live in the hosted catalog (premium now, free after the 15-day
+  // model-age gate).
+  | 'meganova'
+  // Mixlayer — OpenAI-compatible. One $0 model (qwen/qwen3.5-4b-free, 131K
+  // context), callable without prepaid credit, no card; per-org/per-model
+  // rate limits are unpublished, so no token figure. Catalog rows live in
+  // the hosted catalog (premium now, free after the 15-day model-age gate).
+  | 'mixlayer'
+  // Moark (Gitee AI) — OpenAI-compatible. Free experience token: 100
+  // calls/day per user across the featured models, nothing bought; models
+  // marked "free" in the square need a purchased resource package. Only
+  // deepseek-v4-flash-0731 is confirmed callable on the free token.
+  // Catalog rows live in the hosted catalog (premium now, free after the
+  // 15-day model-age gate).
+  | 'moark'
+  // SenseNova — OpenAI-compatible Token Plan API. Free tier is $0 during the
+  // public beta, no card: 1,500 requests per model every rolling 5 hours.
+  // Beta-scoped: no permanent free tier published; paid tiers coming soon.
+  // Catalog rows live in the hosted catalog (premium now, free after the
+  // 15-day model-age gate).
+  | 'sensenova'
+  // Token Harbor — OpenAI-compatible gateway. Free plan is $0, no card: a
+  // rolling 7-day value allowance (amount unpublished) across the :free
+  // routes, 60 RPM / 1,800 req/hour per account. The free roster rotates,
+  // so the adapter guards on the :free suffix, not a frozen list. Catalog
+  // rows live in the hosted catalog (premium now, free after the 15-day
+  // model-age gate).
+  | 'tokenharbor'
+  // Zro — OpenAI-compatible inference API. Free plan is $0: daily usage on
+  // deepseek-v4.1-flash and glm-5.3-flash only (allowance amount unpublished);
+  // the guard is a frozen set of those two ids plus their `zro/` aliases.
+  // Catalog rows live in the hosted catalog (premium now, free after the
+  // 15-day model-age gate).
+  | 'zro'
   // User-configured OpenAI-compatible endpoint (llama.cpp, LM Studio, vLLM,
   // Ollama, any base_url). The endpoint URL lives on the api_keys row; see #117.
   | 'custom';
@@ -364,6 +463,8 @@ export interface ApiKeyModel {
  *  and enabled yet still skipped by the router because of these. */
 export interface ApiKeyCooldown {
   modelId: string;
+  /** Why this route is benched; 'checkin' means APINex daily website visit required. */
+  source?: 'heuristic' | 'authoritative' | 'credit' | 'tier' | 'checkin';
   expiresAtMs: number;
   remainingMs: number;
 }

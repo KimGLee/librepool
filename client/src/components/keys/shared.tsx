@@ -26,8 +26,8 @@ export function GetKeyLink({ url }: { url: string }) {
 // one (#1331): the key field is optional, a blank submit stores a sentinel so
 // routing treats the platform as configured and calls go out anonymously, and
 // a real key is stored and sent like any other.
-// `hidden: true` providers stopped offering free API access: they are no longer
-// offered to new users (add/import/add-model pickers, setup checklist), but an
+// `hidden: true` providers have unavailable free signup/key creation: they are
+// not offered to new users (add/import/add-model pickers, setup checklist), but an
 // existing key still shows with its label so it can be edited or removed.
 export const PLATFORMS: { value: Platform; label: string; url: string; keyless?: boolean; hidden?: boolean }[] = [
   { value: 'aclide', label: 'ACLIDE (shared monthly credits)', url: 'https://aclide.com/en/dashboard/api-keys', hidden: true },
@@ -47,8 +47,21 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'blockrun', label: 'BlockRun (zero-priced models)', url: 'https://user.blockrun.ai/dashboard/keys' },
   { value: 'moondream', label: 'Moondream ($5 shared monthly credits)', url: 'https://moondream.ai/c/cloud/api-keys' },
   { value: 'jamai', label: 'JamAI Base (monthly ELLM allowance)', url: 'https://cloud.jamaibase.com' },
+  { value: 'gonka', label: 'Gonka Broker (≥1M free tokens / month)', url: 'https://gonkabroker.com' },
+  { value: 'aihubmix', label: 'AIHubMix (1M free tokens / day after $1 top-up)', url: 'https://aihubmix.com' },
+  { value: 'watsonx', label: 'IBM watsonx.ai Lite (300K free tokens / month)', url: 'https://cloud.ibm.com/iam/apikeys' },
+  { value: 'nous', label: 'Nous Portal (50 RPM / 500K TPM free, :free models)', url: 'https://portal.nousresearch.com' },
+  { value: 'arli', label: 'Arli AI (1 free model, 12K context)', url: 'https://www.arliai.com/account' },
+  { value: 'llmkiwi', label: 'LLM.kiwi (free, no card, 5 models)', url: 'https://llm.kiwi' },
+  { value: 'meganova', label: 'MegaNova AI (50 req/day per free model)', url: 'https://console.meganova.ai' },
+  { value: 'mixlayer', label: 'Mixlayer (1 free model, qwen3.5-4b, no card)', url: 'https://console.mixlayer.com/app/api-keys' },
+  { value: 'moark', label: 'Moark (100 free calls/day, featured models)', url: 'https://moark.com/dashboard/tokens' },
+  { value: 'sensenova', label: 'SenseNova (free beta, 1,500 req/model/5h)', url: 'https://platform.sensenova.ai' },
+  { value: 'tokenharbor', label: 'Token Harbor (free :free routes, 60 RPM)', url: 'https://tokenharbor.ai/dashboard/api-keys' },
+  { value: 'zro', label: 'Zro (free daily usage, 2 Flash models)', url: 'https://zro.moonmath.ai' },
   { value: 'nabh', label: 'nabh.cloud (50 shared monthly credits)', url: 'https://app.nabh.cloud' },
   { value: 'novai', label: 'NovAI (daily free chat + video quota)', url: 'https://aiapi-pro.com' },
+  { value: 'varosity', label: 'Varosity (shared daily media credits)', url: 'https://varosity.ai/app/keys/api-keys' },
   { value: 'freeinference', label: 'FreeInference (research; requests logged)', url: 'https://freeinference.org' },
   { value: 'freemodel', label: 'FreeModel (monthly allowance; Telegram verification)', url: 'https://freemodel.in/dashboard' },
   { value: 'google', label: 'Google AI Studio', url: 'https://aistudio.google.com/apikey' },
@@ -66,7 +79,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'lucidity', label: 'Lucidity Composite (daily free-model requests)', url: 'https://composite.lucidity.sh' },
   { value: 'airforce', label: 'Api.Airforce (daily free requests; 1 per minute)', url: 'https://api.airforce' },
   { value: 'dreamprompting', label: 'DreamPrompting (rolling 24h free tokens and requests)', url: 'https://dreamprompting.com' },
-  { value: 'waterfall', label: 'Waterfall (community free models)', url: 'https://getwaterfall.org' },
+  { value: 'waterfall', label: 'Waterfall (community free models)', url: 'https://getwaterfall.org', hidden: true },
   { value: 'logfare', label: 'Logfare (fair-use free models)', url: 'https://logfare.ai' },
   { value: 'bai', label: 'B.AI (promotional free model)', url: 'https://b.ai' },
   { value: 'radeon', label: 'AMD Radeon Cloud (free shared models)', url: 'https://developer.amd.com.cn/radeon/tokenfactory' },
@@ -97,6 +110,10 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'orcarouter', label: 'OrcaRouter (free key)', url: 'https://www.orcarouter.ai' },
   { value: 'unorouter', label: 'UnoRouter (free key)', url: 'https://unorouter.com' },
   { value: 'xkiro', label: 'xKiro (free key)', url: 'https://xkiro.com' },
+  { value: 'crowllm', label: 'CrowLLM (free key)', url: 'https://crowllm.com/keys' },
+  { value: 'sandbase', label: 'SandBase (free key)', url: 'https://www.sandbase.ai' },
+  { value: 'meta', label: 'Meta Model API (free thru Dec 15)', url: 'https://dev.meta.ai' },
+  { value: 'runcomputer', label: 'Runcomputer (free key)', url: 'https://runcomputer.id' },
   // AnyAPI advertises 100K tokens/day free, but live testing on 2026-08-10
   // could not get a single free-tier request served (see
   // CATALOG-ANYAPI-SMOKE-2026-08-10 in the ops repo). No quota claim until

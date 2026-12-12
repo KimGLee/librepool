@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   AUTH_JSON_PROVIDER_MAP,
   detectPlatform,
+  detectPlatformFromValue,
   looksLikeApiKey,
   parseAuthJson,
   parseCsv,
@@ -14,6 +15,45 @@ import {
 } from '../../lib/key-parser.js';
 
 describe('key parser', () => {
+  it('imports Varosity keys by environment name or provider alias', () => {
+    expect(detectPlatform('VAROSITY_')).toBe('varosity');
+    expect(AUTH_JSON_PROVIDER_MAP['varosity.ai']).toBe('varosity');
+    expect(parseKeysFromFile('VAROSITY_API_KEY=vsk_test_not_a_real_key_12345', '.env').keys).toEqual([
+      expect.objectContaining({ platform: 'varosity', rawKey: 'VAROSITY_API_KEY=vsk_test_not_a_real_key_12345' }),
+    ]);
+  });
+  it('imports LLM7 keys and maps the former AUTH_JSON holes', () => {
+    expect(detectPlatform('LLM7_')).toBe('llm7');
+    expect(parseKeysFromFile('LLM7_API_KEY=llm7-test-not-a-real-key-12345', '.env').keys).toEqual([
+      expect.objectContaining({ platform: 'llm7', rawKey: 'LLM7_API_KEY=llm7-test-not-a-real-key-12345' }),
+    ]);
+    expect(AUTH_JSON_PROVIDER_MAP.llm7).toBe('llm7');
+    expect(AUTH_JSON_PROVIDER_MAP.agnes).toBe('agnes');
+    expect(AUTH_JSON_PROVIDER_MAP.routeway).toBe('routeway');
+    expect(AUTH_JSON_PROVIDER_MAP.bazaarlink).toBe('bazaarlink');
+  });
+  it('maps kilo, zhipu and cohere auth.json providers and detects bare nvapi-/rc- keys by value', () => {
+    expect(AUTH_JSON_PROVIDER_MAP.kilo).toBe('kilo');
+    expect(AUTH_JSON_PROVIDER_MAP['kilo-code']).toBe('kilo');
+    expect(AUTH_JSON_PROVIDER_MAP.zhipu).toBe('zhipu');
+    expect(AUTH_JSON_PROVIDER_MAP['z-ai']).toBe('zhipu');
+    expect(AUTH_JSON_PROVIDER_MAP.cohere).toBe('cohere');
+    expect(detectPlatformFromValue('nvapi-abcdefgh1234')).toBe('nvidia');
+    expect(detectPlatformFromValue('rc-' + 'a'.repeat(48))).toBe('radeon');
+    expect(detectPlatformFromValue('rc-short')).toBeNull();
+    expect(detectPlatformFromValue('sk-some-other-key')).toBeNull();
+    const result = parseKeysFromFile('SOME_KEY=nvapi-abcdefgh1234\nOTHER_KEY=rc-' + 'b'.repeat(48), 'keys.env');
+    expect(result.keys.map(k => k.platform)).toEqual(['nvidia', 'radeon']);
+    const auth = parseAuthJson(JSON.stringify({
+      credential_pool: {
+        kilo: [{ id: '1', label: 'Kilo', auth_type: 'api_key', access_token: 'kilo-test' }],
+        cohere: [{ id: '2', label: 'Cohere', auth_type: 'api_key', access_token: 'cohere-test' }],
+        unknownname: [{ id: '3', label: 'Nvidia', auth_type: 'api_key', access_token: 'nvapi-abcdefgh1234' }],
+      },
+    }));
+    expect(auth.keys.map(k => k.platform)).toEqual(['kilo', 'cohere', 'nvidia']);
+  });
+
   it('parses dotenv key/value files', () => {
     expect(parseDotEnv('GOOGLE_API_KEY="ai-test"\nGROQ_API_KEY=gsk-test # comment')).toEqual([
       { key: 'GOOGLE_API_KEY', value: 'ai-test' },
@@ -184,11 +224,11 @@ describe('key parser', () => {
     expect(looksLikeApiKey('sk-valid-token')).toBe(true);
   });
 
-  it('parses FreeLLMAPI export JSON format', () => {
+  it('parses LibrePool export JSON format', () => {
     const exportJson = JSON.stringify({
       version: 1,
       exportedAt: '2026-07-06T12:00:00Z',
-      source: 'freellmapi',
+      source: 'librepool',
       keys: [
         { platform: 'google', key: 'AIza-test-key', label: 'Google Key' },
         { platform: 'groq', key: 'gsk-test-key', label: 'Groq Key' },
@@ -280,7 +320,7 @@ describe('key parser', () => {
     const csv = 'platform,key,label,base_url\n' +
       '"groq","gsk-abc","work, primary",""\n' +
       '"custom","sk-local","say ""hi""","http://192.168.1.5:1234/v1"\n';
-    const result = parseKeysFromFile(csv, 'freellmapi-keys.csv');
+    const result = parseKeysFromFile(csv, 'librepool-keys.csv');
     expect(result.skipped).toEqual([]);
     expect(result.keys.map(k => k.platform)).toEqual(['groq', 'custom']);
     expect(result.keys[1]!.baseUrl).toBe('http://192.168.1.5:1234/v1');
@@ -295,19 +335,19 @@ describe('key parser', () => {
     const exportJson = JSON.stringify({
       version: 1,
       exportedAt: '2026-07-06T12:00:00Z',
-      source: 'freellmapi',
+      source: 'librepool',
       keys: [
         { platform: 'mistral', key: 'mist-test', label: 'Mistral Key' },
       ],
     });
-    const result = parseKeysFromFile(exportJson, 'freellmapi-keys.json');
+    const result = parseKeysFromFile(exportJson, 'librepool-keys.json');
     expect(result.keys).toHaveLength(1);
     expect(result.keys[0]).toEqual({ rawKey: 'Mistral Key=mist-test', prefix: 'MISTRAL_', platform: 'mistral', label: 'Mistral Key' });
   });
 
   it('handles CSV via parseKeysFromFile', () => {
     const csv = 'platform,key,label\n"nvidia","nv-test","Nvidia Key"\n';
-    const result = parseKeysFromFile(csv, 'freellmapi-keys.csv');
+    const result = parseKeysFromFile(csv, 'librepool-keys.csv');
     expect(result.keys).toHaveLength(1);
     // The CSV label wins over the generated name, matching the export JSON
     // path above: the import route stores the rawKey name as the label.

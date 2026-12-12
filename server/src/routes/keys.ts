@@ -11,7 +11,7 @@ import { encrypt, decrypt, maskKey } from '../lib/crypto.js';
 import { parseKeysFromFile, stripJsoncComments, stripTrailingCommas } from '../lib/key-parser.js';
 import { assessProviderUrl } from '../lib/url-guard.js';
 import { verifyCredentials } from '../services/auth.js';
-import { getActiveCooldownsForKeys, clearCooldownsForKey } from '../services/ratelimit.js';
+import { getActiveCooldownsForKeys, clearCooldownsForKey, clearApinexCheckinCooldownsForKey } from '../services/ratelimit.js';
 import { getMonthlyBudgetCaps, getMonthlyUsage, nextMonthResetAt } from '../services/key-budget.js';
 import { resolveCustomEndpointKey, customEndpointKeyIds, siblingEndpointKeyId, endpointHasCredential, normalizeGroupLabel, setCustomEndpointGroup } from '../services/custom-endpoint.js';
 import { registerCustomModels, registerCustomChatModels } from '../services/custom-model-register.js';
@@ -32,19 +32,21 @@ import {
   triggerBuiltinModelDiscovery,
 } from '../services/builtin-model-discovery.js';
 import type { Db } from '../db/types.js';
-import type { Platform } from '@freellmapi/shared/types.js';
+import type { Platform } from '@librepool/shared/types.js';
 import { parseModelScope } from '../lib/model-scope.js';
 import { KEY_PROXY_URL_ERROR, KEY_PROXY_URL_MAX, decryptProxyUrl, encryptProxyUrl, isValidKeyProxyUrl, maskProxyUrl } from '../lib/key-proxy.js';
 
 export const keysRouter = Router();
 
-// Providers that stopped offering free API access but keep their adapter so
-// existing keys still work if the catalog re-enables them. The setup
+// Providers whose free signup/key creation is unavailable keep their adapter
+// and catalog models so existing keys continue working. The setup
 // checklist stops suggesting them to anyone who has no key yet; the dashboard
 // pickers hide them through `hidden` in client/src/components/keys/shared.tsx.
 // ACLIDE: its dashboard has returned 500 since mid-October, so new users
 // cannot create a key (#1565, #1768). The API still serves existing keys.
-const UNLISTED_PLATFORMS = new Set<string>(['aclide']);
+// Waterfall: users report being unable to create new keys (#1768). A working
+// public site/models endpoint does not establish that key creation works.
+const UNLISTED_PLATFORMS = new Set<string>(['aclide', 'waterfall']);
 
 // Active providers — must match providers/index.ts registrations + shared/types.ts Platform.
 // Moonshot and MiniMax direct integrations were dropped in V4. HuggingFace
@@ -66,8 +68,21 @@ const PLATFORMS = [
   'blockrun',
   'moondream',
   'jamai',
+  'gonka',
+  'aihubmix',
+  'watsonx',
+  'nous',
+  'arli',
+  'llmkiwi',
+  'meganova',
+  'mixlayer',
+  'moark',
+  'sensenova',
+  'tokenharbor',
+  'zro',
   'nabh',
   'novai',
+  'varosity',
   'freeinference',
   'freemodel',
   'beatapi',
@@ -83,7 +98,7 @@ const PLATFORMS = [
   'openrouter', 'cohere', 'tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'keenable', 'cloudflare', 'zhipu', 'ollama',
   'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'ovh', 'agnes', 'reka', 'siliconflow',
   'routeway', 'bazaarlink', 'ainative', 'aion', 'anyapi', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'modelscope',
-  'qianfan', 'volcengine', 'longcat', 'xfyun', 'aihorde', 'custom',
+  'qianfan', 'volcengine', 'longcat', 'xfyun', 'aihorde', 'crowllm', 'sandbase', 'meta', 'runcomputer', 'custom',
 ] as const;
 
 const ALLOWED_IMPORT_EXTENSIONS = new Set(['.env', '.json', '.jsonc', '.md', '.txt', '.csv']);
@@ -522,6 +537,7 @@ keysRouter.get('/', (_req: Request, res: Response) => {
       modelDiscovery: canDiscover(row.platform),
       cooldowns: cooldowns.map(c => ({
         modelId: c.modelId,
+        source: c.source,
         expiresAtMs: c.expiresAtMs,
         remainingMs: c.remainingMs,
       })),
@@ -552,6 +568,29 @@ keysRouter.delete('/:id/cooldowns', (req: Request, res: Response) => {
   res.json({ cleared });
 });
 
+// Resume APINex after a manual website check-in without clearing unrelated
+// credit, tier, or rate-limit cooldowns on the same key.
+keysRouter.delete('/:id/cooldowns/checkin', (req: Request, res: Response) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: 'Invalid key id' });
+    return;
+  }
+
+  const row = getDb().prepare('SELECT platform FROM api_keys WHERE id = ?')
+    .get(id) as { platform: string } | undefined;
+  if (!row) {
+    res.status(404).json({ error: 'Key not found' });
+    return;
+  }
+  if (row.platform !== 'apinex') {
+    res.status(400).json({ error: 'Check-in recovery is only supported for APINex keys' });
+    return;
+  }
+
+  res.json({ cleared: clearApinexCheckinCooldownsForKey(id) });
+});
+
 // Is the caller connecting from this machine? Read from the real socket peer
 // address, NOT req.ip or X-Forwarded-For: those are caller-controlled, so
 // trusting them here would let a remote caller claim to be local.
@@ -571,7 +610,7 @@ function isLoopbackRemote(req: Request): boolean {
 // bind 0.0.0.0 through its LAN-access toggle, and a remote viewer on that LAN
 // still has to prove the password before it can lift a key.
 function skipsReauth(req: Request): boolean {
-  return process.env.FREEAPI_DESKTOP === '1' && isLoopbackRemote(req);
+  return process.env.LIBREPOOL_DESKTOP === '1' && isLoopbackRemote(req);
 }
 
 // Export keys — returns plaintext keys in the requested format.
@@ -652,7 +691,7 @@ keysRouter.get('/export', (req: Request, res: Response) => {
     });
     const content = lines.join('\n\n') + '\n';
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="freellmapi-keys.env"');
+    res.setHeader('Content-Disposition', 'attachment; filename="librepool-keys.env"');
     res.send(content);
     return;
   }
@@ -679,7 +718,7 @@ keysRouter.get('/export', (req: Request, res: Response) => {
     );
     const content = [header, ...lines].join('\n') + '\n';
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', 'attachment; filename="freellmapi-keys.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="librepool-keys.csv"');
     res.send(content);
     return;
   }
@@ -688,11 +727,11 @@ keysRouter.get('/export', (req: Request, res: Response) => {
   const jsonExport = {
     version: 1,
     exportedAt: new Date().toISOString(),
-    source: 'freellmapi',
+    source: 'librepool',
     keys: decryptedKeys,
   };
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="freellmapi-keys.json"');
+  res.setHeader('Content-Disposition', 'attachment; filename="librepool-keys.json"');
   res.json(jsonExport);
 });
 
@@ -1029,7 +1068,7 @@ async function registerImportedModels(
 
 // SSRF guard (#440): a base_url is the one user-controlled outbound target.
 // Cloud metadata / link-local addresses are rejected outright; private ranges
-// too when FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS is set. Re-checked at request
+// too when LIBREPOOL_BLOCK_PRIVATE_PROVIDER_URLS is set. Re-checked at request
 // time in proxyFetch for URLs already in the DB.
 async function rejectUnsafeBaseUrl(baseUrl: string, res: Response): Promise<boolean> {
   const verdict = await assessProviderUrl(baseUrl);

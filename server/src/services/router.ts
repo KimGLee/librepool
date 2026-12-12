@@ -6,6 +6,7 @@ import {
   canMakeRequest,
   canUseTokens,
   isOnCooldown,
+  getCooldownSource,
   canUseProvider,
   canUseProviderMinute,
   canUseProviderTokens,
@@ -18,14 +19,15 @@ import {
 import {
   BANDIT_PRESETS, DEFAULT_STRATEGY, type PresetStrategy, type RoutingStrategy, type RoutingWeights,
   type KeySelectionStrategy,
-  reliabilityPosterior, expectedReliability, sampleBeta,
-  speedScore, intelligenceScore, intelligenceComposite, headroomFactor, rateWindowHeadroomFactor,
+  reliabilityPosterior, expectedReliability, sampleBeta, probeReliabilityPrior,
+  speedScore, intelligenceScore, intelligenceComposite, headroomFactor, burnAdjustedHeadroomFactor, rateWindowHeadroomFactor,
   rateLimitFactor, combineScore,
   peakAdjustedWeights, taskAdjustedWeights, TASK_WEIGHT_SHARE, isValidPeakHour, isValidTimezone,
   DEFAULT_PEAK_HOURS, type PeakHoursConfig,
   observedSpeedRank, TIMEOUT_LATENCY_CAP_MS,
-  type HeadroomThresholds,
+  type HeadroomThresholds, type CommunityReliabilityPrior,
 } from './scoring.js';
+import { isLiveSignalProbeDisabled } from './model-probe.js';
 import { TIMEOUT_ERROR_MARKERS, isProviderMomentFailure } from '../lib/error-classify.js';
 import { checkMonthlyBudget, reserveMonthlyBudget } from './key-budget.js';
 import { cloudflareNeuronsAvailable } from './cloudflare-neurons.js';
@@ -44,7 +46,7 @@ import { isToolBenched } from '../lib/tool-capability.js';
 import { parseModelScope, scopeAllows } from '../lib/model-scope.js';
 import { getKeyQuotaHeadroom, inferQuotaPoolKey } from './provider-quota.js';
 import type { BaseProvider } from '../providers/base.js';
-import type { Platform } from '@freellmapi/shared/types.js';
+import type { Platform } from '@librepool/shared/types.js';
 import type { Db } from '../db/types.js';
 
 class RouteError extends Error {
@@ -176,6 +178,12 @@ export interface ChainRow {
   // per model has to tell them apart (#651).
   endpoint_scope: string;
   /**
+   * OpenRouter auto-lane allow-list (synthetic rows only, built by
+   * collapseOpenRouterLane): the :free OpenRouter model ids this lane may pick
+   * among. Absent on every database-backed row.
+   */
+  openrouterAllowedModels?: string[];
+  /**
    * Ordering TIER, ahead of score. 0 (the default, and what every other chain
    * builder produces) is a normal candidate. A higher number is a fallback that
    * may only serve once every lower tier is exhausted, however good its live
@@ -208,6 +216,13 @@ export interface RouteResult {
    * to ONE relay instead of every relay serving the same model id.
    */
   endpointScope: string;
+  /**
+   * OpenRouter auto-lane delegation (see ChainRow.openrouterAllowedModels):
+   * when set, the OpenAI-compat provider sends model 'openrouter/auto' with the
+   * auto-router plugin restricted to these :free ids. Undefined = normal
+   * per-model dispatch.
+   */
+  openrouterAuto?: { allowedModels: string[] };
   /**
    * This key's own proxy URL, already decrypted, '' when it has none (#590).
    *
@@ -746,6 +761,128 @@ export function setCommunityPriors(priors: CommunityPriorMap): number {
   return Object.keys(clean).length;
 }
 
+// ── Phase B live-signal probe prior ─────────────────────────────────────────
+// The graded health score per model+provider (model_probe_status.health_score,
+// services/model-probe.ts) folded into the reliability axis as a small Beta
+// prior — the same merge shape as the community prior above, so the two priors
+// simply add. One indexed GROUP BY over the probe table, cached on the same
+// 60s TTL as refreshStatsCache: a query per model per request would put a
+// SELECT in the hot path of every chain scoring, and the score only changes
+// when a probe pass lands (30m cadence), so a minute-stale snapshot is free.
+// Multiple keys of one model+provider average into one score — the probe is
+// per model+key, but routing scores per model, and the mean is the honest
+// summary of "how does this model answer across its credentials".
+// Kill switch: LIVE_SIGNAL_PROBE_DISABLED=1 makes the lookup return undefined
+// everywhere below, so routing is byte-identical to the pre-Phase-B behaviour.
+let probeScoreCache: { map: Map<string, number> } | null = null;
+let probeScoreCacheTime = 0;
+
+function probeScoreState(): { map: Map<string, number> } {
+  const now = Date.now();
+  if (probeScoreCache && now - probeScoreCacheTime < CACHE_TTL_MS) return probeScoreCache;
+  const map = new Map<string, number>();
+  try {
+    const rows = getDb().prepare(`
+      SELECT platform, model_id, endpoint_scope, AVG(health_score) AS score
+        FROM model_probe_status WHERE health_score IS NOT NULL
+       GROUP BY platform, model_id, endpoint_scope
+    `).all() as { platform: string; model_id: string; endpoint_scope: string | null; score: number }[];
+    for (const row of rows) {
+      map.set(modelStatsKey(row.platform, row.model_id, row.endpoint_scope), row.score);
+    }
+  } catch {
+    // Pre-migration schema (no health_score column yet): no scores, no opinion.
+    // The migration adds the column; until then routing behaves as before.
+  }
+  probeScoreCache = { map };
+  probeScoreCacheTime = now;
+  return probeScoreCache;
+}
+
+function invalidateProbeScoreCache(): void {
+  probeScoreCache = null;
+}
+
+/** Graded probe score for one model, or undefined when never scored.
+ *  Raw read — ignores the kill switch; routing goes through activeProbePrior. */
+export function getProbeHealthScore(platform: string, modelId: string, endpointScope?: string): number | undefined {
+  return probeScoreState().map.get(modelStatsKey(platform, modelId, endpointScope));
+}
+
+/** Gated read for routing: undefined unless a score exists AND the Phase B
+ *  kill switch is off. The sampling itself is untouched — the prior only
+ *  shifts the posterior's starting point (see scoring.ts). */
+function activeProbePrior(platform: string, modelId: string, endpointScope?: string):
+  CommunityReliabilityPrior | undefined {
+  if (isLiveSignalProbeDisabled()) return undefined;
+  return probeReliabilityPrior(getProbeHealthScore(platform, modelId, endpointScope));
+}
+
+/** Merge two priors by adding their pseudo-counts. Either side may be
+ *  absent; the result is undefined only when both are. The probe prior (weight
+ *  2) and a community prior (capped at 50) compose without either dominating
+ *  local evidence — local samples dilute the sum exactly as they dilute each
+ *  part. */
+function mergePriors(
+  a: CommunityReliabilityPrior | undefined,
+  b: CommunityReliabilityPrior | undefined,
+): CommunityReliabilityPrior | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return { successes: a.successes + b.successes, failures: a.failures + b.failures };
+}
+
+// ── OpenRouter auto lane (opt-in delegation) ────────────────────────────────
+// When OPENROUTER_AUTO_LANE=1, the OpenRouter :free models in the ordered
+// chain collapse into ONE synthetic lane entry that delegates the per-request
+// pick to OpenRouter's own auto router (model 'openrouter/auto'), hard-
+// restricted to the lane's allow-list via the auto-router plugin's
+// allowed_models. LibrePool's ranking still decides WHERE the lane sits in
+// the chain (it inherits the best-ranked OpenRouter free entry's position,
+// score inputs and model_db_id); OpenRouter only picks WHICH free model
+// answers inside the lane. Non-free OpenRouter rows stay ordinary entries,
+// and everything outside the openrouter platform is untouched. Default off:
+// with the flag unset, routing is byte-identical to before. Fusion panel
+// members are unaffected (the lane lives in routeRequest's chain only).
+export function openrouterAutoLaneEnabled(): boolean {
+  return process.env.OPENROUTER_AUTO_LANE === '1';
+}
+
+const OPENROUTER_AUTO_MODEL_ID = 'openrouter/auto';
+
+/** Collapse the chain's OpenRouter :free entries into a single lane entry.
+ *  Pure: no flag check, no I/O — the caller gates on openrouterAutoLaneEnabled().
+ *  Fewer than two OpenRouter free entries is a no-op (a one-model "lane"
+ *  delegates nothing). The lane keeps the best-ranked entry's slot and
+ *  scoring inputs; its allow-list is the deduped :free ids in chain order. */
+export function collapseOpenRouterLane(chain: ChainRow[]): ChainRow[] {
+  const laneEntries = chain.filter(
+    e => e.platform === 'openrouter' && e.model_id.endsWith(':free'),
+  );
+  if (laneEntries.length < 2) return chain;
+  const anchor = laneEntries[0];
+  const allowedModels = [...new Set(laneEntries.map(e => e.model_id))];
+  const laneRow: ChainRow = {
+    ...anchor,
+    model_id: OPENROUTER_AUTO_MODEL_ID,
+    display_name: 'OpenRouter Auto (free lane)',
+    openrouterAllowedModels: allowedModels,
+  };
+  const out: ChainRow[] = [];
+  let placed = false;
+  for (const e of chain) {
+    if (e.platform === 'openrouter' && e.model_id.endsWith(':free')) {
+      if (!placed && e === anchor) {
+        out.push(laneRow);
+        placed = true;
+      }
+      continue;
+    }
+    out.push(e);
+  }
+  return out;
+}
+
 /** Active weights plus whether the peak-hours adjustment (#760) changed them.
  *  With the setting off (the default) `weights` is the preset itself and
  *  `adjusted` is false, so nothing about routing moves with the clock.
@@ -851,7 +988,10 @@ export function refreshStatsCache(db: Db, force = false): void {
 
   // Re-read the community priors alongside the stats they season, so a forced
   // refresh (tests, admin actions) never routes on a stale prior snapshot.
+  // Same for the probe scores: a forced refresh is the moment a just-landed
+  // probe pass becomes visible to routing.
   invalidateCommunityPriorCache();
+  invalidateProbeScoreCache();
 
   const since = new Date(Date.now() - WINDOW_MS).toISOString();
   // Grouped by (model, key, day age): still a handful of rows per model — key
@@ -1102,7 +1242,10 @@ function scoreChainEntry(
   const successes = stats?.successes ?? 0;
   const failures = stats?.failures ?? 0;
 
-  const community = activeCommunityPrior(entry.platform, entry.model_id, entry.endpoint_scope);
+  const community = mergePriors(
+    activeCommunityPrior(entry.platform, entry.model_id, entry.endpoint_scope),
+    activeProbePrior(entry.platform, entry.model_id, entry.endpoint_scope),
+  );
   let reliability: number;
   if (sampled) {
     const { alpha, beta } = reliabilityPosterior(successes, failures, community);
@@ -1125,7 +1268,15 @@ function scoreChainEntry(
   // ONCE per chain by the caller, not per entry — getSetting is an uncached
   // SELECT, so reading it here cost two extra SQLite round-trips per model per
   // request, the same reason `weights` and `keyCounts` are hoisted.
-  const monthlyHeadroom = headroomFactor(stats?.monthlyUsedTokens ?? 0, budget, headroomCfg);
+  //
+  // Phase A: the WORSE of the static month-to-date factor and the
+  // burn-projected one. A model burning fast early in the month is demoted
+  // before its budget is nearly spent; an on-pace model is untouched, because
+  // the burn projection can never exceed the static factor (see scoring.ts).
+  const monthlyHeadroom = Math.min(
+    headroomFactor(stats?.monthlyUsedTokens ?? 0, budget, headroomCfg),
+    burnAdjustedHeadroomFactor(stats?.monthlyUsedTokens ?? 0, budget, headroomCfg),
+  );
 
   // The same guardrail, driven by live rpm/rpd/tpm/tpd utilization instead of
   // the monthly budget (#899). Most free tiers publish a daily request or token
@@ -1180,7 +1331,10 @@ export function applyReliabilityFloor(chain: ChainRow[]): ChainRow[] {
     }
     const rel = expectedReliability(
       stats!.successes, stats!.failures,
-      activeCommunityPrior(e.platform, e.model_id, e.endpoint_scope),
+      mergePriors(
+        activeCommunityPrior(e.platform, e.model_id, e.endpoint_scope),
+        activeProbePrior(e.platform, e.model_id, e.endpoint_scope),
+      ),
     );
     if (rel < floor) dropped.push(e);
     else kept.push(e);
@@ -1502,6 +1656,12 @@ function orderKeysByScore(entry: ChainRow, keys: KeyRow[]): KeyRow[] | null {
   if (!keys.some(k => keyStatsCache!.has(prefix + k.id))) return null;
 
   // The prior is per-model, not per-key: look it up once outside the loop.
+  // Deliberately NOT merged with the Phase B probe prior here: this ranks
+  // KEYS of one model against each other, and a per-model probe prior would
+  // shift every key by the same amount — it cannot change the order, only
+  // shrink the sampled spread. The probe table IS per-key, so a key-specific
+  // prior is possible later; it is out of scope for the Phase B prototype,
+  // which feeds the score at the model (chain-entry) level only.
   const community = activeCommunityPrior(entry.platform, entry.model_id, entry.endpoint_scope);
   return keys
     .map(k => {
@@ -1612,7 +1772,15 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
   // excludes this model is not a candidate at all — it neither takes a
   // round-robin slot nor burns an attempt on a guaranteed 403. Parsed once per
   // key row.
-  const keys = allKeys.filter(k => scopeAllows(parseModelScope(k.model_scope_json), entry.model_id));
+  const keys = allKeys.filter(k => {
+    const scope = parseModelScope(k.model_scope_json);
+    // Lane rows carry a synthetic model id no scoped key lists literally;
+    // a scoped key serves the lane when its scope intersects the allow-list.
+    if (entry.openrouterAllowedModels) {
+      return scope === null || entry.openrouterAllowedModels.some(m => scope.has(m));
+    }
+    return scopeAllows(scope, entry.model_id);
+  });
   if (keys.length === 0) {
     diag?.push(`${label}: no usable key — ${allKeys.length} key(s) scoped to other models`);
     return null;
@@ -1668,7 +1836,14 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
     const skipId = `${entry.platform}:${entry.model_id}:${key.id}`;
     if (skipKeys?.has(skipId)) { note('already-failed-this-request'); continue; }
 
-    if (isOnCooldown(entry.platform, entry.model_id, key.id)) { note('cooldown'); continue; }
+    if (isOnCooldown(entry.platform, entry.model_id, key.id)) {
+      // APINex's required website visit is not a spent token or RPM budget.
+      // Preserve this reason in zero-attempt routing diagnostics so DSH can
+      // show actionable instructions even after the initial 402 was benched.
+      const checkin = entry.platform === 'apinex' && getCooldownSource(entry.platform, entry.model_id, key.id) === 'checkin';
+      note(checkin ? 'checkin-required' : 'cooldown');
+      continue;
+    }
     if (!canUseProvider(entry.platform, key.id)) { note('provider-daily-cap'); continue; }
     // Account-wide per-minute budget, checked before the per-model gates: a model
     // with a NULL rpm_limit would otherwise sail past them and spend a budget its
@@ -1726,6 +1901,9 @@ function selectKeyForModel(entry: ChainRow, estimatedTokens: number, skipKeys?: 
       displayName: entry.display_name,
       contextWindow: entry.context_window,
       endpointScope: entry.endpoint_scope ?? '',
+      openrouterAuto: entry.openrouterAllowedModels
+        ? { allowedModels: entry.openrouterAllowedModels }
+        : undefined,
       rpdLimit: limits.rpd,
       tpdLimit: limits.tpd,
       release: () => { releaseLease(leaseId); budget.release(); },
@@ -2209,7 +2387,12 @@ export function routeRequest(estimatedTokens = 1000, skipKeys?: Set<string>, pre
 
   const chain = (prefetchedChain ?? getActiveChain(db)).filter(e => e.enabled);
 
-  const sortedChain = orderChain(chain, strategy, true, task);
+  const orderedChain = orderChain(chain, strategy, true, task);
+  // OpenRouter auto lane (opt-in): collapse the chain's OpenRouter :free
+  // entries into one delegated lane entry. No-op unless OPENROUTER_AUTO_LANE=1.
+  const sortedChain = openrouterAutoLaneEnabled()
+    ? collapseOpenRouterLane(orderedChain)
+    : orderedChain;
 
   // Exploration toggle (#685/#707 follow-up): when enabled, give a model with
   // no reliability/speed samples a guaranteed chance to be tried, so it stops

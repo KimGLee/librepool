@@ -296,6 +296,28 @@ export function expectedReliability(
   return alpha / (alpha + beta);
 }
 
+// ── Phase B live-signal probe prior ─────────────────────────────────────────
+// The graded health score from proactive model probes (services/model-probe.ts)
+// feeds the reliability axis as a SMALL prior, never as a replacement for
+// Thompson sampling: it only shifts the Beta posterior's starting point, and
+// local evidence dilutes it fast. Weight 2 pseudo-observations means a
+// perfect probe score (1.0) on an unseen model starts it at (0+2+1)/(0+2+1+1)
+// = 0.75 instead of the uniform 0.5, and a handful of real requests overwhelms
+// it — a model with 10 local successes and 0 failures sits at 13/14 ≈ 0.93
+// with the prior vs 11/12 ≈ 0.92 without, i.e. the prior is already a
+// second-order effect once there is any real traffic at all. Null / non-finite / out-of-range scores (never scored,
+// corrupt row) mean "no opinion" — undefined, so callers fall back to exactly
+// the behaviour they had before Phase B.
+export const PROBE_PRIOR_WEIGHT = 2;
+
+export function probeReliabilityPrior(score: number | null | undefined): CommunityReliabilityPrior | undefined {
+  if (score == null || !Number.isFinite(score) || score < 0 || score > 1) return undefined;
+  return {
+    successes: score * PROBE_PRIOR_WEIGHT,
+    failures: (1 - score) * PROBE_PRIOR_WEIGHT,
+  };
+}
+
 // ── Speed (throughput + TTFB blended into one [0,1] axis) ───────────────────
 // Throughput uses a saturating curve so one very fast tiny model can't make a
 // perfectly-fine larger model look "slow" (the global-max-normalization bug in
@@ -431,6 +453,42 @@ export interface HeadroomThresholds {
 export function headroomFactor(usedTokens: number, budgetTokens: number, opts?: HeadroomThresholds): number {
   if (!budgetTokens || budgetTokens <= 0) return 1; // unknown budget → no opinion
   return headroomRamp(1 - usedTokens / budgetTokens, opts);
+}
+
+// ── Guardrail: burn-projected monthly headroom (Phase A) ───────────────────
+// The static factor above only reacts once the month's budget is nearly spent:
+// a model that burns its whole budget in the first week still scores 1 until
+// it is almost gone. Project month-end usage from the observed burn rate
+// instead — used-so-far scaled by the elapsed fraction of the month — and run
+// the projection through the same ramp. The projection can only demote
+// earlier than the static factor, never promote above it: projected usage is
+// always >= usage so far (the elapsed fraction is <= 1), so the projected
+// remaining fraction is always <= the static one and the ramp is monotonic.
+// Callers take min(static, burn-projected); the min is belt-and-braces for
+// that ordering, not a second opinion.
+//
+// The month is UTC, matching the datetime('now', 'start of month') window
+// refreshStatsCache sums monthlyUsedTokens over — a local-time month would
+// disagree with the usage figure by up to a day at the boundaries.
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function burnAdjustedHeadroomFactor(
+  usedTokens: number,
+  budgetTokens: number,
+  opts?: HeadroomThresholds,
+  now = new Date(),
+): number {
+  if (!budgetTokens || budgetTokens <= 0) return 1; // unknown budget → no opinion
+  const monthStartMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const nextMonthStartMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
+  const monthMs = nextMonthStartMs - monthStartMs;
+  // Clamp elapsed to at least one day: on the 1st of the month a handful of
+  // tokens would otherwise project to a whole month at that burn rate. And
+  // at most the full month, so the projection never goes below the usage
+  // already observed.
+  const elapsedMs = Math.min(monthMs, Math.max(DAY_MS, now.getTime() - monthStartMs));
+  const projectedUsed = usedTokens / (elapsedMs / monthMs);
+  return headroomRamp(1 - projectedUsed / budgetTokens, opts);
 }
 
 /** The shared ramp both headroom guardrails ride: 1 while `remaining` (a 0..1
