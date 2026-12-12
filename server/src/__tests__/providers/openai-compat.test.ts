@@ -696,6 +696,9 @@ describe('OpenAICompatProvider - platform instances', () => {
     { platform: 'sandbase',   name: 'SandBase',      baseUrl: 'https://api.sandbase.ai/v1' },
     { platform: 'meta',       name: 'Meta Model API', baseUrl: 'https://api.meta.ai/v1' },
     { platform: 'runcomputer', name: 'Runcomputer',   baseUrl: 'https://api.runcomputer.id/v1' },
+    { platform: 'munito',      name: 'Munito',        baseUrl: 'https://api.munito.ai/inference/v1' },
+    { platform: 'kado',        name: 'Kado',          baseUrl: 'https://api.kado.so/v1' },
+    { platform: 'freepi',      name: 'Freepi',        baseUrl: 'https://inference.freepi.ai/v1' },
     // modelscope registers a ModelScopeProvider subclass (custom validateKey,
     // see providers/modelscope.test.ts) but chat routing is stock openai-compat.
     { platform: 'modelscope', name: 'ModelScope',    baseUrl: 'https://api-inference.modelscope.cn/v1' },
@@ -1361,5 +1364,48 @@ describe('OpenCode session header (#1639)', () => {
     if ((global as any).__lastHeaders) {
       expect((global as any).__lastHeaders['x-opencode-session']).toBeUndefined();
     }
+  });
+});
+
+describe('Kado safety_identifier', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function upstream() {
+    return vi.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
+      (global as any).__lastBody = JSON.parse((init as any).body);
+      const frames = ['data: {"id":"x","object":"chat.completion.chunk","created":1,"model":"m","choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\n', 'data: [DONE]\n\n'];
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream<Uint8Array>({ start(c) { for (const f of frames) c.enqueue(encoder.encode(f)); c.close(); } });
+      return {
+        ok: true, body: stream, headers: new Headers(),
+        json: () => Promise.resolve({
+          id: 'x', object: 'chat.completion', created: 1, model: 'm',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+      } as any;
+    });
+  }
+
+  it('sends a stable pseudonymous safety_identifier derived per key, on both paths', async () => {
+    const kado = new OpenAICompatProvider({ platform: 'kado', name: 'Kado', baseUrl: 'https://api.kado.so/v1', safetyIdentifierFromKey: true });
+    upstream();
+    await kado.chatCompletion('key-one', [{ role: 'user', content: 'hi' }], 'kado');
+    const first = (global as any).__lastBody.safety_identifier;
+    expect(first).toMatch(/^usr_[0-9a-f]{16}$/);
+    expect(first).not.toContain('key-one');
+    for await (const _chunk of kado.streamChatCompletion('key-one', [{ role: 'user', content: 'hi' }], 'kado')) { /* drain */ }
+    expect((global as any).__lastBody.safety_identifier).toBe(first);
+    await kado.chatCompletion('key-two', [{ role: 'user', content: 'hi' }], 'kado');
+    expect((global as any).__lastBody.safety_identifier).not.toBe(first);
+  });
+
+  it('stays off providers that do not opt in', async () => {
+    const groq = new OpenAICompatProvider({ platform: 'groq', name: 'Groq', baseUrl: 'https://api.groq.com/openai/v1' });
+    upstream();
+    await groq.chatCompletion('k', [{ role: 'user', content: 'hi' }], 'm');
+    expect((global as any).__lastBody.safety_identifier).toBeUndefined();
   });
 });

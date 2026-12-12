@@ -772,6 +772,64 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://api.runcomputer.id/v1',
 }));
 
+// Munito (munito.ai) — OpenAI-compatible at https://api.munito.ai/inference/v1
+// (EU host https://api.eu.munito.ai/inference/v1). Standing free tier on
+// spare capacity at lower priority than paid traffic: per-model daily token
+// caps resetting 00:00 UTC (2M/day each for deepseek-v4.1-flash-1017, its
+// abliterated variant, glm-5.3-flash and deepseek-v4-flash; 4M/day for each
+// other chat model), 256K per-request context cap on free (own rate-limits
+// docs, checked 2026-12-12). Caveats: phone verification reportedly
+// required (third-party summaries), card terms not confirmed from a primary
+// page, spare capacity means 503 Service Overloaded is possible. Alex
+// approved 2026-12-12. Serving not probed (no key held).
+register(new OpenAICompatProvider({
+  platform: 'munito',
+  name: 'Munito',
+  baseUrl: 'https://api.munito.ai/inference/v1',
+}));
+
+// Kado (kado.so) — OpenAI-compatible at https://api.kado.so/v1. Managed Free
+// is a permanent $0 tier with no credit card and commercial use allowed,
+// funded by contextual partner offers on commercial queries (ad-funded;
+// Alex ruled ad-funded free lanes are fine as long as they stay free,
+// 2026-12-12). Every request must carry a stable pseudonymous
+// safety_identifier for a real end user: the router has no per-end-user id
+// in its request context, so the adapter derives one deterministically per
+// stored key (safetyIdentifierFromKey) — all traffic through one key shares
+// one identifier, so Kado's per-identifier limits (60 RPM; 1,000 requests
+// or 2M effective tokens/day; plus a workspace daily managed-user
+// allowance) apply to the whole install, not per end user. Built-in web
+// search is auto-enabled on Managed Free, and new coding conversations are
+// auto-assigned to the kado-overflow model (own docs, checked 2026-12-12).
+// Serving not probed (no key held).
+register(new OpenAICompatProvider({
+  platform: 'kado',
+  name: 'Kado',
+  baseUrl: 'https://api.kado.so/v1',
+  safetyIdentifierFromKey: true,
+}));
+
+// Freepi (freepi.ai) — OpenAI-compatible Inference API at
+// https://inference.freepi.ai/v1, API key from freepi.ai/dashboard/api
+// (own API docs, checked 2026-12-12; this supersedes the Dec 12 morning
+// rejection, which predated finding the standalone Inference API — the
+// coding CLI itself remains a separate surface). Free because it is
+// ad/training-funded: prompts, code, tool outputs and conversations may be
+// stored, used for training, and sold/licensed to third parties (own docs
+// and terms). Alex approved ad-funded lanes 2026-12-12. Behavior caveats:
+// the first turn of a new session is answered with a consent prompt
+// (reply "I agree" to continue) instead of a completion, and sponsored
+// tool suggestions may pause a session for a decision — stateless
+// single-turn calls may therefore return the consent text. API keys are
+// personal-use under the terms (no sharing/proxying for other people
+// without a written agreement). Daily allowance size is unpublished.
+// Serving not probed (no key held).
+register(new OpenAICompatProvider({
+  platform: 'freepi',
+  name: 'Freepi',
+  baseUrl: 'https://inference.freepi.ai/v1',
+}));
+
 // ModelScope (魔搭社区, Alibaba) — OpenAI-compatible inference API
 // (api-inference.modelscope.cn/v1, Bearer auth). Free tier moved to magic-grain
 // (魔粒) metering in 2026-08: ~250 魔粒/day account-wide at ~2 魔粒 per request

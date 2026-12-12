@@ -191,6 +191,12 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'meta') return 'meta::free';
   // Runcomputer: no published free quota; assume one shared account pool. Added 2026-12-12.
   if (platform === 'runcomputer') return 'runcomputer::free';
+  // Kado: per-safety_identifier limits shared across both managed models,
+  // and the adapter derives one identifier per stored key, so one pool.
+  // Freepi: one account-level daily allowance. Added 2026-12-12.
+  // (Munito caps are per model, so it keeps the per-model default pool.)
+  if (platform === 'kado') return 'kado::free';
+  if (platform === 'freepi') return 'freepi::free';
   // AnyAPI: the free tier is one 100K-tokens/day budget for the whole account,
   // shared across every free/basic model — so one pool, not one per model.
   if (platform === 'anyapi') return 'anyapi::free';
@@ -210,7 +216,7 @@ function isSharedPool(platform: Platform): boolean {
   if (platform === 'plugsky') return true;
   if (platform === 'inferbase' || platform === 'simplellm') return true;
   if (['electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'logfare'].includes(platform)) return true;
-  return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'modelscope', 'aihorde', 'crowllm', 'sandbase', 'meta', 'runcomputer'].includes(platform);
+  return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'modelscope', 'aihorde', 'crowllm', 'sandbase', 'meta', 'runcomputer', 'kado', 'freepi'].includes(platform);
 }
 
 type HeaderSpec = { metric: QuotaMetric; limit: string; remaining?: string; reset?: string; strategy?: QuotaResetStrategy };

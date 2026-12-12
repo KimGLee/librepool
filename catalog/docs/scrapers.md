@@ -236,7 +236,7 @@ Notes from the probes:
   both rosters churn (AIHubMix had 42 free on 2026-11-08; Nous 4, down
   from 7 on 2026-10-15).
 
-## Registry coverage (53 seed platforms)
+## Registry coverage (56 seed platforms)
 
 | Platform | Kind | List / filter |
 |---|---|---|
@@ -264,6 +264,9 @@ Notes from the probes:
 | sandbase | stub | list requires a key (401 keyless, 2026-12-12); seed row is the $0 DeepSeek V4.1 Flash card |
 | meta | stub | TEMPORARY: muse-ember-1.1 free only thru 11:59pm PT Dec 15, 2026, then paid; no public list to poll, seed row must be removed/rechecked Dec 16, 2026 |
 | runcomputer | stub | list requires a key (401 keyless); free claim for deepseek-v4.1-flash-1017 + subq-savant-1.4-free contradicts own $0.005/$0.005 price table, no published quota; Alex approved 2026-12-12, serving unprobed |
+| munito | generic | `/inference/v1/models`, frozen chat set (8 of 13 live 2026-12-12; OCR/embedding/decision/speech excluded); free tier on spare capacity, per-model daily token caps |
+| kado | generic | `/v1/models`, all ids (permanent $0 Managed Free, ad-funded; safety_identifier required per request) |
+| freepi | generic | `/v1/models`, all ids (free ad/training-funded Inference API; first-turn consent prompt) |
 | experiential | generic | `/v1/models`, frozen `{gpt-6-luna, deepseek-v4.1-flash}` — but the list endpoint 401s without a key, so this entry reports errors until a list key exists |
 | llm7 | generic | `/v1/models`, `tier: "turbo"` + `model_type: "chat"`, not `usage_based_only` (6 live; `gpt-oss:20b` returned to the free `turbo` tier 2026-11-13 after a paid-`pro` move 2026-11-11) |
 | navy | generic | `/v1/models`, `premium: false` + chat-completions endpoint (69 live; minimax-m2.7 removed 2026-11-14, confirmed absent from live list) |

@@ -398,6 +398,20 @@ const CROWLLM_FREE: ReadonlySet<string> = new Set([
   'typhoon-v2.5-30b-a3b-instruct',
 ]);
 
+/** Munito public chat models (live keyless /inference/v1/models 2026-12-12:
+ * 13 ids; OCR, embedding, decision and speech ids excluded — the free tier
+ * covers chat models, so the frozen set is the chat roster). */
+const MUNITO_FREE: ReadonlySet<string> = new Set([
+  'deepseek-ai/deepseek-v4.1-flash-1017',
+  'deepseek-ai/deepseek-v4-flash',
+  'zai-org/glm-5.3-flash',
+  'qwen/qwen4-35b-a3b',
+  'google/gemma-4-12b',
+  'thinkingmachines/inkling-2-mini',
+  'allenai/molmo3-4b',
+  'xiaofengalg/mechvl-4b-rl',
+]);
+
 export const REGISTRY: Record<string, RegistryEntry> = {
   // ---- Concrete scrapers (churn-prone, dedicated class + ToS notes) ----
   aihubmix: {
@@ -616,6 +630,18 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   runcomputer: stub('runcomputer',
     'GET /v1/models requires a provider API key (401 without one); the feed service holds no provider keys. AMBIGUOUS free claim: the own /beli-api-key page says deepseek-v4.1-flash-1017 and subq-savant-1.4-free are free without top-up, while the own price table lists both at $0.005/$0.005 per 1M tokens and no free quota/rate limit is published (checked 2026-12-12); Alex approved adding both anyway 2026-12-12, serving unprobed.',
     ['refresh needs an operator key or a public list; recheck the free claim on /beli-api-key if the stub is ever revisited; added via r/FreeAICredits discovery']),
+  munito: generic('munito', 'https://api.munito.ai/inference/v1', (e) => MUNITO_FREE.has(e.id), DAY,
+    ['frozen chat set (live keyless /inference/v1/models 2026-12-12: 13 ids, 8 chat seeded; OCR/embedding/decision/speech excluded — re-verify the chat roster in docs before extending the frozen set)',
+     'standing free tier on spare capacity: per-model daily token caps (2M/day DeepSeek/GLM flash, 4M/day other chat) resetting 00:00 UTC, 256K free context cap (own rate-limits docs 2026-12-12); phone verification reportedly required, card terms unconfirmed from a primary page; Alex approved 2026-12-12, serving unprobed',
+     'no robots.txt on the host (404, checked 2026-12-12) — polls run']),
+  kado: generic('kado', 'https://api.kado.so/v1', () => true, DAY,
+    ['whole managed roster is the permanent $0 Managed Free tier (live keyless /v1/models 2026-12-12: kado + kado-overflow); ad-funded via contextual partner offers — Alex approved ad-funded free lanes 2026-12-12',
+     'requests need a pseudonymous safety_identifier (adapter derives one per stored key); per-identifier 60 RPM and 1,000 requests or 2M effective tokens/day plus a workspace managed-user allowance; built-in web search auto-enabled; serving unprobed',
+     'robots.txt allows / for generic agents (checked 2026-12-12) — polls run']),
+  freepi: generic('freepi', 'https://inference.freepi.ai/v1', () => true, DAY,
+    ['whole roster is the free ad/training-funded Inference API (live keyless /v1/models 2026-12-12: deepseek-v4.1-flash only); Alex approved ad-funded lanes 2026-12-12',
+     'first turn of a new session returns a consent prompt (reply "I agree"); prompts/code/conversations may be stored, trained on and sold/licensed per own docs/terms; API keys personal-use; daily allowance unpublished; serving unprobed',
+     'no robots.txt on the host (404, checked 2026-12-12) — polls run']),
 
   // ---- Explicit stubs (no usable list endpoint) ----
   groq: stub('groq',

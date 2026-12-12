@@ -152,6 +152,13 @@ export class OpenAICompatProvider extends BaseProvider {
   private readonly forwardsPartial: boolean;
   /** Optional provider-reported quota endpoint (#1403). */
   private readonly quotaProbe?: QuotaProbeSpec;
+  /** Kado requires a stable pseudonymous end-user safety_identifier on
+   * every request. The router request context carries no per-end-user id,
+   * so when set the adapter derives one deterministically from the stored
+   * key (same precedent as the OpenCode session header): every request
+   * through one key shares one identifier, and the provider's
+   * per-identifier limits therefore apply to the whole install. */
+  private readonly safetyIdentifierFromKey: boolean;
 
   constructor(opts: {
     platform: Platform;
@@ -163,6 +170,7 @@ export class OpenAICompatProvider extends BaseProvider {
     keyless?: boolean;
     forceSingleToolCall?: boolean;
     quotaProbe?: QuotaProbeSpec;
+    safetyIdentifierFromKey?: boolean;
   }) {
     super();
     this.platform = opts.platform;
@@ -176,6 +184,7 @@ export class OpenAICompatProvider extends BaseProvider {
     this.forceSingleToolCall = opts.forceSingleToolCall ?? false;
     this.forwardsPartial = opts.platform === 'custom' && isMoonshotEndpoint(opts.baseUrl);
     this.quotaProbe = opts.quotaProbe;
+    this.safetyIdentifierFromKey = opts.safetyIdentifierFromKey ?? false;
   }
 
   /** Resolve the parallel_tool_calls flag to send upstream. For providers that
@@ -194,6 +203,16 @@ export class OpenAICompatProvider extends BaseProvider {
   private sessionHeaders(apiKey: string): Record<string, string> {
     if (!isOpencodeEndpoint(this.baseUrl)) return {};
     return { 'x-opencode-session': stableSessionUuid(apiKey) };
+  }
+
+  /** Body field for providers that require a pseudonymous end-user
+   * identifier (Kado's safety_identifier). Derived from the stored key so
+   * it is stable across restarts and never persisted or reversible to the
+   * key itself. Empty for every other endpoint. */
+  private safetyIdentifierBody(apiKey: string): Record<string, unknown> {
+    if (!this.safetyIdentifierFromKey) return {};
+    const hex = createHash('sha256').update(`safety-identifier:${apiKey}`).digest('hex').slice(0, 16);
+    return { safety_identifier: `usr_${hex}` };
   }
 
   /** Some providers (Groq especially) reject a model's tool call with a 400
@@ -460,6 +479,7 @@ export class OpenAICompatProvider extends BaseProvider {
         parallel_tool_calls: this.resolveParallelToolCalls(options),
         ...extendedBodyParams(this.platform, options),
         ...this.openRouterAutoBody(modelId, options),
+        ...this.safetyIdentifierBody(apiKey),
       }),
       // 'request' bounds: the deadline covers the body read too, so a 200
       // whose body hangs aborts instead of stalling res.json() forever.
@@ -630,6 +650,7 @@ export class OpenAICompatProvider extends BaseProvider {
         parallel_tool_calls: this.resolveParallelToolCalls(options),
         ...extendedBodyParams(this.platform, options),
         ...this.openRouterAutoBody(modelId, options),
+        ...this.safetyIdentifierBody(apiKey),
         stream: true,
         stream_options: options?.stream_options,
       }),

@@ -264,6 +264,37 @@ export type Platform =
   // rate limit is published (checked 2026-12-12). Alex approved adding
   // the two models anyway 2026-12-12; serving unprobed (no key held).
   | 'runcomputer'
+  // Munito (munito.ai) — OpenAI-compatible at api.munito.ai/inference/v1
+  // (EU host api.eu.munito.ai). Standing free tier on spare capacity,
+  // lower priority than paid: daily token caps per chat model resetting
+  // 00:00 UTC (2M/day for the DeepSeek/GLM flash models, 4M/day for each
+  // other chat model; 256K per-request context cap on free — own
+  // rate-limits docs, checked 2026-12-12). Phone verification reportedly
+  // required (third-party summaries); card terms not confirmed from a
+  // primary page. Spare capacity means 503s are possible. Alex approved
+  // 2026-12-12; serving unprobed (no key held).
+  | 'munito'
+  // Kado (kado.so) — OpenAI-compatible at api.kado.so/v1. Managed Free is
+  // a permanent $0 tier, no card, commercial use allowed, funded by
+  // contextual partner offers on commercial queries (ad-funded; Alex
+  // ruled ad-funded free lanes are fine 2026-12-12). Every request needs
+  // a stable pseudonymous safety_identifier (adapter derives one per
+  // stored key); limits are per identifier (60 RPM, 1,000 requests or
+  // 2M effective tokens/day) plus a workspace managed-user allowance.
+  // Built-in web search is auto-enabled on Managed Free and new coding
+  // conversations are auto-assigned to the overflow model (own docs,
+  // checked 2026-12-12). Serving unprobed (no key held).
+  | 'kado'
+  // Freepi (freepi.ai) — OpenAI-compatible Inference API at
+  // inference.freepi.ai/v1, key from freepi.ai/dashboard/api. Free and
+  // ad/training-funded: prompts/code/conversations may be stored, used
+  // for training, and sold/licensed (own docs + terms, checked
+  // 2026-12-12; Alex approved ad-funded lanes 2026-12-12). First turn of
+  // a new session gets a consent prompt (reply "I agree"); sponsored
+  // tool suggestions may pause a session for a decision. API keys are
+  // personal-use per the terms. Daily allowance size unpublished.
+  // Serving unprobed (no key held).
+  | 'freepi'
   // ModelScope (魔搭社区, Alibaba) — OpenAI-compatible inference API
   // (api-inference.modelscope.cn/v1). Free tier moved to magic-grain (魔粒)
   // metering in 2026-08: ~250 魔粒/day account-wide at ~2 魔粒 per request

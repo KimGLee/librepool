@@ -114,6 +114,9 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'sandbase', label: 'SandBase (free key)', url: 'https://www.sandbase.ai' },
   { value: 'meta', label: 'Meta Model API (free thru Dec 15)', url: 'https://dev.meta.ai' },
   { value: 'runcomputer', label: 'Runcomputer (free key)', url: 'https://runcomputer.id' },
+  { value: 'munito', label: 'Munito (free tier, spare capacity)', url: 'https://munito.ai' },
+  { value: 'kado', label: 'Kado (free, ad-funded)', url: 'https://kado.so' },
+  { value: 'freepi', label: 'Freepi (free, ad/training-funded)', url: 'https://freepi.ai/dashboard/api' },
   // AnyAPI advertises 100K tokens/day free, but live testing on 2026-08-10
   // could not get a single free-tier request served (see
   // CATALOG-ANYAPI-SMOKE-2026-08-10 in the ops repo). No quota claim until
