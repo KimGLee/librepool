@@ -48,7 +48,7 @@ if ! try_lock; then
     rm -rf "$LOCK_DIR"
     try_lock || { echo "lost the lock race; skipping"; exit 0; }
   else
-    echo "[$(date -u '+%Y-%m-%dT%H:%M:%SZ')] another daily rankings run is in progress (pid ${OWNER_PID}); skipping"
+    echo "[$(date -u '+%Y-%m-%dT%H:%M:%SZ')] another daily rankings run is in progress (pid ${OWNER_PID:-unknown}); skipping"
     exit 0
   fi
 fi
