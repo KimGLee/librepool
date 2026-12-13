@@ -3,8 +3,8 @@
  *
  * Usage (from catalog/):
  *   node scripts/fetch-rankings.ts [--dry-run] [--apply]
- *     [--seed <path>] [--map <path>] [--budget <path>] [--livebench <path>]
- *     [--sources aa,benchlm,livebench] [--offline]
+ *     [--seed <path>] [--map <path>] [--budget <path>]
+ *     [--sources aa,benchlm,llmstats] [--offline]
  *
  * Default is --dry-run: fetch (or read the snapshot/cache), print what
  * would change, write NOTHING to the seed catalog. --apply merges the
@@ -14,7 +14,7 @@
  *
  * --offline reads only the cached raw snapshots
  * (`data/catalog.ranking-cache-<source>.json`, written by a previous live
- * run) plus the LiveBench file — no network, no budget consumed.
+ * run) plus the LLM Stats file — no network, no budget consumed.
  *
  * IMPORTANT — quota: a dry run still FETCHES, so it still consumes provider
  * quota (AA 100 req/day, BenchLM 250 reads/month) and still updates the
@@ -24,10 +24,11 @@
  * NEVER run --apply against the real catalog/data/seed-catalog.json during
  * development — test against temp copies only (--seed /tmp/seed-test.json).
  * Keys come from the environment (or catalog/.env, loaded the same way
- * src/index.ts loads it): LIBREPOOL_RANKING_AA_KEY,
- * LIBREPOOL_RANKING_BENCHLM_KEY. LiveBench has no API key — see
- * src/ranking-fetch.ts for the snapshot-file procedure. A source whose key
- * (or file) is missing is skipped with a warning, not an error.
+ * src/index.ts loads it): LIBREPOOL_RANKING_AA_KEY (or
+ * ARTIFICIAL_INTELLIGENCE_API_KEY), LIBREPOOL_RANKING_BENCHLM_KEY (or
+ * BENCH_LM_API_KEY), LIBREPOOL_RANKING_LLMSTATS_KEY or
+ * LLM_STATS_API_KEY (repo-root .env). A source whose key is missing is
+ * skipped with a warning, not an error.
  *
  * Exit codes: 0 = all requested sources fetched (or were skipped for a
  * missing key/file) and the seed was (or would be) written; 1 = a requested
@@ -40,17 +41,23 @@ import { fileURLToPath } from 'node:url';
 import { loadSeed } from '../src/catalog-store.ts';
 import {
   ENV_AA_KEY,
+  ENV_AA_KEY_ALIAS,
+  ENV_LLMSTATS_KEY,
+  ENV_LLM_STATS_API_KEY,
   ENV_BENCHLM_KEY,
+  ENV_BENCHLM_KEY_ALIAS,
   RankingFetchError,
   budgetStatus,
   defaultPaths,
+  buildCanonicalModelMap,
   fetchAa,
   fetchBenchlm,
   fetchFromCache,
+  fetchLlmStats,
   loadBudget,
-  loadLivebenchSnapshot,
   loadModelMap,
   mergeBenchmarks,
+  nextSeedVersion,
   validateModelMapTargets,
   type ModelMap,
   type RankingSource,
@@ -61,7 +68,7 @@ import type { SeedCatalog } from '../src/types.ts';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CATALOG_ROOT = path.resolve(__dirname, '..');
 
-const ALL_SOURCES: RankingSource[] = ['aa', 'benchlm', 'livebench'];
+const ALL_SOURCES: RankingSource[] = ['aa', 'benchlm', 'llmstats'];
 
 interface Options {
   dryRun: boolean;
@@ -69,7 +76,6 @@ interface Options {
   seedPath: string;
   mapPath: string;
   budgetPath: string;
-  livebenchPath: string;
   sources: RankingSource[];
   offline: boolean;
 }
@@ -77,7 +83,7 @@ interface Options {
 function usageError(message: string): never {
   console.error(`error: ${message}`);
   console.error(
-    'usage: node scripts/fetch-rankings.ts [--dry-run] [--apply] [--seed <path>] [--map <path>] [--budget <path>] [--livebench <path>] [--sources aa,benchlm,livebench] [--offline]',
+    'usage: node scripts/fetch-rankings.ts [--dry-run] [--apply] [--seed <path>] [--map <path>] [--budget <path>] [--sources aa,benchlm,llmstats] [--offline]',
   );
   process.exit(2);
 }
@@ -85,8 +91,9 @@ function usageError(message: string): never {
 /** Mirror src/index.ts's tiny .env loader (no dependency): keys may live
  *  in catalog/.env. Shell environment wins over .env. */
 function loadDotEnv(): void {
-  const envPath = path.join(CATALOG_ROOT, '.env');
-  if (!fs.existsSync(envPath)) return;
+  // catalog/.env first, then repo-root .env (LLM_STATS_API_KEY lives there).
+  const envPath = [path.join(CATALOG_ROOT, '.env'), path.join(CATALOG_ROOT, '..', '.env')].find((f) => fs.existsSync(f));
+  if (!envPath) return;
   for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
@@ -106,7 +113,6 @@ function parseArgs(argv: string[]): Options {
     seedPath: path.join(CATALOG_ROOT, 'data', 'seed-catalog.json'),
     mapPath: defaults.map,
     budgetPath: defaults.budget,
-    livebenchPath: defaults.livebench,
     sources: [...ALL_SOURCES],
     offline: false,
   };
@@ -117,7 +123,7 @@ function parseArgs(argv: string[]): Options {
   const has = (name: string): boolean => argv.includes(`--${name}`);
   if (has('help') || has('h')) {
     console.log(
-      'node scripts/fetch-rankings.ts [--dry-run] [--apply] [--seed <path>] [--map <path>] [--budget <path>] [--livebench <path>] [--sources aa,benchlm,livebench] [--offline]\n' +
+      'node scripts/fetch-rankings.ts [--dry-run] [--apply] [--seed <path>] [--map <path>] [--budget <path>] [--sources aa,benchlm,llmstats] [--offline]\n' +
         'Default is --dry-run (prints what would change; seed untouched). --apply writes the seed back with a .bak backup first.',
     );
     process.exit(0);
@@ -137,31 +143,29 @@ function parseArgs(argv: string[]): Options {
   if (map) opts.mapPath = path.resolve(map);
   const budget = arg('budget');
   if (budget) opts.budgetPath = path.resolve(budget);
-  const livebench = arg('livebench');
-  if (livebench) opts.livebenchPath = path.resolve(livebench);
   const sources = arg('sources');
   if (sources !== undefined) {
     const list = sources
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean) as RankingSource[];
-    if (list.length === 0) usageError('--sources needs at least one of aa,benchlm,livebench');
+    if (list.length === 0) usageError('--sources needs at least one of aa,benchlm,llmstats');
     for (const s of list) {
-      if (!ALL_SOURCES.includes(s)) usageError(`unknown source "${s}" (want aa, benchlm, livebench)`);
+      if (!ALL_SOURCES.includes(s)) usageError(`unknown source "${s}" (want aa, benchlm, llmstats)`);
     }
     opts.sources = list;
   }
   for (const a of argv) {
     if (a.startsWith('--') && !['--dry-run', '--apply', '--offline', '--help', '--h'].includes(a)) {
       const name = a.slice(2);
-      if (!['seed', 'map', 'budget', 'livebench', 'sources'].includes(name)) usageError(`unknown flag ${a}`);
+      if (!['seed', 'map', 'budget', 'sources'].includes(name)) usageError(`unknown flag ${a}`);
     }
   }
   return opts;
 }
 
 function printSourceReport(result: SourceResult): void {
-  const label = result.source === 'aa' ? 'AA' : result.source === 'benchlm' ? 'BenchLM' : 'LiveBench';
+  const label = result.source === 'aa' ? 'AA' : result.source === 'benchlm' ? 'BenchLM' : 'LLM Stats';
   console.log(
     `  ${label}: ${result.rawCount} rows, ${result.matchedCount} catalog models scored` +
       (result.partial ? ' (PARTIAL — source paginated past the single request; see ranking-fetch.ts)' : '') +
@@ -171,7 +175,7 @@ function printSourceReport(result: SourceResult): void {
   if (result.unmatched.length > 0) {
     const shown = result.unmatched.slice(0, 50);
     console.log(`    unmatched source rows (${result.unmatched.length}): ${shown.join('; ')}${result.unmatched.length > 50 ? '; …' : ''}`);
-    console.log('    (Add exact mappings for these to the model map — never guess. Unmatched stays Unranked.)');
+    console.log('    (Canonical-slug matching already failed for these — add exact mappings to the model map only when certain it is the same model variant. Unmatched stays Unranked.)');
   }
   if (result.unscored.length > 0) {
     console.log(`    rows with no parseable score (${result.unscored.length}): ${result.unscored.slice(0, 20).join('; ')}`);
@@ -199,6 +203,9 @@ async function main(): Promise<number> {
   }
   const catalogKeys = new Set(seed.models.map((m) => `${m.platform}:${m.modelId}`));
   const unknownTargets = validateModelMapTargets(map, catalogKeys);
+  // Canonical-slug fallback index from the seed (freellmapi-proven join):
+  // hand-map entries still win on exact lookup inside the fetchers.
+  map = buildCanonicalModelMap(map, seed.models);
   if (unknownTargets.length > 0) {
     console.warn(`warning: model map targets ${unknownTargets.length} catalog key(s) not in the seed: ${unknownTargets.join(', ')} (stale entries — inert, but clean them up)`);
   }
@@ -210,29 +217,35 @@ async function main(): Promise<number> {
   for (const source of opts.sources) {
     try {
       if (source === 'aa') {
-        const key = process.env[ENV_AA_KEY] ?? '';
+        const key = process.env[ENV_AA_KEY] || process.env[ENV_AA_KEY_ALIAS] || '';
         if (opts.offline) {
           const cached = fetchFromCache('aa', paths.cacheAa, map);
           if (!cached) { skipped.push('aa (offline: no cache at data/catalog.ranking-cache-aa.json)'); continue; }
           results.push(cached);
           continue;
         }
-        if (!key) { skipped.push(`aa (no ${ENV_AA_KEY} in environment)`); continue; }
+        if (!key) { skipped.push(`aa (no ${ENV_AA_KEY} or ${ENV_AA_KEY_ALIAS} in environment)`); continue; }
         results.push(await fetchAa(key, map, { budgetPath: opts.budgetPath, cachePath: paths.cacheAa }));
       } else if (source === 'benchlm') {
-        const key = process.env[ENV_BENCHLM_KEY] ?? '';
+        const key = process.env[ENV_BENCHLM_KEY] || process.env[ENV_BENCHLM_KEY_ALIAS] || '';
         if (opts.offline) {
           const cached = fetchFromCache('benchlm', paths.cacheBenchlm, map);
           if (!cached) { skipped.push('benchlm (offline: no cache at data/catalog.ranking-cache-benchlm.json)'); continue; }
           results.push(cached);
           continue;
         }
-        if (!key) { skipped.push(`benchlm (no ${ENV_BENCHLM_KEY} in environment)`); continue; }
+        if (!key) { skipped.push(`benchlm (no ${ENV_BENCHLM_KEY} or ${ENV_BENCHLM_KEY_ALIAS} in environment)`); continue; }
         results.push(await fetchBenchlm(key, map, { budgetPath: opts.budgetPath, cachePath: paths.cacheBenchlm }));
       } else {
-        const snapshot = loadLivebenchSnapshot(opts.livebenchPath, map);
-        if (!snapshot) { skipped.push(`livebench (no snapshot file at ${opts.livebenchPath})`); continue; }
-        results.push(snapshot);
+        const key = process.env[ENV_LLMSTATS_KEY] ?? process.env[ENV_LLM_STATS_API_KEY] ?? '';
+        if (opts.offline) {
+          const cached = fetchFromCache('llmstats', paths.cacheLlmstats, map);
+          if (!cached) { skipped.push('llmstats (offline: no cache at data/catalog.ranking-cache-llmstats.json)'); continue; }
+          results.push(cached);
+          continue;
+        }
+        if (!key) { skipped.push(`llmstats (no ${ENV_LLMSTATS_KEY} or ${ENV_LLM_STATS_API_KEY} in environment)`); continue; }
+        results.push(await fetchLlmStats(key, map, { cachePath: paths.cacheLlmstats }));
       }
     } catch (err) {
       failed = true;
@@ -257,7 +270,7 @@ async function main(): Promise<number> {
   const scoredAfter = seed.models.filter((m) => {
     const key = `${m.platform}:${m.modelId}`;
     const b = merged.seed.models.find((x) => `${x.platform}:${x.modelId}` === key)?.benchmarks;
-    return b && (b.aa != null || b.livebench != null || b.benchlm != null);
+    return b && (b.aa != null || b.llmstats != null || b.benchlm != null);
   }).length;
   console.log(`\nmerge: ${merged.changed.length} model(s) would change benchmarks, ${merged.matched.length} matched this run`);
   console.log(`coverage after merge: ${scoredAfter}/${chatTotal} chat models carry ≥1 benchmark source (${chatTotal - scoredAfter} Unranked)`);
@@ -292,8 +305,11 @@ async function main(): Promise<number> {
   }
   const backupPath = `${opts.seedPath}.bak`;
   fs.copyFileSync(opts.seedPath, backupPath);
+  // Bump the version: the router's same-as-applied guard keys on it, so a
+  // benchmarks-only change without a bump would never be picked up.
+  merged.seed.version = nextSeedVersion(merged.seed.version);
   fs.writeFileSync(opts.seedPath, JSON.stringify(merged.seed, null, 2) + '\n');
-  console.log(`\nwrote ${opts.seedPath} (${merged.changed.length} models changed; backup at ${backupPath})`);
+  console.log(`\nwrote ${opts.seedPath} (${merged.changed.length} models changed; version ${merged.seed.version}; backup at ${backupPath})`);
   return failed ? 1 : 0;
 }
 

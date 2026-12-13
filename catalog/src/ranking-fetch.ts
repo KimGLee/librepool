@@ -41,7 +41,8 @@
  *    Intelligence Index itself, that is a separate change and the
  *    version-mismatch guard above will refuse to merge.
  *
- *  - BenchLM, BenchAlign v5.8 Overall:
+ *  - BenchLM, BenchAlign Overall (live methodology string recorded in the
+ *    result version, e.g. bench-align-v6.0-2026-11-19 — not pinned):
  *      GET https://data.benchlm.ai/v1/rankings/current?surface=overall
  *      Auth: `Authorization: Bearer <key>` (LIBREPOOL_RANKING_BENCHLM_KEY).
  *      Free tier: 250 reads/month, 30 req/min, current data + 30 days
@@ -60,24 +61,28 @@
  *    therefore accepts several envelope/row shapes (see
  *    parseBenchlmResponse) and counts unparseable rows as unscored.
  *
- *  - LiveBench 2.0 Overall: NO hosted API (confirmed: machine access is
- *    the open repo / Hugging Face datasets, github.com/LiveBench/LiveBench).
- *    There is deliberately no API client here. The operator drops a
- *    snapshot file at `catalog/data/livebench.json` (see
- *    parseLivebenchSnapshot / loadLivebenchSnapshot for the shape) and the
- *    fetch job merges it the same way. Absent file = LiveBench missing for
- *    that run (missing = null, never 0).
+ *  - LLM Stats TrueSkill rankings (replaces LiveBench, which has no API):
+ *      GET https://api.llm-stats.com/stats/v1/rankings?category=<c>&limit=50
+ *      Auth: `Authorization: Bearer <key>` (LIBREPOOL_RANKING_LLMSTATS_KEY
+ *      or LLM_STATS_API_KEY). One request per category in
+ *      LLMSTATS_CATEGORIES; a model's score is the mean of its
+ *      conservative_rating over the categories where it ranks top-50
+ *      (see parseLlmStatsRankings for why not /v1/models top_scores).
+ *      Community quota: 250 successful data responses/day per org,
+ *      50/min burst — this job spends 7. Scores are folded into
+ *      intelligenceRank and NEVER redistributed (see ranking.ts).
  *
- * Model-id matching is the hard part and is deliberately dumb: exact
- * matches only, via `catalog/data/ranking-model-map.json`
- * (source-model-id → catalog-model-id, `platform:modelId`, one source row
- * may map to several catalog rows when providers serve the same base
- * model). No fuzzy matching, no substring guessing — an unmatched source
- * row leaves its catalog models Unranked, never 0.
+ * Model-id matching: exact hand-map entries (`catalog/data/ranking-
+ * model-map.json`, source-model-id → `platform:modelId`, one source row
+ * may map to several rows) are tried first, then a deterministic
+ * canonical-slug index built from the seed (buildCanonicalModelMap /
+ * canonicalize, also ported from freellmapi). No fuzzy/substring matching
+ * — an unmatched source row leaves its catalog models Unranked, never 0.
  *
- * Budgets: one request per source per run (AA page 1 only; if
- * `pagination.has_more` the result is flagged partial and the operator is
- * warned — do NOT silently burn quota paging). Usage counters persist in
+ * Budgets: AA /free and BenchLM rankings are paginated in full (AA page
+ * loop; BenchLM limit=100 offset loop on pagination.nextOffset), one
+ * budget unit per request, stopping with a partial flag if quota runs
+ * dry mid-pagination. Usage counters persist in
  * `catalog/data/catalog.ranking-budget.json`, which IS git-ignored via the
  * `catalog/data/catalog.*.json` rule in .gitignore (verified with
  * `git check-ignore`). Raw source snapshots are cached the same way
@@ -98,16 +103,16 @@ const CATALOG_ROOT = path.resolve(__dirname, '..');
 export function defaultPaths(): {
   map: string;
   budget: string;
-  livebench: string;
   cacheAa: string;
   cacheBenchlm: string;
+  cacheLlmstats: string;
 } {
   return {
     map: path.join(CATALOG_ROOT, 'data', 'ranking-model-map.json'),
     budget: path.join(CATALOG_ROOT, 'data', 'catalog.ranking-budget.json'),
-    livebench: path.join(CATALOG_ROOT, 'data', 'livebench.json'),
     cacheAa: path.join(CATALOG_ROOT, 'data', 'catalog.ranking-cache-aa.json'),
     cacheBenchlm: path.join(CATALOG_ROOT, 'data', 'catalog.ranking-cache-benchlm.json'),
+    cacheLlmstats: path.join(CATALOG_ROOT, 'data', 'catalog.ranking-cache-llmstats.json'),
   };
 }
 
@@ -124,16 +129,40 @@ export const AA_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const BENCHLM_BASE_URL = 'https://data.benchlm.ai';
 export const BENCHLM_RANKINGS_PATH = '/v1/rankings/current';
 export const BENCHLM_DEFAULT_SURFACE = 'overall';
-export const BENCHLM_DEFAULT_LIMIT = 250;
+export const BENCHLM_DEFAULT_LIMIT = 100; // live-proven ceiling (freellmapi gen-intelligence); page with offset
+
+/**
+ * BenchLM Free-tier window, parsed from its 403 body
+ * (`{code:"data_pro_required", rowsPerRead:25, rowWindow:100, total:221}` —
+ * verified live 2026-12-13 with BENCH_LM_API_KEY): Free serves only the
+ * first `rowWindow` rows, `rowsPerRead` per request. Returns null when the
+ * error is not that shape. The fetcher retries at that page size, capped
+ * at the window — the top-100 ranked rows, which are the models that
+ * matter for the intelligence aggregate.
+ */
+export function benchlmFreeWindow(message: string): { limit: number; maxRows: number } | null {
+  const limit = /"rowsPerRead":(\d+)/.exec(message)?.[1];
+  const maxRows = /"rowWindow":(\d+)/.exec(message)?.[1];
+  if (!limit || !maxRows) return null;
+  const l = Number(limit);
+  const m = Number(maxRows);
+  return Number.isFinite(l) && Number.isFinite(m) && l > 0 && m > 0 ? { limit: l, maxRows: m } : null;
+}
 export const BENCHLM_MONTHLY_LIMIT = 250;
 
-export const LIVEBENCH_VERSION = '2.0';
+export const LLMSTATS_BASE_URL = 'https://api.llm-stats.com';
+export const LLMSTATS_RANKINGS_PATH = '/stats/v1/rankings';
+/** Categories whose TrueSkill conservative_ratings are averaged per model. */
+export const LLMSTATS_CATEGORIES = ['general', 'reasoning', 'code', 'math', 'knowledge', 'science', 'agents'] as const;
 
 export const ENV_AA_KEY = 'LIBREPOOL_RANKING_AA_KEY';
+export const ENV_AA_KEY_ALIAS = 'ARTIFICIAL_INTELLIGENCE_API_KEY'; // accepted alias (key lives in repo-root .env)
 export const ENV_BENCHLM_KEY = 'LIBREPOOL_RANKING_BENCHLM_KEY';
-export const ENV_LIVEBENCH_KEY = 'LIBREPOOL_RANKING_LIVEBENCH_KEY'; // accepted but unused: no LiveBench API exists
+export const ENV_BENCHLM_KEY_ALIAS = 'BENCH_LM_API_KEY'; // accepted alias (key lives in repo-root .env)
+export const ENV_LLMSTATS_KEY = 'LIBREPOOL_RANKING_LLMSTATS_KEY';
+export const ENV_LLM_STATS_API_KEY = 'LLM_STATS_API_KEY'; // accepted alias (key lives in repo-root .env)
 
-export type RankingSource = 'aa' | 'benchlm' | 'livebench';
+export type RankingSource = 'aa' | 'benchlm' | 'llmstats';
 
 // ---------------------------------------------------------------------------
 // Errors
@@ -176,7 +205,7 @@ export class RankingFetchError extends Error {
 // ---------------------------------------------------------------------------
 
 /** Source-model-id (AA slug or display name, BenchLM canonical name,
- *  LiveBench published model name) → catalog model key(s)
+ *  LLM Stats published model name) → catalog model key(s)
  *  (`platform:modelId`). A value may be a single key or an array: several
  *  catalog rows can serve the same base model. */
 export interface ModelMap {
@@ -184,7 +213,7 @@ export interface ModelMap {
   notes?: string[];
   aa: Record<string, string | string[]>;
   benchlm: Record<string, string | string[]>;
-  livebench: Record<string, string | string[]>;
+  llmstats: Record<string, string | string[]>;
 }
 
 export function loadModelMap(mapPath: string): ModelMap {
@@ -196,10 +225,10 @@ export function loadModelMap(mapPath: string): ModelMap {
   }
   if (!parsed || typeof parsed !== 'object') throw new Error(`ranking model map at ${mapPath} is not an object`);
   const raw = parsed as Record<string, unknown>;
-  const map: ModelMap = { aa: {}, benchlm: {}, livebench: {} };
+  const map: ModelMap = { aa: {}, benchlm: {}, llmstats: {} };
   if (typeof raw.version === 'string') map.version = raw.version;
   if (Array.isArray(raw.notes)) map.notes = raw.notes.filter((n): n is string => typeof n === 'string');
-  for (const source of ['aa', 'benchlm', 'livebench'] as const) {
+  for (const source of ['aa', 'benchlm', 'llmstats'] as const) {
     const section = raw[source];
     if (section === undefined) continue;
     if (!section || typeof section !== 'object' || Array.isArray(section)) {
@@ -221,15 +250,100 @@ export function loadModelMap(mapPath: string): ModelMap {
 }
 
 /**
- * Exact-match resolution only. `sourceIds` are tried in order (e.g. AA slug
- * first, then display name); the first key present in the map wins. No
- * case folding, no substring or fuzzy matching — a near-miss is unmatched.
+ * Canonical join key — ported from freellmapi's gen-intelligence.mjs (live-
+ * proven against all three sources): lowercase, dashes, no org prefix /
+ * ":free" / parentheticals; decimal versions normalized (v4.1 ≡ v4-1, but
+ * v4 ≠ v4.1); release/date suffixes stripped. Deterministic, never fuzzy.
+ */
+export function canonicalize(name: unknown): string {
+  let s = String(name ?? '').toLowerCase().trim();
+  s = s.replace(/(\d)\.(\d)/g, '$1-$2');
+  s = s.replace(/^deepseek(?=v\d)/, 'deepseek-');
+  s = s.replace(/-\d{4,8}$/, '');
+  s = s.replace(/^@[^/]+\//, '');
+  s = s.replace(/\(.*?\)/g, ' ');
+  s = s.replace(/^claude-(\d+)(?:-(\d+))?-(haiku|sonnet|opus|fable)(-?\w*)?$/, 'claude-$3-$1-$2');
+  s = s.replace(/[^a-z0-9]+/g, '-');
+  s = s.replace(/-+$/, '');
+  s = s.replace(/(?:-|:)(?:free|extended)$/g, '');
+  return s;
+}
+
+/** Every canonical key a catalog row might answer to in a benchmark index. */
+export function candidateKeys(modelId: string, displayName?: string): string[] {
+  const keys = new Set<string>();
+  const add = (v: string): void => { const k = canonicalize(v); if (k) keys.add(k); };
+  add(modelId);
+  add(modelId.replace(/^[^/]+\//, ''));
+  add(modelId.replace(/^[^:]+:/, ''));
+  add(modelId.replace(/:/g, '-'));
+  const versionedDeepSeek = modelId.match(/^deepseek[-/]?v(\d+)\.(\d+)([-:].+)$/i);
+  if (versionedDeepSeek) {
+    const [, major, minor, suffix] = versionedDeepSeek;
+    add(`deepseek-v${major}-${minor}${suffix}`);
+    add(`deepseekv${major}.${minor}${suffix}`);
+  }
+  if (displayName) {
+    add(displayName);
+    add(displayName.replace(/\s*\([^)]*\)\s*$/, ''));
+  }
+  return [...keys].sort();
+}
+
+/**
+ * Merge the hand-curated exact-match map with a canonical index built from
+ * the seed models (every candidate key → every catalog row answering to
+ * it). Hand map entries win on exact lookup (resolveModel tries raw ids
+ * first); canonical entries are the fallback that makes the three sources
+ * join automatically — freellmapi matched 181/422 rows this way.
+ */
+export function buildCanonicalModelMap(
+  fileMap: ModelMap,
+  models: Array<{ platform: string; modelId: string; displayName?: string }>,
+): ModelMap {
+  const merged: ModelMap = { aa: {}, benchlm: {}, llmstats: {} };
+  const add = (section: Record<string, string | string[]>, key: string, target: string): void => {
+    const prev = section[key];
+    const list = prev === undefined ? [] : Array.isArray(prev) ? prev : [prev];
+    if (!list.includes(target)) section[key] = [...list, target];
+  };
+  for (const m of models) {
+    const target = `${m.platform}:${m.modelId}`;
+    for (const source of ['aa', 'benchlm', 'llmstats'] as const) {
+      for (const k of candidateKeys(m.modelId, m.displayName)) add(merged[source], k, target);
+    }
+  }
+  for (const source of ['aa', 'benchlm', 'llmstats'] as const) {
+    for (const [key, value] of Object.entries(fileMap[source])) {
+      const targets = Array.isArray(value) ? value : [value];
+      for (const t of targets) add(merged[source], key, t);
+      // Also index the hand entry under its canonical form.
+      const ck = canonicalize(key);
+      if (ck && ck !== key) for (const t of targets) add(merged[source], ck, t);
+    }
+  }
+  return merged;
+}
+
+/**
+ * Resolution: raw source ids tried in order (exact map keys first — slug,
+ * then display name), then the canonical form of each id. No substring or
+ * fuzzy matching — canonicalize() is deterministic, so a near-miss that
+ * canonicalizes differently stays unmatched (Unranked, never 0).
  */
 export function resolveModel(map: ModelMap, source: RankingSource, sourceIds: string[]): string[] {
   const section = map[source];
   for (const id of sourceIds) {
     if (typeof id !== 'string' || id.length === 0) continue;
     const hit = section[id];
+    if (hit === undefined) continue;
+    return Array.isArray(hit) ? [...hit] : [hit];
+  }
+  for (const id of sourceIds) {
+    if (typeof id !== 'string' || id.length === 0) continue;
+    const ck = canonicalize(id);
+    if (!ck || ck === id) continue;
+    const hit = section[ck];
     if (hit === undefined) continue;
     return Array.isArray(hit) ? [...hit] : [hit];
   }
@@ -240,7 +354,7 @@ export function resolveModel(map: ModelMap, source: RankingSource, sourceIds: st
  *  Returns the unknown `platform:modelId` keys. */
 export function validateModelMapTargets(map: ModelMap, catalogKeys: Set<string>): string[] {
   const unknown = new Set<string>();
-  for (const source of ['aa', 'benchlm', 'livebench'] as const) {
+  for (const source of ['aa', 'benchlm', 'llmstats'] as const) {
     for (const value of Object.values(map[source])) {
       for (const target of Array.isArray(value) ? value : [value]) {
         if (!catalogKeys.has(target)) unknown.add(target);
@@ -488,7 +602,7 @@ export interface SourceResult {
   source: RankingSource;
   /** ISO timestamp the snapshot was fetched (becomes `sourceDate`). */
   fetchedAt: string;
-  /** Source version string, e.g. "aa-v5", "benchlm-v5.8", "livebench-2.0". */
+  /** Source version string, e.g. "aa-v5", "benchlm-v5.8", "llmstats-2.0". */
   version: string;
   /** Catalog key (`platform:modelId`) → per-source benchmark inputs. */
   scores: Map<string, BenchmarkInputs>;
@@ -565,6 +679,7 @@ export function parseAaResponse(payload: unknown, map: ModelMap, fetchedAt: stri
   const version =
     typeof versionRaw === 'number' ? `aa-v${versionRaw}` : 'aa-v5 (version not reported by API)';
   const result = emptyResult('aa', fetchedAt, version);
+  const aaPrio = new Map<string, number>();
   const data = payload.data;
   if (!Array.isArray(data)) {
     throw new RankingFetchError('aa', 'malformed_payload', 'AA response has no `data` array');
@@ -590,7 +705,15 @@ export function parseAaResponse(payload: unknown, map: ModelMap, fetchedAt: stri
       result.unmatched.push(sourceId);
       continue;
     }
+    // AA lists effort variants (Low/High/Max/Non-reasoning) as separate rows
+    // whose names canonicalize to the same catalog key ("GPT-6 Luna (Low)"
+    // → gpt-6-luna). An exact-slug match (the Max row) must not be
+    // overwritten by a later canonical-name variant hit: priority 2 = the
+    // slug itself is a map key, 1 = any fallback. Last-wins within a tier.
+    const prio = slug && map.aa[slug] !== undefined ? 2 : 1;
     for (const key of targets) {
+      if ((aaPrio.get(key) ?? 0) > prio) continue;
+      aaPrio.set(key, prio);
       const prev = result.scores.get(key) ?? {};
       result.scores.set(key, { ...prev, aa: score, sourceDate: fetchedAt });
     }
@@ -612,17 +735,14 @@ export function benchlmQualityFromLabel(label: unknown): 'supported' | 'estimate
 
 function benchlmRowFields(row: Record<string, unknown>): {
   model: string;
+  ids: string[];
   score: number | null;
   quality: 'supported' | 'estimated' | undefined;
 } {
-  const model =
-    (typeof row.model === 'string' && row.model) ||
-    (typeof row.model_name === 'string' && row.model_name) ||
-    (typeof row.name === 'string' && row.name) ||
-    (typeof row.canonical_id === 'string' && row.canonical_id) ||
-    (typeof row.model_id === 'string' && row.model_id) ||
-    (typeof row.slug === 'string' && row.slug) ||
-    '';
+  // Live shape (freellmapi): { slug | modelKey, name, score } per items[] row.
+  const ids = [row.slug, row.modelKey, row.model, row.model_name, row.name, row.canonical_id, row.model_id]
+    .filter((v): v is string => typeof v === 'string' && v.length > 0);
+  const model = ids[0] ?? '';
   const score =
     finiteScore(row.score) ??
     finiteScore(row.final_score) ??
@@ -632,7 +752,7 @@ function benchlmRowFields(row: Record<string, unknown>): {
   const quality = benchlmQualityFromLabel(
     row.evidence ?? row.evidence_label ?? row.label ?? row.evidence_status,
   );
-  return { model, score, quality };
+  return { model, ids, score, quality };
 }
 
 export function parseBenchlmResponse(payload: unknown, map: ModelMap, fetchedAt: string): SourceResult {
@@ -646,6 +766,10 @@ export function parseBenchlmResponse(payload: unknown, map: ModelMap, fetchedAt:
     const methodology = payload.methodology_version ?? payload.version;
     if (typeof methodology === 'string' && methodology.length > 0) result.version = `benchlm-${methodology}`;
     if (typeof methodology === 'number') result.version = `benchlm-v${methodology}`;
+    // Live shape: methodology is an object, e.g. { version: "bench-align-v6.0-2026-11-19" }.
+    if (isRecord(payload.methodology) && typeof payload.methodology.version === 'string') {
+      result.version = `benchlm-${payload.methodology.version}`;
+    }
   }
   if (!Array.isArray(rows)) {
     throw new RankingFetchError(
@@ -660,13 +784,13 @@ export function parseBenchlmResponse(payload: unknown, map: ModelMap, fetchedAt:
       result.unscored.push('(non-object row)');
       continue;
     }
-    const { model, score, quality } = benchlmRowFields(entry);
+    const { model, ids, score, quality } = benchlmRowFields(entry);
     const sourceId = model || '(unnamed row)';
     if (score === null) {
       result.unscored.push(sourceId);
       continue;
     }
-    const targets = resolveModel(map, 'benchlm', [model]);
+    const targets = resolveModel(map, 'benchlm', ids);
     if (targets.length === 0) {
       result.unmatched.push(sourceId);
       continue;
@@ -683,77 +807,104 @@ export function parseBenchlmResponse(payload: unknown, map: ModelMap, fetchedAt:
 }
 
 /**
- * LiveBench snapshot file shape (operator-supplied, no API exists):
- *   [{ "model": "DeepSeek V4.1 Flash", "score": 79.2, "date": "2026-10-25" }, ...]
- * `model` is the LiveBench published model name, `score` the LiveBench 2.0
- * Overall (0–100), `date` the result date (defaults to the fetch date when
- * omitted). Rows are validated strictly — a bad row throws, it is never
- * silently skipped, because a silent skip would look like "Unranked".
+ * Parse LLM Stats rankings responses, one per category:
+ *   { general: { category, ranked_at, models: [{ model_id, model_name,
+ *     conservative_rating, ... }] }, reasoning: {...}, ... }
+ * A model's LLM Stats score is the MEAN of its conservative_rating over
+ * the categories where it ranks (top-50 per category); categories it does
+ * not rank in are omitted from the denominator. Ratings are TrueSkill
+ * conservative ratings on a consistent cross-category scale — unlike
+ * /v1/models top_scores, whose per-category units mix normalized 0–1
+ * values with raw Elo-scale values (verified live 2026-12-13).
  */
-export function parseLivebenchSnapshot(payload: unknown, map: ModelMap, fetchedAt: string): SourceResult {
-  if (!Array.isArray(payload)) {
-    throw new RankingFetchError(
-      'livebench',
-      'malformed_payload',
-      'LiveBench snapshot must be a JSON array of { model, score, date? } rows',
-    );
+export function parseLlmStatsRankings(
+  payloadByCategory: Record<string, unknown>,
+  map: ModelMap,
+  fetchedAt: string,
+): SourceResult {
+  const result = emptyResult('llmstats', fetchedAt, 'llmstats-rankings');
+  const sums = new Map<string, { sum: number; count: number; date: string }>();
+  const seenInCategory = new Set<string>();
+  for (const [category, payload] of Object.entries(payloadByCategory)) {
+    if (!isRecord(payload) || !Array.isArray(payload.models)) {
+      throw new RankingFetchError('llmstats', 'malformed_payload', `LLM Stats rankings response for "${category}" has no models array`);
+    }
+    const rankedAt = typeof payload.ranked_at === 'string' ? payload.ranked_at : fetchedAt;
+    result.version = `llmstats-rankings-${rankedAt.slice(0, 10)}`;
+    result.rawCount += payload.models.length;
+    for (const entry of payload.models) {
+      if (!isRecord(entry)) { result.unscored.push(`(${category}: non-object row)`); continue; }
+      const ids = [entry.model_id, entry.model_name].filter((v): v is string => typeof v === 'string' && v.length > 0);
+      const score = finiteScore(entry.conservative_rating);
+      if (ids.length === 0 || score === null) { result.unscored.push(ids[0] ?? `(${category}: unnamed row)`); continue; }
+      const targets = resolveModel(map, 'llmstats', ids);
+      if (targets.length === 0) {
+        if (!result.unmatched.includes(ids[0])) result.unmatched.push(ids[0]);
+        continue;
+      }
+      for (const key of targets) {
+        const dedupe = `${category}\u0000${key}`;
+        if (seenInCategory.has(dedupe)) continue;
+        seenInCategory.add(dedupe);
+        const prev = sums.get(key) ?? { sum: 0, count: 0, date: rankedAt };
+        prev.sum += score;
+        prev.count += 1;
+        if (rankedAt > prev.date) prev.date = rankedAt;
+        sums.set(key, prev);
+      }
+    }
   }
-  const result = emptyResult('livebench', fetchedAt, `livebench-${LIVEBENCH_VERSION}`);
-  result.rawCount = payload.length;
-  for (let i = 0; i < payload.length; i++) {
-    const entry = payload[i];
-    if (!isRecord(entry)) {
-      throw new RankingFetchError('livebench', 'malformed_payload', `LiveBench snapshot row ${i} is not an object`);
-    }
-    if (typeof entry.model !== 'string' || entry.model.length === 0) {
-      throw new RankingFetchError(
-        'livebench',
-        'malformed_payload',
-        `LiveBench snapshot row ${i} has no string "model"`,
-      );
-    }
-    const score = finiteScore(entry.score);
-    if (score === null || score < 0 || score > 100) {
-      throw new RankingFetchError(
-        'livebench',
-        'malformed_payload',
-        `LiveBench snapshot row ${i} ("${entry.model}") has no finite 0–100 "score"`,
-      );
-    }
-    const date = typeof entry.date === 'string' && entry.date.length > 0 ? entry.date : fetchedAt;
-    const targets = resolveModel(map, 'livebench', [entry.model]);
-    if (targets.length === 0) {
-      result.unmatched.push(entry.model);
-      continue;
-    }
-    for (const key of targets) {
-      const prev = result.scores.get(key) ?? {};
-      result.scores.set(key, { ...prev, livebench: score, sourceDate: date });
-    }
+  for (const [key, { sum, count, date }] of sums) {
+    result.scores.set(key, { llmstats: sum / count, sourceDate: date });
   }
   result.matchedCount = result.scores.size;
   return result;
 }
 
-/** Read a LiveBench snapshot file. Returns null when the file is absent
- *  (LiveBench simply missing for that run — missing = null, never 0). */
-export function loadLivebenchSnapshot(
-  livebenchPath: string,
+/**
+ * LLM Stats live fetch: GET /v1/rankings?category=<c>&limit=50 for each
+ * of LLMSTATS_CATEGORIES (7 requests — the org daily quota is 250
+ * successful data responses on Community, burst 50/min; failures do not
+ * count). Fail-soft per category: a failed category is recorded and the
+ * mean uses the rest; only if every category fails does this throw.
+ * An Idempotency-Key per category avoids double-counting a lost response.
+ */
+export async function fetchLlmStats(
+  apiKey: string,
   map: ModelMap,
-  fetchedAt: string = new Date().toISOString(),
-): SourceResult | null {
-  if (!fs.existsSync(livebenchPath)) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(fs.readFileSync(livebenchPath, 'utf8')) as unknown;
-  } catch (err) {
-    throw new RankingFetchError(
-      'livebench',
-      'malformed_payload',
-      `LiveBench snapshot at ${livebenchPath} is not valid JSON: ${(err as Error).message}`,
-    );
+  opts: FetchOptions = {},
+): Promise<SourceResult> {
+  if (!apiKey) {
+    throw new RankingFetchError('llmstats', 'missing_key', `LLM Stats key missing: set ${ENV_LLMSTATS_KEY} or ${ENV_LLM_STATS_API_KEY} in the environment (never in code)`);
   }
-  return parseLivebenchSnapshot(parsed, map, fetchedAt);
+  const fetchFn = opts.fetchFn ?? defaultFetchFn();
+  const nowMs = opts.nowMs ?? Date.now();
+  const fetchedAt = new Date(nowMs).toISOString();
+  const day = fetchedAt.slice(0, 10);
+  const byCategory: Record<string, unknown> = {};
+  const failures: string[] = [];
+  for (const category of LLMSTATS_CATEGORIES) {
+    const url = `${LLMSTATS_BASE_URL}${LLMSTATS_RANKINGS_PATH}?category=${encodeURIComponent(category)}&limit=50`;
+    try {
+      const { payload } = await fetchJson('llmstats', url, {
+        Authorization: `Bearer ${apiKey}`,
+        Accept: 'application/json',
+        'Idempotency-Key': `librepool-rankings-${day}-${category}`,
+      }, fetchFn);
+      byCategory[category] = payload;
+    } catch (err) {
+      failures.push(`${category}: ${(err as Error).message}`);
+    }
+  }
+  if (Object.keys(byCategory).length === 0) {
+    throw new RankingFetchError('llmstats', 'network_error', `LLM Stats rankings failed for every category: ${failures.join('; ')}`);
+  }
+  const cachePath = opts.cachePath ?? defaultPaths().cacheLlmstats;
+  writeCache(cachePath, { source: 'llmstats', fetchedAt, payload: byCategory });
+  const result = parseLlmStatsRankings(byCategory, map, fetchedAt);
+  result.partial = failures.length > 0;
+  if (failures.length > 0) console.warn(`warning: LLM Stats categories failed (${failures.join('; ')}) — averaging the rest`);
+  return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -828,28 +979,49 @@ export async function fetchAa(
   opts: FetchOptions = {},
 ): Promise<SourceResult> {
   if (!apiKey) {
-    throw new RankingFetchError('aa', 'missing_key', `AA key missing: set ${ENV_AA_KEY} in the environment (never in code)`);
+    throw new RankingFetchError('aa', 'missing_key', `AA key missing: set ${ENV_AA_KEY} or ${ENV_AA_KEY_ALIAS} in the environment (never in code)`);
   }
   const { state, path: budgetFile, nowMs } = loadBudgetHandle('aa', opts);
   const fetchedAt = new Date(nowMs).toISOString();
-  const url = `${AA_BASE_URL}${AA_MODELS_FREE_PATH}?page=1`;
   const fetchFn = opts.fetchFn ?? defaultFetchFn();
-  let payload: unknown;
-  let serverRemaining: number | undefined;
-  try {
-    ({ payload, serverRemaining } = await fetchJson('aa', url, { 'x-api-key': apiKey, Accept: 'application/json' }, fetchFn));
-  } catch (err) {
-    // Any HTTP response received counts against AA's quota, even a 401/429:
-    // record it before rethrowing. A network error never reached AA and is
-    // not counted (fetchJson throws network_error without a response).
-    if (err instanceof RankingFetchError && err.code !== 'network_error') {
-      recordUsage(state, 'aa', nowMs, 1, serverRemaining);
-      saveBudget(budgetFile, state);
+  // Paginate the /free list (freellmapi-proven): every page until has_more
+  // is false / total_pages reached, one budget unit per request. Stopping
+  // early on budget keeps what we have and flags partial in the parser.
+  const allData: unknown[] = [];
+  let version: unknown;
+  let partial = false;
+  for (let page = 1; ; page++) {
+    if (page > 1 && !budgetStatus(state, 'aa', nowMs).allowed) { partial = true; break; }
+    const url = `${AA_BASE_URL}${AA_MODELS_FREE_PATH}?page=${page}`;
+    let payload: unknown;
+    let serverRemaining: number | undefined;
+    try {
+      ({ payload, serverRemaining } = await fetchJson('aa', url, { 'x-api-key': apiKey, Accept: 'application/json' }, fetchFn));
+    } catch (err) {
+      // Any HTTP response received counts against AA's quota, even a 401/429:
+      // record it before rethrowing. A network error never reached AA and is
+      // not counted (fetchJson throws network_error without a response).
+      if (err instanceof RankingFetchError && err.code !== 'network_error') {
+        recordUsage(state, 'aa', nowMs, 1, serverRemaining);
+        saveBudget(budgetFile, state);
+      }
+      throw err;
     }
-    throw err;
+    recordUsage(state, 'aa', nowMs, 1, serverRemaining);
+    saveBudget(budgetFile, state);
+    if (!isRecord(payload) || !Array.isArray(payload.data)) {
+      throw new RankingFetchError('aa', 'malformed_payload', 'AA response has no `data` array');
+    }
+    version = payload.intelligence_index_version ?? version;
+    allData.push(...payload.data);
+    const pg = isRecord(payload.pagination) ? payload.pagination : undefined;
+    if (!pg?.has_more || page >= (typeof pg.total_pages === 'number' ? pg.total_pages : 1)) break;
   }
-  recordUsage(state, 'aa', nowMs, 1, serverRemaining);
-  saveBudget(budgetFile, state);
+  const payload = {
+    intelligence_index_version: version,
+    pagination: { has_more: partial },
+    data: allData,
+  };
   const cachePath = opts.cachePath ?? defaultPaths().cacheAa;
   writeCache(cachePath, { source: 'aa', fetchedAt, payload });
   return parseAaResponse(payload, map, fetchedAt);
@@ -864,42 +1036,90 @@ export async function fetchBenchlm(
     throw new RankingFetchError(
       'benchlm',
       'missing_key',
-      `BenchLM key missing: set ${ENV_BENCHLM_KEY} in the environment (never in code)`,
+      `BenchLM key missing: set ${ENV_BENCHLM_KEY} or ${ENV_BENCHLM_KEY_ALIAS} in the environment (never in code)`,
     );
   }
   const { state, path: budgetFile, nowMs } = loadBudgetHandle('benchlm', opts);
   const fetchedAt = new Date(nowMs).toISOString();
-  const url =
-    `${BENCHLM_BASE_URL}${BENCHLM_RANKINGS_PATH}` +
-    `?surface=${encodeURIComponent(BENCHLM_DEFAULT_SURFACE)}&limit=${BENCHLM_DEFAULT_LIMIT}`;
   const fetchFn = opts.fetchFn ?? defaultFetchFn();
-  let payload: unknown;
-  let serverRemaining: number | undefined;
-  try {
-    ({ payload, serverRemaining } = await fetchJson(
-      'benchlm',
-      url,
-      { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
-      fetchFn,
-    ));
-  } catch (err) {
-    if (err instanceof RankingFetchError && err.code !== 'network_error') {
-      recordUsage(state, 'benchlm', nowMs, 1, serverRemaining);
-      saveBudget(budgetFile, state);
+  // Paginate (freellmapi-proven): limit<=100, offset stepping, stop when
+  // pagination.nextOffset is null/absent or does not advance. One budget
+  // unit per request; running dry mid-pagination parses what we have.
+  const allItems: unknown[] = [];
+  let methodology: unknown;
+  let partial = false;
+  let limit = BENCHLM_DEFAULT_LIMIT;
+  let maxRows = Infinity;
+  let freeWindowRetried = false;
+  for (let offset = 0; ; ) {
+    if (offset > 0 && !budgetStatus(state, 'benchlm', nowMs).allowed) { partial = true; break; }
+    if (offset >= maxRows) { partial = true; break; }
+    const url =
+      `${BENCHLM_BASE_URL}${BENCHLM_RANKINGS_PATH}` +
+      `?surface=${encodeURIComponent(BENCHLM_DEFAULT_SURFACE)}&limit=${limit}&offset=${offset}`;
+    let payload: unknown;
+    let serverRemaining: number | undefined;
+    try {
+      ({ payload, serverRemaining } = await fetchJson(
+        'benchlm',
+        url,
+        { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+        fetchFn,
+      ));
+    } catch (err) {
+      if (err instanceof RankingFetchError && err.code !== 'network_error') {
+        recordUsage(state, 'benchlm', nowMs, 1, serverRemaining);
+        saveBudget(budgetFile, state);
+      }
+      // Free tier: limit=100 is refused (25 rows/read, first-rowWindow only).
+      // Restart once at the free page size — the rejected request still
+      // counted against the local monthly budget above.
+      const win = err instanceof RankingFetchError ? benchlmFreeWindow(err.message) : null;
+      if (win && !freeWindowRetried && offset === 0) {
+        freeWindowRetried = true;
+        limit = win.limit;
+        maxRows = win.maxRows;
+        partial = true;
+        offset = 0;
+        continue;
+      }
+      // Free window reached mid-pagination (offset past the first
+      // rowWindow rows): keep what we have — those are the top-ranked rows.
+      if (win && allItems.length > 0) {
+        partial = true;
+        break;
+      }
+      throw err;
     }
-    throw err;
+    recordUsage(state, 'benchlm', nowMs, 1, serverRemaining);
+    saveBudget(budgetFile, state);
+    if (!isRecord(payload)) {
+      throw new RankingFetchError('benchlm', 'malformed_payload', 'BenchLM response is not a JSON object');
+    }
+    methodology = payload.methodology ?? methodology;
+    const items = payload.items ?? payload.data ?? payload.rankings ?? payload.results;
+    if (!Array.isArray(items)) {
+      throw new RankingFetchError('benchlm', 'malformed_payload', 'BenchLM response has no row array (`items` / `data` / `rankings` / `results`)');
+    }
+    allItems.push(...items);
+    const next = isRecord(payload.pagination) ? payload.pagination.nextOffset : undefined;
+    if (next === null || next === undefined || typeof next !== 'number' || next <= offset) break;
+    // Advance by the SERVER's nextOffset, not our requested limit: Free
+    // tier silently serves 25 rows/read even when limit=100 is asked.
+    offset = next;
   }
-  recordUsage(state, 'benchlm', nowMs, 1, serverRemaining);
-  saveBudget(budgetFile, state);
+  const payload = { items: allItems, methodology, pagination: { has_more: partial } };
   const cachePath = opts.cachePath ?? defaultPaths().cacheBenchlm;
   writeCache(cachePath, { source: 'benchlm', fetchedAt, payload });
-  return parseBenchlmResponse(payload, map, fetchedAt);
+  const result = parseBenchlmResponse(payload, map, fetchedAt);
+  result.partial = partial;
+  return result;
 }
 
 /** Parse a previously cached raw snapshot (see writeCache) without
  *  touching the network or the budget. Used by --offline. */
 export function fetchFromCache(
-  source: 'aa' | 'benchlm',
+  source: RankingSource,
   cachePath: string,
   map: ModelMap,
 ): SourceResult | null {
@@ -921,7 +1141,9 @@ export function fetchFromCache(
   const result =
     source === 'aa'
       ? parseAaResponse(parsed.payload, map, fetchedAt)
-      : parseBenchlmResponse(parsed.payload, map, fetchedAt);
+      : source === 'benchlm'
+        ? parseBenchlmResponse(parsed.payload, map, fetchedAt)
+        : parseLlmStatsRankings(parsed.payload as Record<string, unknown>, map, fetchedAt);
   result.fromCache = true;
   return result;
 }
@@ -945,7 +1167,7 @@ export function mergeBenchmarks(seed: SeedCatalog, results: SourceResult[]): Mer
   const coverage: MergeResult['coverage'] = {
     aa: { matched: 0, unmatched: [], unscored: [] },
     benchlm: { matched: 0, unmatched: [], unscored: [] },
-    livebench: { matched: 0, unmatched: [], unscored: [] },
+    llmstats: { matched: 0, unmatched: [], unscored: [] },
   };
   for (const result of results) {
     coverage[result.source] = {
@@ -959,7 +1181,7 @@ export function mergeBenchmarks(seed: SeedCatalog, results: SourceResult[]): Mer
       // Only overwrite a source's score when this run has a value for it;
       // every other source's score (and its date) is preserved.
       if (inputs.aa !== undefined && inputs.aa !== null) next.aa = inputs.aa;
-      if (inputs.livebench !== undefined && inputs.livebench !== null) next.livebench = inputs.livebench;
+      if (inputs.llmstats !== undefined && inputs.llmstats !== null) next.llmstats = inputs.llmstats;
       if (inputs.benchlm !== undefined && inputs.benchlm !== null) next.benchlm = inputs.benchlm;
       if (inputs.benchlmQuality !== undefined) next.benchlmQuality = inputs.benchlmQuality;
       // sourceDate = the newest contributing fetch for this model.
@@ -998,10 +1220,27 @@ export function mergeBenchmarks(seed: SeedCatalog, results: SourceResult[]): Mer
   return { seed: { ...seed, models }, changed, matched, coverage };
 }
 
+/**
+ * Next seed version after a benchmarks change. The router's same-as-applied
+ * guard keys on `version` (string compare), so a benchmarks-only edit MUST
+ * bump it or routers never re-apply. Format stays lexicographically
+ * sortable (the router compares versions as strings): today's
+ * `YYYY.MM.DD`, plus a `.HHMMSS` suffix on repeat bumps the same UTC day
+ * (`2026.12.13` < `2026.12.13.041700` < `2026.12.13.235959` < `2026.12.14`).
+ */
+export function nextSeedVersion(current: string, nowMs: number = Date.now()): string {
+  const d = new Date(nowMs);
+  const p2 = (n: number): string => String(n).padStart(2, '0');
+  const today = `${d.getUTCFullYear()}.${p2(d.getUTCMonth() + 1)}.${p2(d.getUTCDate())}`;
+  if (current < today) return today;
+  const candidate = `${today}.${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}${p2(d.getUTCSeconds())}`;
+  return candidate > current ? candidate : `${today}.${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}${p2(d.getUTCSeconds())}~`;
+}
+
 function benchmarksEqual(a: BenchmarkInputs | undefined, b: BenchmarkInputs): boolean {
   return (
     (a?.aa ?? null) === (b.aa ?? null) &&
-    (a?.livebench ?? null) === (b.livebench ?? null) &&
+    (a?.llmstats ?? null) === (b.llmstats ?? null) &&
     (a?.benchlm ?? null) === (b.benchlm ?? null) &&
     (a?.benchlmQuality ?? null) === (b.benchlmQuality ?? null) &&
     (a?.sourceDate ?? null) === (b.sourceDate ?? null)

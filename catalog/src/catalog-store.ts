@@ -38,9 +38,39 @@ export function loadSeed(seedPath: string): SeedCatalog {
 export class CatalogStore {
   private seed: SeedCatalog;
   private monthlyCache: { builtAtMs: number; version: string; doc: Catalog } | null = null;
+  private readonly seedPath: string | null;
+  private seedMtimeMs: number | null = null;
 
-  constructor(seed: SeedCatalog) {
+  constructor(seed: SeedCatalog, seedPath?: string) {
     this.seed = seed;
+    this.seedPath = seedPath ?? null;
+    if (this.seedPath) {
+      try { this.seedMtimeMs = fs.statSync(this.seedPath).mtimeMs; } catch { this.seedMtimeMs = null; }
+    }
+  }
+
+  /**
+   * Reload the seed when its file changed on disk (the daily rankings job
+   * and scrapers rewrite it in a separate process). Checked on every serve
+   * via internalLive(); a stat per request is cheaper than a restart, and
+   * an unreadable/invalid rewrite keeps serving the last good seed.
+   */
+  private maybeReloadSeed(): void {
+    if (!this.seedPath) return;
+    let mtimeMs: number;
+    try {
+      mtimeMs = fs.statSync(this.seedPath).mtimeMs;
+    } catch {
+      return;
+    }
+    if (this.seedMtimeMs !== null && mtimeMs <= this.seedMtimeMs) return;
+    try {
+      const fresh = loadSeed(this.seedPath);
+      this.seedMtimeMs = mtimeMs;
+      this.replaceSeed(fresh);
+    } catch {
+      this.seedMtimeMs = mtimeMs; // don't retry the same bad file every request
+    }
   }
 
   get version(): string {
@@ -59,6 +89,7 @@ export class CatalogStore {
    *  what the monthly snapshot is filtered from — the served live document
    *  strips those fields, so filtering must happen BEFORE stripping. */
   private internalLive(nowMs: number = Date.now()): Catalog {
+    this.maybeReloadSeed();
     const ranked = applyBenchmarkRanks(this.seed.models);
     return {
       ...(this.seed as Catalog),

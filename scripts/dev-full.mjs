@@ -16,6 +16,10 @@
  *     generated only if missing, never overwritten. The private key signs
  *     the local feed; the public half is handed to the router via
  *     CATALOG_PUBKEY so it trusts this feed instead of the pinned prod key.
+ *   - ~/Library/LaunchAgents/com.librepool.rankings-daily.plist (macOS) —
+ *     the daily intelligence-index refresh (AA + BenchLM + LLM Stats),
+ *     installed or updated if changed, then left to launchd so it also runs
+ *     when this dev stack is not up. Opt out: LIBREPOOL_NO_DAILY_AGENT=1.
  *   - catalog/dev-keys/dev-license-key.txt (0600) — a dev license issued
  *     into the local license DB (catalog/data/licenses.db). Without a
  *     license the feed serves the 15-day monthly snapshot; the dev license
@@ -33,10 +37,11 @@
  * The catalog service needs Node >= 22.13 (type stripping + node:sqlite);
  * the router/client alone run on Node >= 20.18 via `npm run dev`.
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -217,6 +222,95 @@ export function isLocalCatalogUrl(url, port) {
   }
 }
 
+export const DAILY_AGENT_LABEL = 'com.librepool.rankings-daily';
+
+function escapeXml(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * Render the daily-rankings LaunchAgent plist: runs scripts/daily-rankings.sh
+ * (AA + BenchLM + LLM Stats refresh) daily at 04:17, with RunAtLoad catch-up
+ * when the machine was off at 04:17. Paths are absolute (launchd has no cwd
+ * or PATH to speak of beyond what the plist declares).
+ */
+export function renderDailyRankingsPlist({ scriptPath, workDir, nodeBinDir, home, logPath }) {
+  const pathEnv = [nodeBinDir, '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin']
+    .filter(Boolean)
+    .join(':');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${DAILY_AGENT_LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>${escapeXml(scriptPath)}</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>${escapeXml(workDir)}</string>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>4</integer>
+    <key>Minute</key>
+    <integer>17</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>${escapeXml(logPath)}</string>
+  <key>StandardErrorPath</key>
+  <string>${escapeXml(logPath)}</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>${escapeXml(pathEnv)}</string>
+    <key>HOME</key>
+    <string>${escapeXml(home)}</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+</dict>
+</plist>
+`;
+}
+
+/**
+ * Ensure the daily-rankings LaunchAgent is installed and loaded (macOS
+ * only; a no-op elsewhere). Writes the plist only when its content changed
+ * and (re)bootstraps only then or when not loaded — a plain terminal is
+ * needed for bootstrap inside some supervised environments, so launchctl
+ * failures come back as warnings, never throws. `run(cmd, args)` returns
+ * { status } and is injected for tests.
+ */
+export function ensureDailyLaunchAgent({ plistPath, content, uid, platform, run }) {
+  const warnings = [];
+  if (platform !== 'darwin') return { installed: false, skipped: true, changed: false, warnings };
+  fs.mkdirSync(path.dirname(plistPath), { recursive: true });
+  let changed = true;
+  try {
+    changed = fs.readFileSync(plistPath, 'utf8') !== content;
+  } catch { /* missing: changed stays true */ }
+  if (changed) fs.writeFileSync(plistPath, content, { mode: 0o644 });
+  const target = `gui/${uid}/${DAILY_AGENT_LABEL}`;
+  const loaded = run('launchctl', ['print', target]).status === 0;
+  if (loaded && changed) {
+    run('launchctl', ['bootout', target]);
+  }
+  if (!loaded || changed) {
+    const res = run('launchctl', ['bootstrap', `gui/${uid}`, plistPath]);
+    if (res.status !== 0) {
+      warnings.push(
+        `could not load the daily rankings agent (${plistPath}); install it from a plain ` +
+        `terminal with: launchctl bootstrap gui/${uid} ${plistPath}`,
+      );
+      return { installed: false, skipped: false, changed, warnings };
+    }
+  }
+  return { installed: true, skipped: false, changed, warnings };
+}
+
 /** Repo-relative when inside the repo, absolute otherwise (temp smoke dirs). */
 function displayPath(p) {
   const relative = path.relative(ROOT, p);
@@ -358,6 +452,17 @@ async function main() {
   }
 
   const env = process.env;
+  // catalog/ is not a root workspace (workspaces: shared/server/client/cli),
+  // so a root `npm install` never installs its one dependency (stripe) and
+  // the feed dies on import. Fail fast with the exact fix instead.
+  if (!fs.existsSync(path.join(CATALOG_ROOT, 'node_modules', 'stripe'))) {
+    console.error(
+      '[dev:full] catalog dependencies are not installed (missing catalog/node_modules/stripe). ' +
+      'Run: npm install --prefix catalog',
+    );
+    process.exit(1);
+  }
+
   const catalogPort = Number(env.CATALOG_PORT ?? 8080);
   if (!Number.isInteger(catalogPort) || catalogPort < 1 || catalogPort > 65535) {
     console.error(`[dev:full] CATALOG_PORT=${env.CATALOG_PORT} is not a valid port.`);
@@ -402,6 +507,38 @@ async function main() {
       `${displayPath(licenseFile)} (gitignored, 0600).`
     : `reusing the dev license (${maskLicenseKey(license.key)}) from ` +
       `${displayPath(licenseFile)}.`);
+
+  // --- Daily rankings LaunchAgent (macOS) ----------------------------------
+  // Installed once, then owned by launchd: refreshes the intelligence index
+  // daily at 04:17 whether or not `dev:full` is running. Opt out with
+  // LIBREPOOL_NO_DAILY_AGENT=1. Never blocks dev startup.
+  if (env.LIBREPOOL_NO_DAILY_AGENT === '1') {
+    log('daily rankings agent disabled (LIBREPOOL_NO_DAILY_AGENT=1).');
+  } else if (process.platform === 'darwin') {
+    try {
+      const agent = ensureDailyLaunchAgent({
+        plistPath: path.join(env.HOME ?? os.homedir(), 'Library', 'LaunchAgents', `${DAILY_AGENT_LABEL}.plist`),
+        content: renderDailyRankingsPlist({
+          scriptPath: path.join(ROOT, 'scripts', 'daily-rankings.sh'),
+          workDir: ROOT,
+          nodeBinDir: path.dirname(process.execPath),
+          home: env.HOME ?? os.homedir(),
+          logPath: path.join(CATALOG_ROOT, 'data', 'daily-rankings.log'),
+        }),
+        uid: typeof process.getuid === 'function' ? process.getuid() : 501,
+        platform: process.platform,
+        run: (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8' }),
+      });
+      for (const warning of agent.warnings) warn(warning);
+      if (agent.installed) {
+        log(agent.changed
+          ? `installed the daily rankings agent (${DAILY_AGENT_LABEL}, daily 04:17; log: catalog/data/daily-rankings.log).`
+          : `daily rankings agent already installed (${DAILY_AGENT_LABEL}).`);
+      }
+    } catch (err) {
+      warn(`daily rankings agent setup failed (${err instanceof Error ? err.message : err}); continuing without it.`);
+    }
+  }
 
   // --- Router env ----------------------------------------------------------
   const userBaseUrl = env.CATALOG_BASE_URL?.trim();

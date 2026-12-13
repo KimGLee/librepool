@@ -7,12 +7,15 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 import {
+  DAILY_AGENT_LABEL,
+  ensureDailyLaunchAgent,
   ensureDevLicense,
   ensureKeypair,
   isLocalCatalogUrl,
   maskLicenseKey,
   mergeLicenseIntoConfig,
   nodeSupportsCatalog,
+  renderDailyRankingsPlist,
 } from './dev-full.mjs';
 
 test('nodeSupportsCatalog gates on the catalog floor (22.13)', () => {
@@ -152,4 +155,65 @@ test('generated dev files are gitignored', () => {
   assert.match(gitignore, /^\*\.db$/m);
   assert.match(gitignore, /^\*\.db-wal$/m);
   assert.match(gitignore, /^\*\.db-shm$/m);
+});
+
+test('renderDailyRankingsPlist: label, script, 04:17 schedule, RunAtLoad, log paths', () => {
+  const plist = renderDailyRankingsPlist({
+    scriptPath: '/repo/scripts/daily-rankings.sh',
+    workDir: '/repo',
+    nodeBinDir: '/home/u/.nvm/versions/node/v24/bin',
+    home: '/home/u',
+    logPath: '/repo/catalog/data/daily-rankings.log',
+  });
+  assert.ok(plist.includes(DAILY_AGENT_LABEL));
+  // Invoked via /bin/bash explicitly: that binary is the process that can be
+  // granted Full Disk Access when the repo lives under ~/Downloads (TCC).
+  assert.ok(plist.includes('<string>/bin/bash</string>'));
+  assert.ok(plist.includes('<string>/repo/scripts/daily-rankings.sh</string>'));
+  assert.ok(plist.includes('<string>/repo/catalog/data/daily-rankings.log</string>'));
+  assert.ok(plist.includes('<integer>4</integer>'));
+  assert.ok(plist.includes('<integer>17</integer>'));
+  assert.ok(plist.includes('<key>RunAtLoad</key>\n  <true/>'));
+  assert.ok(plist.includes('/home/u/.nvm/versions/node/v24/bin'));
+});
+
+test('ensureDailyLaunchAgent: writes + bootstraps when missing, no-ops when current, warns on failure', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'daily-agent-'));
+  try {
+    const plistPath = join(dir, 'Library', 'LaunchAgents', `${DAILY_AGENT_LABEL}.plist`);
+    const calls = [];
+    let printStatus = 1;
+    let bootstrapStatus = 0;
+    const run = (cmd, args) => {
+      calls.push([cmd, ...args].join(' '));
+      if (args[0] === 'print') return { status: printStatus };
+      if (args[0] === 'bootstrap') return { status: bootstrapStatus };
+      return { status: 0 };
+    };
+    const first = ensureDailyLaunchAgent({ plistPath, content: 'PLIST1', uid: 501, platform: 'darwin', run });
+    assert.equal(first.installed, true);
+    assert.equal(first.changed, true);
+    assert.equal(await readFile(plistPath, 'utf8'), 'PLIST1');
+    assert.ok(calls.some((c) => c.startsWith('launchctl bootstrap gui/501 ')));
+
+    // Unchanged + loaded: no write, no bootstrap.
+    calls.length = 0;
+    printStatus = 0;
+    const second = ensureDailyLaunchAgent({ plistPath, content: 'PLIST1', uid: 501, platform: 'darwin', run });
+    assert.equal(second.installed, true);
+    assert.equal(second.changed, false);
+    assert.ok(!calls.some((c) => c.includes('bootstrap')));
+
+    // Bootstrap failure is a warning, not a throw.
+    printStatus = 1;
+    bootstrapStatus = 1;
+    const third = ensureDailyLaunchAgent({ plistPath, content: 'PLIST2', uid: 501, platform: 'darwin', run });
+    assert.equal(third.installed, false);
+    assert.equal(third.warnings.length, 1);
+
+    // Non-macOS: skipped entirely.
+    assert.equal(ensureDailyLaunchAgent({ plistPath, content: 'X', uid: 501, platform: 'linux', run }).skipped, true);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

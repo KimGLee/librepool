@@ -2,27 +2,27 @@
  * Benchmarked ranking — feed-side aggregate folded into intelligenceRank.
  *
  * Sources (never mix versions): Artificial Analysis Intelligence Index v5,
- * LiveBench 2.0 Overall, BenchLM BenchAlign v5.8 Overall.
+ * LLM Stats TrueSkill rankings, BenchLM BenchAlign Overall.
  *
  * Rules (feature-parity audit §(c)2):
  *  - Per-source min-max normalization PER SNAPSHOT (raw scores are not
- *    comparable: AA tops out ~60, BenchLM ~89, LiveBench ~86).
- *  - Weights: AA 45% / LiveBench 30% / BenchLM 25%. BenchLM is a
- *    meta-aggregator that ingests AA + LiveBench-family data, so it is
+ *    comparable: AA tops out ~60, BenchLM ~89, LLM Stats ratings ~-5–60).
+ *  - Weights: AA 45% / LLM Stats 30% / BenchLM 25%. BenchLM is a
+ *    meta-aggregator that ingests AA + LLM Stats-family data, so it is
  *    deliberately the smallest weight (double-counting guard).
  *  - Missing = null, never 0; weights renormalize over available sources.
  *  - 0 sources = Unranked: served only in cheapest/best-effort tiers, never
  *    promoted above a scored model on quality grounds (the router keeps its
  *    seed intelligenceRank for such models).
- *  - Confidence: High = all 3 sources, or AA + LiveBench; Medium = AA +
- *    BenchLM, or LiveBench + BenchLM, or BenchLM Supported-only (2-source
- *    cases without AA+LiveBench); Low = a single source, or BenchLM
+ *  - Confidence: High = all 3 sources, or AA + LLM Stats; Medium = AA +
+ *    BenchLM, or LLM Stats + BenchLM, or BenchLM Supported-only (2-source
+ *    cases without AA+LLM Stats); Low = a single source, or BenchLM
  *    Estimated-only. Stale source data (>30 days) decays confidence one
  *    level. Same-family proxy: inherit the LOWEST scored sibling, marked
  *    proxy, Low confidence — never the best sibling.
  *
  * HARD RULE: the feed carries ONLY the aggregate rank in intelligenceRank.
- * Per-source AA / BenchLM / LiveBench scores must NEVER enter the catalog
+ * Per-source AA / BenchLM / LLM Stats scores must NEVER enter the catalog
  * JSON. `stripBenchmarks` / `applyBenchmarkRanks` enforce this: the served
  * document contains no `benchmarks` field anywhere.
  */
@@ -30,7 +30,7 @@ import type { BenchmarkInputs, CatalogModel } from './types.ts';
 
 export type Confidence = 'High' | 'Medium' | 'Low' | 'Unranked';
 
-export const RANK_WEIGHTS = { aa: 0.45, livebench: 0.3, benchlm: 0.25 } as const;
+export const RANK_WEIGHTS = { aa: 0.45, llmstats: 0.3, benchlm: 0.25 } as const;
 
 export const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -39,12 +39,12 @@ export interface AggregateResult {
   score: number | null;
   confidence: Confidence;
   /** Sources that contributed (after the missing=null rule). */
-  sources: Array<'aa' | 'livebench' | 'benchlm'>;
+  sources: Array<'aa' | 'llmstats' | 'benchlm'>;
   /** True when this rank was inherited from a same-family sibling. */
   proxy?: boolean;
 }
 
-type SourceKey = 'aa' | 'livebench' | 'benchlm';
+type SourceKey = 'aa' | 'llmstats' | 'benchlm';
 
 function minMax(values: number[]): { min: number; max: number } | null {
   if (values.length === 0) return null;
@@ -67,7 +67,7 @@ export function confidenceFor(inputs: BenchmarkInputs, sources: SourceKey[]): Co
   let c: Confidence;
   if (sources.length === 0) {
     c = 'Unranked';
-  } else if (sources.length === 3 || (has('aa') && has('livebench'))) {
+  } else if (sources.length === 3 || (has('aa') && has('llmstats'))) {
     c = 'High';
   } else if (sources.length === 2) {
     c = 'Medium';
@@ -100,7 +100,7 @@ export function aggregateOne(
   let weightSum = 0;
   const entries: Array<[SourceKey, number | null]> = [
     ['aa', inputs.aa ?? null],
-    ['livebench', inputs.livebench ?? null],
+    ['llmstats', inputs.llmstats ?? null],
     ['benchlm', inputs.benchlm ?? null],
   ];
   for (const [key, raw] of entries) {
@@ -128,7 +128,7 @@ export function aggregateSnapshot(
 ): Map<string, AggregateResult> {
   const ranges: Record<SourceKey, { min: number; max: number } | null> = {
     aa: minMax(models.map((m) => m.benchmarks?.aa).filter((v): v is number => typeof v === 'number')),
-    livebench: minMax(models.map((m) => m.benchmarks?.livebench).filter((v): v is number => typeof v === 'number')),
+    llmstats: minMax(models.map((m) => m.benchmarks?.llmstats).filter((v): v is number => typeof v === 'number')),
     benchlm: minMax(models.map((m) => m.benchmarks?.benchlm).filter((v): v is number => typeof v === 'number')),
   };
   const out = new Map<string, AggregateResult>();
@@ -152,6 +152,27 @@ export function proxyFromSiblings(
   return { score: lowest.score, confidence: 'Low', sources: [...lowest.sources], proxy: true };
 }
 
+/**
+ * Tier bands of the FINAL aggregate order (top 5% Frontier, 25% Large,
+ * 60% Medium, else Small) — ported from freellmapi's gen-intelligence.mjs.
+ * The router scores intelligence as tier*1000 - sqrt(rank)*31, so the tier
+ * strictly dominates the rank: a sizeLabel not derived from the same
+ * ordering as the rank silently overrides it. Banding by percentile of the
+ * aggregate order (never raw-score thresholds, which shift per snapshot)
+ * makes the label monotone in the score by construction.
+ */
+export const TIER_BANDS: Array<[number, string]> = [
+  [0.05, 'Frontier'],
+  [0.25, 'Large'],
+  [0.6, 'Medium'],
+];
+
+export function tierForRank(rank: number, total: number): string {
+  const pct = total > 0 ? rank / total : 1;
+  for (const [limit, label] of TIER_BANDS) if (pct <= limit) return label;
+  return 'Small';
+}
+
 /** Map a 0..1 aggregate to the router's within-provider intelligenceRank
  *  (1 = best, 1000 = worst). */
 export function toIntelligenceRank(score: number): number {
@@ -164,8 +185,12 @@ export function toIntelligenceRank(score: number): number {
  * models, per provider. Within each platform the aggregates are re-scaled
  * 0..1 (best scored model on that platform = 1) so the rank stays a
  * within-provider rank, matching the router's semantics. Models with no
- * aggregate keep their seed intelligenceRank. The returned models carry NO
- * `benchmarks` field — per-source scores never enter the catalog JSON.
+ * aggregate keep their seed intelligenceRank AND sizeLabel. Scored models
+ * also get a sizeLabel banded from their percentile in the global aggregate
+ * order (see tierForRank) — leaving the seed label would let it override
+ * the computed rank in the router's tier-dominant composite. The returned
+ * models carry NO `benchmarks` field — per-source scores never enter the
+ * catalog JSON.
  */
 export function applyBenchmarkRanks(models: CatalogModel[]): CatalogModel[] {
   const chatModels = models.filter((m) => (m.modality ?? 'text') === 'text');
@@ -180,13 +205,23 @@ export function applyBenchmarkRanks(models: CatalogModel[]): CatalogModel[] {
       bestByPlatform.set(m.platform, Math.max(bestByPlatform.get(m.platform) ?? -Infinity, agg.score));
     }
   }
+  // Global aggregate order for tier bands: score desc, key asc tiebreak.
+  const scoredKeys = chatModels
+    .map((m) => `${m.platform}:${m.modelId}`)
+    .filter((key) => aggregates.get(key)?.score != null)
+    .sort((a, b) => {
+      const d = aggregates.get(b)!.score! - aggregates.get(a)!.score!;
+      return d !== 0 ? d : a < b ? -1 : 1;
+    });
+  const tierByKey = new Map(scoredKeys.map((key, i) => [key, tierForRank(i + 1, scoredKeys.length)]));
   return models.map((m) => {
     const { benchmarks: _drop, ...rest } = m;
     if ((m.modality ?? 'text') !== 'text') return rest as CatalogModel;
-    const agg = aggregates.get(`${m.platform}:${m.modelId}`);
+    const key = `${m.platform}:${m.modelId}`;
+    const agg = aggregates.get(key);
     if (!agg || agg.score === null) return rest as CatalogModel;
     const best = bestByPlatform.get(m.platform) ?? agg.score;
     const within = best > 0 ? agg.score / best : agg.score;
-    return { ...rest, intelligenceRank: toIntelligenceRank(within) };
+    return { ...rest, intelligenceRank: toIntelligenceRank(within), sizeLabel: tierByKey.get(key) ?? rest.sizeLabel };
   });
 }

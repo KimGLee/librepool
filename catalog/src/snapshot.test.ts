@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
+import { CatalogStore, loadSeed } from './catalog-store.ts';
 import { buildMonthlySnapshot, FREE_LAG_MS, isFreeVisible } from './snapshot.ts';
 import type { Catalog } from './types.ts';
 
@@ -88,7 +92,7 @@ test('monthly snapshot names live-only platforms in managedPlatforms', () => {
 
 test('monthly snapshot strips feed-internal fields from chat models', () => {
   const doc = liveDoc();
-  doc.models[0].benchmarks = { aa: 50, livebench: 50, benchlm: 50 };
+  doc.models[0].benchmarks = { aa: 50, llmstats: 50, benchlm: 50 };
   const monthly = buildMonthlySnapshot(doc, NOW);
   const old = monthly.models.find((m) => m.modelId === 'old-chat')!;
   assert.equal('premiumSince' in old, false);
@@ -96,4 +100,33 @@ test('monthly snapshot strips feed-internal fields from chat models', () => {
   // Search/decision entries keep premiumSince (the router stores it).
   assert.equal(monthly.searchEngines![0].premiumSince, '2026-09-01T00:00:00.000Z');
   assert.equal(monthly.decisionModels![0].premiumSince, '2026-10-05T00:00:00.000Z');
+});
+
+test('CatalogStore reloads the seed when its file changes (daily rankings job)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-store-reload-'));
+  const seedPath = path.join(dir, 'seed.json');
+  const limits = { rpm: null, rpd: null, tpm: null, tpd: null };
+  const model = (modelId: string) => ({
+    platform: 'groq', modelId, displayName: modelId, intelligenceRank: 100, speedRank: 1,
+    sizeLabel: 'Small', limits, monthlyTokenBudget: null, contextWindow: null,
+    enabled: true, supportsVision: false, supportsTools: true,
+  });
+  const writeSeed = (version: string, models: ReturnType<typeof model>[]) => {
+    fs.writeFileSync(seedPath, JSON.stringify({ version, generatedAt: '2026-11-06T00:00:00.000Z', tier: 'live', models, quirks: [] }));
+  };
+  writeSeed('2026.11.06', [model('before')]);
+  const store = new CatalogStore(loadSeed(seedPath), seedPath);
+  assert.deepEqual(store.liveDocument(NOW).models.map((m) => m.modelId), ['before']);
+  // Simulate the daily job rewriting the seed (newer mtime), no restart.
+  writeSeed('2026.11.07', [model('after')]);
+  const future = new Date(Date.now() + 2000);
+  fs.utimesSync(seedPath, future, future);
+  const doc = store.liveDocument(NOW);
+  assert.equal(doc.version, '2026.11.07');
+  assert.deepEqual(doc.models.map((m) => m.modelId), ['after']);
+  // An invalid rewrite keeps serving the last good seed.
+  fs.writeFileSync(seedPath, '{broken');
+  const future2 = new Date(Date.now() + 4000);
+  fs.utimesSync(seedPath, future2, future2);
+  assert.deepEqual(store.liveDocument(NOW).models.map((m) => m.modelId), ['after']);
 });

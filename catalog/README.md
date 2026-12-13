@@ -75,41 +75,69 @@ floor; per-version-change regeneration is the rule
 `src/ranking.ts` folds the benchmarked aggregate into `intelligenceRank` at
 export time (plan §6 option (a)):
 
-- Sources: Artificial Analysis Intelligence Index v5, LiveBench 2.0 Overall,
-  BenchLM BenchAlign v5.8 Overall. Never mix versions.
+- Sources: Artificial Analysis Intelligence Index v5, LLM Stats TrueSkill
+  rankings (mean conservative_rating over 7 categories), BenchLM BenchAlign
+  Overall. Never mix versions.
 - Per-source min-max normalization **per snapshot** (raw scores are not
-  comparable: AA tops out ~60, BenchLM ~89, LiveBench ~86).
-- Weights: AA 45% / LiveBench 30% / BenchLM 25%. BenchLM is a
-  meta-aggregator (it ingests AA + LiveBench-family data), so it is
+  comparable: AA tops out ~60, BenchLM ~89, LLM Stats ratings ~-5–60).
+- Weights: AA 45% / LLM Stats 30% / BenchLM 25%. BenchLM is a
+  meta-aggregator (it ingests AA + LLM Stats-family data), so it is
   deliberately the smallest weight.
 - Missing = null, never 0; weights renormalize over available sources.
   0 sources = Unranked — the model keeps its seed `intelligenceRank` and is
   never promoted above a scored model on quality grounds.
-- Confidence: High = all 3 sources, or AA + LiveBench; Medium = any other
+- Confidence: High = all 3 sources, or AA + LLM Stats; Medium = any other
   2-source case, or BenchLM Supported-only; Low = a single source, or
   BenchLM Estimated-only. Source data older than 30 days decays confidence
   one level. Same-family proxy: inherit the LOWEST scored sibling, marked
   proxy, Low confidence — never the best sibling.
 
 **HARD RULE: the feed carries ONLY the aggregate rank in `intelligenceRank`.
-Per-source AA / BenchLM / LiveBench scores must NEVER enter the catalog
+Per-source AA / BenchLM / LLM Stats scores must NEVER enter the catalog
 JSON.** `applyBenchmarkRanks` strips the feed-internal `benchmarks` field
 before serving; the tests assert the served JSON contains no per-source
 scores. The router's `CatalogModel` has no per-source fields at all.
 
+Scored models also get their `sizeLabel` banded from their percentile in
+the aggregate order (top 5% Frontier, 25% Large, 60% Medium, else Small —
+`src/ranking.ts` `tierForRank`, ported from freellmapi): the router's
+intelligence composite is tier-dominant (`tier*1000 - sqrt(rank)*31`), so a
+label not derived from the same ordering would silently override the rank.
+Unranked models keep their seed rank and label.
+
 Ranking keys are env placeholders only (`LIBREPOOL_RANKING_AA_KEY`,
-`LIBREPOOL_RANKING_BENCHLM_KEY` — free tier). The fetch job
-(`node scripts/fetch-rankings.ts`, dry-run by default, `--apply` to merge)
-fetches AA + BenchLM with budget enforcement (AA ≤100 req/day, BenchLM
-≤250 reads/month; counters in git-ignored `catalog/data/catalog.ranking-budget.json`),
-matches source models to catalog models via the exact-match map
-(`catalog/data/ranking-model-map.json`), and merges scores into the seed's
-per-model `benchmarks` + `sourceDate`. LiveBench has no API: drop its
-Overall scores in git-ignored `catalog/data/livebench.json` and re-run the
-job. No real key values exist in this repo, and none may ever be committed.
-First live run should be a dry-run — the AA score sub-field and the BenchLM
-`surface=overall` row shape are parsed defensively from the docs and are
-unconfirmed against a live response (see `src/ranking-fetch.ts` header).
+`LIBREPOOL_RANKING_BENCHLM_KEY`, `LIBREPOOL_RANKING_LLMSTATS_KEY` — free
+tier; `LLM_STATS_API_KEY` from the repo-root `.env` is also accepted). The
+fetch job (`node scripts/fetch-rankings.ts`, dry-run by default, `--apply`
+to merge) fetches all three sources with budget enforcement (AA ≤100
+req/day, BenchLM ≤250 reads/month, LLM Stats 7 of its 250/day org quota;
+counters in git-ignored `catalog/data/catalog.ranking-budget.json`): AA
+paginates the `/free` list, BenchLM paginates `surface=overall` at
+limit=100 by offset (the live-proven shape from freellmapi's
+`gen-intelligence.mjs`, incl. its canonical-slug join), and LLM Stats
+TrueSkill rankings are fetched per category (general, reasoning, code,
+math, knowledge, science, agents; a model's score is its mean
+conservative_rating over the categories where it ranks top-50 — this
+replaces LiveBench, which has no API). Source models match catalog
+models by exact entries in `catalog/data/ranking-model-map.json` first,
+then by the deterministic canonical-slug index built from the seed — no
+fuzzy matching. Scores merge into the seed's per-model `benchmarks` +
+`sourceDate` (feed-internal only; never served). No real key values exist
+in this repo, and none may ever be committed. First live run should be a
+dry-run.
+
+## Daily rankings refresh (LaunchAgent)
+
+`npm run dev:full` (macOS only) installs `~/Library/LaunchAgents/com.librepool.rankings-daily.plist`
+if missing or changed — opt out with `LIBREPOOL_NO_DAILY_AGENT=1`. The agent runs
+`scripts/daily-rankings.sh` daily at 04:17 (`RunAtLoad` catches up after the machine
+was off): it runs `scripts/fetch-rankings.ts --apply`, which merges any changed
+benchmark scores into the seed and bumps the seed `version` (so routers re-apply on
+their next 12h poll). The running feed reloads the seed itself when the file changes
+(`CatalogStore` mtime check), so no restart is needed. Log:
+`catalog/data/daily-rankings.log`. To remove: `launchctl bootout gui/$UID/com.librepool.rankings-daily`
+and delete the plist. Note: `launchctl bootstrap` must run from a plain terminal —
+it is blocked inside some supervised agent environments (dev:full warns instead of failing).
 
 ## License store (SQLite)
 
@@ -235,7 +263,7 @@ can be polled.
 | `EMAIL_REPLY_TO` | — | Optional reply-to for purchase emails |
 | `LIBREPOOL_RANKING_AA_KEY` | — | Artificial Analysis free key |
 | `LIBREPOOL_RANKING_BENCHLM_KEY` | — | BenchLM free key |
-| `LIBREPOOL_RANKING_LIVEBENCH_KEY` | — | Accepted name only — LiveBench has no API; use `catalog/data/livebench.json` |
+| `LIBREPOOL_RANKING_LLMSTATS_KEY` | — | LLM Stats API key (or `LLM_STATS_API_KEY` from repo-root `.env`) |
 
 Router-side env (for the dev router pointing at this service):
 `CATALOG_BASE_URL` (e.g. `http://127.0.0.1:8080`), `CATALOG_PUBKEY`
@@ -306,10 +334,11 @@ node --test src/*.test.ts        # 137 tests: signing, snapshot, ranking, licens
   the dev keypair in `dev-keys/` must never be used in production).
 - Live Stripe end-to-end: Stripe account + $19/yr price + webhook secret +
   Resend key + verified sender; run a test-mode Checkout → webhook →
-  email delivery. The AA score sub-field and BenchLM `surface=overall`
-  row shape are parsed defensively from the docs and unconfirmed against a
-  live response — first ranking fetch should be a dry-run with the real
-  keys. LiveBench scores still need the manual snapshot-file procedure.
+  email delivery.
+- First live ranking fetch with real AA/BenchLM keys (dry-run): the
+  fetchers, pagination, and canonical join are ported from freellmapi's
+  live-proven pipeline; the LLM Stats rankings fetcher is live-verified.
+  AA/BenchLM keys have not yet run against real LibrePool keys.
 - Production seed catalog data (the seed here is a small dev sample).
 - Scraper operator decisions: robots.txt-disallowed hosts (AIHubMix,
   LLMTR, Airforce), list keys for the 401 providers, serving verification

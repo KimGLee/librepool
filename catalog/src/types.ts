@@ -133,12 +133,12 @@ export type SeedCatalog = Omit<Catalog, 'generatedAt' | 'tier'> & {
 };
 
 /** Per-source benchmark inputs for one model. Scores are raw source scores
- *  (AA 0–100, LiveBench ~0–100, BenchLM ~0–100); normalization happens per
+ *  (AA raw index, LLM Stats mean conservative_rating, BenchLM ~0–100); normalization happens per
  *  snapshot in ranking.ts. `benchlmQuality` distinguishes BenchLM's
  *  "Supported" rows from "Estimated" rows for the confidence rule. */
 export interface BenchmarkInputs {
   aa?: number | null;
-  livebench?: number | null;
+  llmstats?: number | null;
   benchlm?: number | null;
   benchlmQuality?: 'supported' | 'estimated';
   /** ISO date the source snapshot was taken; older than 30 days decays
