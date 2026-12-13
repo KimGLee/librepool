@@ -38,12 +38,56 @@ export function loadSeed(seedPath: string): SeedCatalog {
 export class CatalogStore {
   private seed: SeedCatalog;
   private monthlyCache: { builtAtMs: number; version: string; doc: Catalog } | null = null;
+  private readonly seedPath: string | null;
+  private seedFingerprint: string | null = null;
 
-  constructor(seed: SeedCatalog) {
+  constructor(seed: SeedCatalog, seedPath?: string) {
     this.seed = seed;
+    this.seedPath = seedPath ?? null;
+    if (this.seedPath) this.seedFingerprint = CatalogStore.fingerprint(this.seedPath);
+  }
+
+  /** mtime+size+ino: a `cp -p` restore from .bak (old mtime preserved, new
+   *  inode/content) must also trigger a reload, not just fresh writes. */
+  private static fingerprint(path: string): string | null {
+    try {
+      const st = fs.statSync(path);
+      return `${st.mtimeMs}:${st.size}:${st.ino}`;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Reload the seed when its file changed on disk (the daily rankings job
+   * and scrapers rewrite it in a separate process). Checked on every serve
+   * via internalLive(); a stat per request is cheaper than a restart, and
+   * an unreadable/invalid rewrite keeps serving the last good seed.
+   */
+  private brokenFingerprint: string | null = null;
+  private nextRetryMs = 0;
+
+  private maybeReloadSeed(): void {
+    if (!this.seedPath) return;
+    const fp = CatalogStore.fingerprint(this.seedPath);
+    if (fp === null || fp === this.seedFingerprint) return;
+    // A failed load (torn write mid-flight) must not suppress the file
+    // forever: retry after a short throttle, and only record the
+    // fingerprint once a post-read re-stat confirms it didn't change.
+    if (this.brokenFingerprint === fp && Date.now() < this.nextRetryMs) return;
+    try {
+      const fresh = loadSeed(this.seedPath);
+      this.replaceSeed(fresh);
+      this.brokenFingerprint = null;
+      this.seedFingerprint = CatalogStore.fingerprint(this.seedPath) === fp ? fp : null;
+    } catch {
+      this.brokenFingerprint = fp;
+      this.nextRetryMs = Date.now() + 5_000;
+    }
   }
 
   get version(): string {
+    this.maybeReloadSeed();
     return this.seed.version;
   }
 
@@ -59,6 +103,7 @@ export class CatalogStore {
    *  what the monthly snapshot is filtered from — the served live document
    *  strips those fields, so filtering must happen BEFORE stripping. */
   private internalLive(nowMs: number = Date.now()): Catalog {
+    this.maybeReloadSeed();
     const ranked = applyBenchmarkRanks(this.seed.models);
     return {
       ...(this.seed as Catalog),

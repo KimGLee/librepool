@@ -9,18 +9,25 @@ import {
   AA_DAILY_LIMIT,
   BENCHLM_MONTHLY_LIMIT,
   RankingFetchError,
+  applyEnvFiles,
+  benchlmFreeWindow,
+  candidateKeys,
   budgetStatus,
+  buildCanonicalModelMap,
+  canonicalize,
   emptyBudget,
   fetchAa,
   fetchBenchlm,
   fetchFromCache,
+  fetchLlmStats,
+  LLMSTATS_CATEGORIES,
   loadBudget,
-  loadLivebenchSnapshot,
   loadModelMap,
   mergeBenchmarks,
+  nextSeedVersion,
   parseAaResponse,
   parseBenchlmResponse,
-  parseLivebenchSnapshot,
+  parseLlmStatsRankings,
   recordUsage,
   resolveModel,
   saveBudget,
@@ -44,7 +51,7 @@ const TEST_MAP: ModelMap = {
     'Llama 3.3 70B Instruct': 'groq:llama-3.3-70b-versatile',
     'Llama 3.1 8B Instruct': 'groq:llama-3.1-8b-instant',
   },
-  livebench: {
+  llmstats: {
     'DeepSeek V4.1 Flash': ['zro:deepseek-v4.1-flash', 'tokenharbor:deepseek-v4.1-flash:free'],
   },
 };
@@ -246,39 +253,42 @@ test('BenchLM: malformed payload throws', () => {
 });
 
 // ---------------------------------------------------------------------------
-// LiveBench snapshot import (no API)
+// LLM Stats rankings parsing
 // ---------------------------------------------------------------------------
 
-test('LiveBench: parses a snapshot file, maps to several catalog rows', () => {
-  const dir = tmpDir();
-  const file = path.join(dir, 'livebench.json');
-  fs.writeFileSync(
-    file,
-    JSON.stringify([{ model: 'DeepSeek V4.1 Flash', score: 79.2, date: '2026-10-25' }]),
-  );
-  const r = loadLivebenchSnapshot(file, TEST_MAP, FETCHED_AT)!;
-  assert.equal(r.version, 'livebench-2.0');
-  assert.equal(r.scores.get('zro:deepseek-v4.1-flash')?.livebench, 79.2);
-  assert.equal(r.scores.get('tokenharbor:deepseek-v4.1-flash:free')?.livebench, 79.2);
-  // Row date wins over the fetch date when present.
-  assert.equal(r.scores.get('zro:deepseek-v4.1-flash')?.sourceDate, '2026-10-25');
+const LLMSTATS_FIXTURE = {
+  general: {
+    category: 'general',
+    ranked_at: '2026-12-13T00:00:00.000Z',
+    models: [
+      { model_id: 'deepseek-v4-1-flash', model_name: 'DeepSeek V4.1 Flash', conservative_rating: 40 },
+      { model_id: 'llama-3-3-70b-versatile', model_name: 'Llama 3.3 70B Instruct', conservative_rating: 20 },
+      { model_id: 'unmapped-model', model_name: 'Unmapped Model', conservative_rating: 10 },
+      { model_id: 'no-rating', model_name: 'No Rating', conservative_rating: 'high' },
+    ],
+  },
+  reasoning: {
+    category: 'reasoning',
+    ranked_at: '2026-12-13T00:00:00.000Z',
+    models: [
+      { model_id: 'deepseek-v4-1-flash', model_name: 'DeepSeek V4.1 Flash', conservative_rating: 60 },
+    ],
+  },
+};
+
+test('LLM Stats rankings: mean conservative_rating across categories, maps to several rows', () => {
+  const r = parseLlmStatsRankings(LLMSTATS_FIXTURE, TEST_MAP, FETCHED_AT);
+  assert.equal(r.version, 'llmstats-rankings-2026-12-13');
+  // DeepSeek ranks in general (40) and reasoning (60) -> mean 50, both catalog rows.
+  assert.equal(r.scores.get('zro:deepseek-v4.1-flash')?.llmstats, 50);
+  assert.equal(r.scores.get('tokenharbor:deepseek-v4.1-flash:free')?.llmstats, 50);
+  assert.equal(r.scores.get('zro:deepseek-v4.1-flash')?.sourceDate, '2026-12-13T00:00:00.000Z');
+  assert.deepEqual(r.unmatched, ['llama-3-3-70b-versatile', 'unmapped-model']);
+  assert.deepEqual(r.unscored, ['no-rating']);
 });
 
-test('LiveBench: absent file returns null (missing = null, never 0)', () => {
-  const r = loadLivebenchSnapshot(path.join(tmpDir(), 'does-not-exist.json'), TEST_MAP, FETCHED_AT);
-  assert.equal(r, null);
-});
-
-test('LiveBench: malformed rows throw — a bad row is never silently skipped', () => {
-  assert.throws(
-    () => parseLivebenchSnapshot([{ model: 'DeepSeek V4.1 Flash', score: '79.2' }], TEST_MAP, FETCHED_AT),
-    /no finite 0–100 "score"/,
-  );
-  assert.throws(
-    () => parseLivebenchSnapshot([{ score: 79.2 }], TEST_MAP, FETCHED_AT),
-    /no string "model"/,
-  );
-  assert.throws(() => parseLivebenchSnapshot({ model: 'x' }, TEST_MAP, FETCHED_AT), /must be a JSON array/);
+test('LLM Stats rankings: malformed category payload throws', () => {
+  assert.throws(() => parseLlmStatsRankings({ general: { nope: true } }, TEST_MAP, FETCHED_AT), /no models array/);
 });
 
 // ---------------------------------------------------------------------------
@@ -305,8 +315,8 @@ test('shipped model map loads and every target exists in the real seed catalog',
   const seed = loadSeed(path.join(root, 'data', 'seed-catalog.json'));
   const keys = new Set(seed.models.map((m) => `${m.platform}:${m.modelId}`));
   assert.deepEqual(validateModelMapTargets(map, keys), []);
-  // The seeded LiveBench entries are the published 2.0 names.
-  assert.deepEqual(resolveModel(map, 'livebench', ['DeepSeek V4.1 Flash']), [
+  // The seeded LLM Stats entries are the published 2.0 names.
+  assert.deepEqual(resolveModel(map, 'llmstats', ['DeepSeek V4.1 Flash']), [
     'zro:deepseek-v4.1-flash',
     'tokenharbor:deepseek-v4.1-flash:free',
   ]);
@@ -388,7 +398,7 @@ test('AA client: success uses the /free endpoint with x-api-key and records 1 us
   // Raw snapshot cached with its fetch date.
   const cached = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as { fetchedAt: string; payload: unknown };
   assert.equal(cached.fetchedAt, FETCHED_AT);
-  assert.equal((cached.payload as typeof AA_FIXTURE).tier, 'free');
+  assert.equal((cached.payload as typeof AA_FIXTURE).data.length, AA_FIXTURE.data.length);
 });
 
 test('AA client: budget exhaustion refuses WITHOUT calling fetch', async () => {
@@ -478,7 +488,7 @@ test('BenchLM client: success uses Bearer auth on the Overall surface and record
     cachePath: path.join(dir, 'cache-benchlm.json'),
     nowMs: NOW_MS,
   });
-  assert.equal(seen.url, 'https://data.benchlm.ai/v1/rankings/current?surface=overall&limit=250');
+  assert.equal(seen.url, 'https://data.benchlm.ai/v1/rankings/current?surface=overall&limit=100&offset=0');
   assert.equal((seen.headers as Record<string, string>).Authorization, 'Bearer test-key');
   assert.equal(r.scores.get('groq:llama-3.3-70b-versatile')?.benchlm, 70);
   assert.equal(loadBudget(budgetPath, NOW_MS).benchlm.used, 1);
@@ -521,6 +531,92 @@ test('BenchLM client: budget exhaustion refuses without calling fetch; 401/429 h
   );
 });
 
+test('AA client: paginates the /free list until has_more is false, one budget unit per page', async () => {
+  const dir = tmpDir();
+  const budgetPath = path.join(dir, 'budget.json');
+  const urls: string[] = [];
+  const fetchFn: FetchFn = (async (url: string) => {
+    urls.push(url);
+    const page = url.endsWith('page=1')
+      ? { intelligence_index_version: 5, pagination: { page: 1, total_pages: 2, has_more: true }, data: [AA_FIXTURE.data[0]] }
+      : { intelligence_index_version: 5, pagination: { page: 2, total_pages: 2, has_more: false }, data: [AA_FIXTURE.data[1]] };
+    return stubResponse(200, page);
+  }) as FetchFn;
+  const r = await fetchAa('k', TEST_MAP, { fetchFn, budgetPath, cachePath: path.join(dir, 'c.json'), nowMs: NOW_MS });
+  assert.deepEqual(urls, [
+    'https://artificialanalysis.ai/api/v2/language/models/free?page=1',
+    'https://artificialanalysis.ai/api/v2/language/models/free?page=2',
+  ]);
+  assert.equal(r.rawCount, 2);
+  assert.equal(r.partial, false);
+  assert.equal(loadBudget(budgetPath, NOW_MS).aa.used, 2);
+});
+
+test('BenchLM client: paginates limit=100 offsets on pagination.nextOffset (live shape)', async () => {
+  const dir = tmpDir();
+  const budgetPath = path.join(dir, 'budget.json');
+  const urls: string[] = [];
+  const fetchFn: FetchFn = (async (url: string) => {
+    urls.push(url);
+    const body = url.includes('offset=0')
+      ? { items: [{ slug: 'llama-3-3-70b-versatile', name: 'Llama 3.3 70B Instruct', score: 70 }], methodology: { version: 'bench-align-v6.0-2026-11-19' }, dataAsOf: '2026-12-03', pagination: { total: 2, nextOffset: 100 } }
+      : { items: [{ slug: 'llama-3-1-8b-instant', name: 'Llama 3.1 8B Instruct', score: 60 }], methodology: { version: 'bench-align-v6.0-2026-11-19' }, pagination: { total: 2, nextOffset: null } };
+    return stubResponse(200, body);
+  }) as FetchFn;
+  const r = await fetchBenchlm('k', TEST_MAP, { fetchFn, budgetPath, cachePath: path.join(dir, 'c.json'), nowMs: NOW_MS });
+  assert.equal(urls.length, 2);
+  assert.match(urls[1], /offset=100$/);
+  assert.equal(r.version, 'benchlm-bench-align-v6.0-2026-11-19');
+  assert.equal(r.scores.get('groq:llama-3.3-70b-versatile')?.benchlm, 70);
+  assert.equal(loadBudget(budgetPath, NOW_MS).benchlm.used, 2);
+});
+
+test('canonicalize: freellmapi join rules (versions, org, :free, dates, claude)', () => {
+  assert.equal(canonicalize('deepseek-v4.1-flash-1017'), 'deepseek-v4-1-flash');
+  assert.equal(canonicalize('@cf/meta/Llama-3.3-70B-Instruct (CF)'), 'meta-llama-3-3-70b-instruct');
+  assert.equal(canonicalize('openai:gpt-5'), 'openai-gpt-5');
+  assert.equal(canonicalize('claude-5.5-haiku'), 'claude-haiku-5-5');
+  assert.notEqual(canonicalize('deepseek-v4-flash'), canonicalize('deepseek-v4.1-flash'));
+});
+
+test('canonical map: builds the seed join automatically, hand map still wins exactly', () => {
+  const empty: ModelMap = { aa: {}, benchlm: {}, llmstats: {} };
+  const map = buildCanonicalModelMap(empty, [
+    { platform: 'openrouter', modelId: 'meta-llama/llama-3.3-70b-instruct:free', displayName: 'Llama 3.3 70B Instruct' },
+    { platform: 'zro', modelId: 'deepseek-v4.1-flash-1017', displayName: 'DeepSeek V4.1 Flash 1017' },
+  ]);
+  assert.deepEqual(resolveModel(map, 'aa', ['llama-3-3-70b-instruct']), ['openrouter:meta-llama/llama-3.3-70b-instruct:free']);
+  assert.deepEqual(resolveModel(map, 'llmstats', ['DeepSeek V4.1 Flash']), ['zro:deepseek-v4.1-flash-1017']);
+  // Different variant stays unmatched (v4 ≠ v4.1).
+  assert.deepEqual(resolveModel(map, 'llmstats', ['DeepSeek V4 Flash']), []);
+});
+
+test('LLM Stats client: one rankings request per category with Bearer + Idempotency-Key, mean score', async () => {
+  const urls: string[] = [];
+  const seenHeaders: Record<string, unknown>[] = [];
+  const fetchFn: FetchFn = (async (url: string, init?: Record<string, unknown>) => {
+    urls.push(url);
+    seenHeaders.push(init?.headers as Record<string, unknown>);
+    const category = /category=([a-z_]+)/.exec(url)?.[1] ?? '';
+    const body = (LLMSTATS_FIXTURE as Record<string, unknown>)[category] ?? { category, ranked_at: '2026-12-13T00:00:00.000Z', models: [] };
+    return stubResponse(200, body);
+  }) as FetchFn;
+  const r = await fetchLlmStats('test-key', TEST_MAP, { fetchFn, cachePath: path.join(tmpDir(), 'c.json'), nowMs: NOW_MS });
+  assert.equal(urls.length, LLMSTATS_CATEGORIES.length);
+  assert.match(urls[0], /^https:\/\/api\.llm-stats\.com\/stats\/v1\/rankings\?category=general&limit=50$/);
+  assert.equal(seenHeaders[0].Authorization, 'Bearer test-key');
+  assert.equal(seenHeaders[0]['Idempotency-Key'], 'librepool-rankings-2026-11-08-general');
+  assert.equal(r.scores.get('zro:deepseek-v4.1-flash')?.llmstats, 50);
+  assert.equal(r.partial, false);
+});
+
+test('LLM Stats client: missing key throws before any network use', async () => {
+  await assert.rejects(
+    () => fetchLlmStats('', TEST_MAP, { cachePath: path.join(tmpDir(), 'c.json') }),
+    (err: unknown) => err instanceof RankingFetchError && err.code === 'missing_key',
+  );
+});
+
 test('cache: fetchFromCache replays a cached snapshot with no network or budget use', () => {
   const dir = tmpDir();
   const cachePath = path.join(dir, 'cache.json');
@@ -554,7 +650,7 @@ function fixtureSeed(): SeedCatalog {
         supportsVision: false,
         supportsTools: true,
         premiumSince: '2026-09-01T00:00:00.000Z',
-        benchmarks: { aa: 45, benchlm: 70, benchlmQuality: 'supported', livebench: 55, sourceDate: '2026-11-06T00:00:00.000Z' },
+        benchmarks: { aa: 45, benchlm: 70, benchlmQuality: 'supported', llmstats: 55, sourceDate: '2026-11-06T00:00:00.000Z' },
       },
       {
         platform: 'groq',
@@ -611,7 +707,7 @@ test('merge: seed round-trips unchanged except benchmarks/sourceDate; other sour
     aa: 45,
     benchlm: 70,
     benchlmQuality: 'supported',
-    livebench: 55,
+    llmstats: 55,
     sourceDate: FETCHED_AT,
   });
   // 3.1-8b: fresh AA (slug key) + BenchLM; no prior benchmarks to preserve.
@@ -660,7 +756,7 @@ test('merge: identical values produce no change (idempotent re-run)', () => {
     aa: 45,
     benchlm: 70,
     benchlmQuality: 'supported',
-    livebench: 55,
+    llmstats: 55,
     sourceDate: '2026-11-06T00:00:00.000Z',
   };
   const { changed } = mergeBenchmarks(seed, [
@@ -683,23 +779,166 @@ test('served documents contain no benchmarks field after a merge (hard invariant
   const seed = fixtureSeed();
   const aa = parseAaResponse(AA_FIXTURE, TEST_MAP, FETCHED_AT);
   const benchlm = parseBenchlmResponse(BENCHLM_FIXTURE, TEST_MAP, FETCHED_AT);
-  const livebench = parseLivebenchSnapshot(
-    [{ model: 'DeepSeek V4.1 Flash', score: 79.2, date: '2026-10-25' }],
+  const llmstats = parseLlmStatsRankings(
+    { general: { ranked_at: FETCHED_AT, models: [{ model_id: 'deepseek-v4-1-flash', model_name: 'DeepSeek V4.1 Flash', conservative_rating: 79.2 }] } },
     TEST_MAP,
     FETCHED_AT,
   );
-  const { seed: merged } = mergeBenchmarks(seed, [aa, benchlm, livebench]);
+  const { seed: merged } = mergeBenchmarks(seed, [aa, benchlm, llmstats]);
   const store = new CatalogStore(merged);
   const liveJson = JSON.stringify(store.liveDocument(Date.parse('2026-11-08T00:00:00.000Z')));
   const monthlyJson = JSON.stringify(store.monthlyDocument(Date.parse('2026-11-08T00:00:00.000Z')));
   for (const json of [liveJson, monthlyJson]) {
     assert.equal(json.includes('benchmarks'), false);
     assert.equal(json.includes('"aa"'), false);
-    assert.equal(json.includes('"livebench"'), false);
+    assert.equal(json.includes('"llmstats"'), false);
     assert.equal(json.includes('"benchlm"'), false);
   }
   // …and the aggregate still folded in: the scored model moved off its seed rank.
   const live = store.liveDocument(Date.parse('2026-11-08T00:00:00.000Z'));
   const ranked = live.models.find((m) => m.modelId === 'llama-3.3-70b-versatile')!;
   assert.notEqual(ranked.intelligenceRank, 120);
+});
+
+test('nextSeedVersion: date bump, same-day suffix, always lexicographically greater', () => {
+  const t1 = Date.parse('2026-12-13T04:17:00.000Z');
+  assert.equal(nextSeedVersion('2026.12.12', t1), '2026.12.13');
+  assert.equal(nextSeedVersion('2026.12.13', t1), '2026.12.13.041700');
+  const t2 = Date.parse('2026-12-13T09:30:05.000Z');
+  assert.equal(nextSeedVersion('2026.12.13.041700', t2), '2026.12.13.093005');
+  assert.ok(nextSeedVersion('2026.12.13.041700', t2) > '2026.12.13.041700');
+  assert.ok(nextSeedVersion('2026.12.13.235959', Date.parse('2026-12-14T00:00:01.000Z')) > '2026.12.13.235959');
+});
+
+test('benchlmFreeWindow: parses the Free-tier 403 body (rowsPerRead/rowWindow), ignores other errors', () => {
+  assert.deepEqual(
+    benchlmFreeWindow('benchlm: HTTP 403 {"code":"data_pro_required","rowsPerRead":25,"rowWindow":100,"total":221}'),
+    { limit: 25, maxRows: 100 },
+  );
+  assert.equal(benchlmFreeWindow('benchlm: HTTP 401 bad key'), null);
+});
+
+test('BenchLM client: Free-tier 403 restarts at 25-row pages within the window', async () => {
+  const dir = tmpDir();
+  const budgetPath = path.join(dir, 'budget.json');
+  const urls: string[] = [];
+  const fetchFn: FetchFn = (async (url: string) => {
+    urls.push(url);
+    if (url.includes('limit=100')) {
+      return stubResponse(403, { error: { code: 'data_pro_required' }, rowsPerRead: 25, rowWindow: 50, total: 221 });
+    }
+    const offset = Number(/offset=(\d+)/.exec(url)?.[1] ?? 0);
+    const items = [{ slug: 'llama-3-3-70b-versatile', name: 'Llama 3.3 70B Instruct', score: 70 }];
+    return stubResponse(200, { items, pagination: { total: 221, nextOffset: offset + 25 } });
+  }) as FetchFn;
+  const r = await fetchBenchlm('k', TEST_MAP, { fetchFn, budgetPath, cachePath: path.join(dir, 'c.json'), nowMs: NOW_MS });
+  assert.ok(urls[1].includes('limit=25&offset=0'));
+  assert.equal(r.partial, true);
+  assert.equal(r.scores.get('groq:llama-3.3-70b-versatile')?.benchlm, 70);
+  // 1 rejected + 2 page requests (offsets 0, 25; window 50 stops the third).
+  assert.equal(loadBudget(budgetPath, NOW_MS).benchlm.used, 3);
+});
+
+test('BenchLM client: Free window overflow mid-pagination keeps the rows already fetched', async () => {
+  const dir = tmpDir();
+  const fetchFn: FetchFn = (async (url: string) => {
+    if (url.includes('offset=100')) {
+      return stubResponse(403, { error: { code: 'data_pro_required' }, rowsPerRead: 25, rowWindow: 100, total: 221 });
+    }
+    return stubResponse(200, {
+      items: [{ slug: 'llama-3-3-70b-versatile', name: 'Llama 3.3 70B Instruct', score: 70 }],
+      pagination: { total: 221, nextOffset: 100 },
+    });
+  }) as FetchFn;
+  const r = await fetchBenchlm('k', TEST_MAP, { fetchFn, budgetPath: path.join(dir, 'b.json'), cachePath: path.join(dir, 'c.json'), nowMs: NOW_MS });
+  assert.equal(r.partial, true);
+  assert.equal(r.scores.get('groq:llama-3.3-70b-versatile')?.benchlm, 70);
+});
+
+test('AA: exact-slug (Max) score is not overwritten by a later canonical variant (Low)', () => {
+  const map: ModelMap = { aa: { 'gpt-6-luna': 'x:gpt-6-luna' }, benchlm: {}, llmstats: {} };
+  const row = (slug: string, name: string, aa: number) => ({ slug, name, evaluations: { artificial_analysis_intelligence_index: aa } });
+  const maxThenLow = parseAaResponse(
+    { intelligence_index_version: 5, data: [row('gpt-6-luna', 'GPT-6 Luna (Max)', 28), row('gpt-6-luna-low', 'GPT-6 Luna (Low)', 10)] },
+    map, FETCHED_AT,
+  );
+  assert.equal(maxThenLow.scores.get('x:gpt-6-luna')?.aa, 28);
+  const lowThenMax = parseAaResponse(
+    { intelligence_index_version: 5, data: [row('gpt-6-luna-low', 'GPT-6 Luna (Low)', 10), row('gpt-6-luna', 'GPT-6 Luna (Max)', 28)] },
+    map, FETCHED_AT,
+  );
+  assert.equal(lowThenMax.scores.get('x:gpt-6-luna')?.aa, 28);
+});
+
+test('candidateKeys: no poison generic keys from :free / /auto remainders', () => {
+  const keys = candidateKeys('meta-llama/llama-3.1-8b-instruct:free', 'Llama 3.1 8B Instruct');
+  assert.ok(!keys.includes('free'), keys.join(','));
+  assert.ok(keys.includes('llama-3-1-8b-instruct'));
+  assert.ok(!candidateKeys('kilo-auto/free').includes('free'));
+  assert.ok(!candidateKeys('auto').includes('auto'));
+  // provider:model prefix strip still works when the colon precedes any slash.
+  assert.ok(candidateKeys('openai:gpt-5').includes('gpt-5'));
+});
+
+test('applyEnvFiles: loads BOTH env files, earlier file and shell win per key', () => {
+  const dir = tmpDir();
+  const a = path.join(dir, 'a.env');
+  const b = path.join(dir, 'b.env');
+  fs.writeFileSync(a, 'ONLY_A=1\nSHARED=from-a\n');
+  fs.writeFileSync(b, 'ONLY_B=2\nSHARED=from-b\nSHELL_ONLY=from-file\n');
+  const env: Record<string, string | undefined> = { SHELL_ONLY: 'from-shell' };
+  applyEnvFiles([a, b, path.join(dir, 'missing.env')], env);
+  assert.equal(env.ONLY_A, '1');
+  assert.equal(env.ONLY_B, '2');
+  assert.equal(env.SHARED, 'from-a');
+  assert.equal(env.SHELL_ONLY, 'from-shell');
+  // Empty values never shadow a real value in a later file.
+  const c = path.join(dir, 'c.env');
+  const d = path.join(dir, 'd.env');
+  fs.writeFileSync(c, 'EMPTY=\n');
+  fs.writeFileSync(d, 'EMPTY=real\n');
+  const env2: Record<string, string | undefined> = {};
+  applyEnvFiles([c, d], env2);
+  assert.equal(env2.EMPTY, 'real');
+});
+
+test('nextSeedVersion: fallback stays strictly greater (same second, earlier clock)', () => {
+  const t = Date.parse('2026-12-13T04:17:00.000Z');
+  const v1 = nextSeedVersion('2026.12.13.041700', t);
+  assert.ok(v1 > '2026.12.13.041700');
+  assert.ok(nextSeedVersion(v1, t) > v1);
+  assert.ok(nextSeedVersion('2026.12.13.235959', t) > '2026.12.13.235959');
+});
+
+test('LLM Stats client: below half the categories fails the source instead of merging a skewed mean', async () => {
+  const dir = tmpDir();
+  const fetchFn: FetchFn = (async (url: string) => {
+    if (url.includes('category=general')) return stubResponse(200, LLMSTATS_FIXTURE.general);
+    return stubResponse(503, { error: 'down' });
+  }) as FetchFn;
+  await assert.rejects(
+    () => fetchLlmStats('k', TEST_MAP, { fetchFn, cachePath: path.join(dir, 'c.json'), nowMs: NOW_MS }),
+    (err: unknown) => err instanceof RankingFetchError && err.code === 'network_error' && /only 1\/7 categories/.test(err.message),
+  );
+});
+
+test('LLM Stats client: minority category failures still merge with partial=true', async () => {
+  const dir = tmpDir();
+  const fetchFn: FetchFn = (async (url: string) => {
+    if (url.includes('category=knowledge') || url.includes('category=science')) return stubResponse(503, { error: 'down' });
+    const category = /category=([a-z_]+)/.exec(url)?.[1] ?? '';
+    const body = (LLMSTATS_FIXTURE as Record<string, unknown>)[category] ?? { category, ranked_at: '2026-12-13T00:00:00.000Z', models: [] };
+    return stubResponse(200, body);
+  }) as FetchFn;
+  const r = await fetchLlmStats('k', TEST_MAP, { fetchFn, cachePath: path.join(dir, 'c.json'), nowMs: NOW_MS });
+  assert.equal(r.partial, true);
+  assert.equal(r.scores.get('zro:deepseek-v4.1-flash')?.llmstats, 50);
+});
+
+test('nextSeedVersion: future-dated / nonstandard current versions still strictly increase (no hang)', () => {
+  const t = Date.parse('2026-12-13T04:17:00.000Z');
+  for (const cur of ['2027.01.01', '2026.12.14', '2026.12.13.99999', '2026.12.13~', '2026.12.14.041700', '2026.12.14.041700~']) {
+    const v = nextSeedVersion(cur, t);
+    assert.ok(v > cur, `${cur} -> ${v}`);
+  }
 });
