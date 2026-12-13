@@ -18,6 +18,7 @@ import {
   mergeLicenseIntoConfig,
   nineRouterEnabled,
   nodeSupportsCatalog,
+  pickEnvKeys,
   renderDailyRankingsPlist,
   sidecarEnv,
 } from './dev-full.mjs';
@@ -48,6 +49,17 @@ test('blockrunKeyFrom reads the env first, then root .env text', () => {
   assert.equal(blockrunKeyFrom({}, 'export BLOCKRUN_API_KEY=brk_export\n'), 'brk_export');
   assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY = "brk_quoted"\n'), 'brk_quoted');
   assert.equal(blockrunKeyFrom({}, "BLOCKRUN_API_KEY='brk_single'\n"), 'brk_single');
+  assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=""\n'), null);
+  assert.equal(blockrunKeyFrom({}, '  BLOCKRUN_API_KEY=brk_indented\n'), 'brk_indented');
+  assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=first\nBLOCKRUN_API_KEY=second\n'), 'second');
+  assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=first\nBLOCKRUN_API_KEY=\n'), null);
+});
+
+test('pickEnvKeys copies only named, set vars (proxy config passthrough)', () => {
+  assert.deepEqual(
+    pickEnvKeys({ BLOCKRUN_WALLET_KEY: 'w', DATA_DIR: '/d', SECRET: 's' }, ['BLOCKRUN_WALLET_KEY', 'DATA_DIR', 'MISSING']),
+    { BLOCKRUN_WALLET_KEY: 'w', DATA_DIR: '/d' },
+  );
 });
 
 test('sidecarEnv never forwards the operator shell secrets to downloaded proxies', () => {

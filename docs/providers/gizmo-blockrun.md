@@ -52,7 +52,7 @@ Small; a catalog scraper carries the same filter but api.blockrun.ai/robots.txt
 disallows /v1/, so its polls skip by default — the roster is hand-verified
 against the live list until an operator decision unblocks polling). BlockRun periodically
 withholds free ids (`available: false`) when an upstream provider's terms
-change, so the roster rotates — the scraper, not this list, is authoritative.
+change, so the roster rotates — re-verify by hand against the live list until polling is unblocked.
 Serving of the seeded roster is unprobed (no BlockRun key held by the feed
 service); rows publish conservatively as text chat (`supportsTools` /
 `supportsVision` false) until serving is probed.

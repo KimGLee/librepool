@@ -18,7 +18,7 @@ describe('ClawRouterProvider (local proxy)', () => {
     expect(parseKeysFromFile('CLAWROUTER_API_KEY=x402', 'keys.env').keys[0].platform).toBe('clawrouter');
   });
 
-  it('targets localhost:8402 and forwards the stored key', async () => {
+  it('targets 127.0.0.1:8402 and forwards the stored key', async () => {
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json({
       model: 'nvidia/nemotron-3.5-lightning',
       choices: [{ index: 0, message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }],
@@ -41,13 +41,16 @@ describe('ClawRouterProvider (local proxy)', () => {
   });
 
   it('validates against the local /models list', async () => {
-    const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json({ data: [] }));
+    const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json({ data: [{ id: 'blockrun/auto' }] }));
     expect(await new ClawRouterProvider().validateKey('x402')).toBe(true);
     expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:8402/v1/models');
   });
 
-  it('rejects a squatter that answers JSON without a model list', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValue(json({ hello: 'world' }));
-    await expect(new ClawRouterProvider().validateKey('x402')).rejects.toMatchObject({ status: 200 });
+  it('rejects squatters without a real model list (empty, id-less, or shapeless)', async () => {
+    for (const body of [{ data: [] }, { data: [{ name: 'x' }] }, { hello: 'world' }]) {
+      vi.spyOn(global, 'fetch').mockResolvedValue(json(body));
+      await expect(new ClawRouterProvider().validateKey('x402')).rejects.toMatchObject({ status: 200 });
+      vi.restoreAllMocks();
+    }
   });
 });

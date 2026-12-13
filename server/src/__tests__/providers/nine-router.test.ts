@@ -19,7 +19,7 @@ describe('NineRouterProvider (local proxy, not the remote router9 gateway)', () 
     expect(parseKeysFromFile('9ROUTER_API_KEY=sk_9router_test', 'keys.env').keys[0].platform).toBe('9router');
   });
 
-  it('targets localhost:20128 and forwards the dashboard key', async () => {
+  it('targets 127.0.0.1:20128 and forwards the dashboard key', async () => {
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json({
       model: 'kr/claude-sonnet-4.5',
       choices: [{ index: 0, message: { role: 'assistant', content: 'OK' }, finish_reason: 'stop' }],
@@ -39,13 +39,16 @@ describe('NineRouterProvider (local proxy, not the remote router9 gateway)', () 
   });
 
   it('validates against the local /models list', async () => {
-    const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json({ data: [] }));
+    const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json({ data: [{ id: 'kr/glm-5' }] }));
     expect(await new NineRouterProvider().validateKey('sk_9router_test')).toBe(true);
     expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:20128/v1/models');
   });
 
-  it('rejects a squatter that answers JSON without a model list', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValue(json({ hello: 'world' }));
-    await expect(new NineRouterProvider().validateKey('sk_9router_test')).rejects.toMatchObject({ status: 200 });
+  it('rejects squatters without a real model list (empty, id-less, or shapeless)', async () => {
+    for (const body of [{ data: [] }, { data: [{ name: 'x' }] }, { hello: 'world' }]) {
+      vi.spyOn(global, 'fetch').mockResolvedValue(json(body));
+      await expect(new NineRouterProvider().validateKey('sk_9router_test')).rejects.toMatchObject({ status: 200 });
+      vi.restoreAllMocks();
+    }
   });
 });
