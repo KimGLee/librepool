@@ -646,7 +646,8 @@ export const REGISTRY: Record<string, RegistryEntry> = {
       const cats = e.categories as string[] | undefined;
       return Array.isArray(cats) && cats.includes('chat');
     }, SIX_HOURS,
-    ['billing_mode == "free" + available + $0/$0 pricing + chat category (live keyless GET https://api.blockrun.ai/v1/models 2026-12-13: 125 ids, 9 free; the public blockrun.ai list intermittently withholds free ids (available=false) when a provider\'s terms change — 6h churn check)',
+    ['billing_mode == "free" + available + $0/$0 pricing + chat category (live keyless GET https://api.blockrun.ai/v1/models 2026-12-13: 125 ids, 9 free; the public blockrun.ai list intermittently withholds free ids (available=false) when a provider\'s terms change)',
+     'api.blockrun.ai/robots.txt disallows /v1/ (User-agent: * — verified 2026-12-13), so polls skip by default like unorouter/aihubmix; the seed roster is hand-verified against the live list, and re-enabling the 6h churn poll needs a documented operator decision to override robots for this host',
      'direct-API lane only: the separate local ClawRouter proxy (platform clawrouter) routes blockrun/auto and free/* aliases itself and is not on this list',
      'the public roster also lists ~116 paid models — never seeded; free ids answer with the exact requested model or the adapter 502s (see blockrun.ts identity guard)']),
   clawrouter: stub('clawrouter',

@@ -366,11 +366,46 @@ export function nineRouterEnabled(env) {
   return flag === '1' || flag === 'on' || flag === 'true';
 }
 
-/** BLOCKRUN_API_KEY from the env, else from root .env text, else null. */
+/** BLOCKRUN_API_KEY from the env, else from root .env text, else null.
+ *  Tolerates an `export ` prefix, spaces around `=`, and quoted values. */
 export function blockrunKeyFrom(env, dotEnvText = '') {
   if (env.BLOCKRUN_API_KEY?.trim()) return env.BLOCKRUN_API_KEY.trim();
-  const match = /^BLOCKRUN_API_KEY=(\S+)/m.exec(dotEnvText);
-  return match ? match[1] : null;
+  const match = /^(?:export\s+)?BLOCKRUN_API_KEY\s*=\s*(?:"([^"\r\n]+)"|'([^'\r\n]+)'|(\S+))/m.exec(dotEnvText);
+  return match ? (match[1] ?? match[2] ?? match[3]) : null;
+}
+
+/** Minimal env for sidecar children: the proxies hold the operator's own
+ *  credentials, so dev:full must not spray its whole shell env (e.g.
+ *  ENCRYPTION_KEY, ranking-API keys) into a downloaded process. */
+export function sidecarEnv(env, extra = {}) {
+  const picked = {
+    PATH: env.PATH, HOME: env.HOME, TMPDIR: env.TMPDIR, LANG: env.LANG,
+    ...(process.platform === 'win32'
+      ? { SystemRoot: env.SystemRoot, APPDATA: env.APPDATA, USERPROFILE: env.USERPROFILE, TEMP: env.TEMP, TMP: env.TMP }
+      : {}),
+  };
+  for (const key of Object.keys(picked)) if (picked[key] === undefined) delete picked[key];
+  return { ...picked, ...extra };
+}
+
+/** Pinned sidecar packages: `npx -y <pkg>@latest` would execute whatever
+ *  was published that morning. Bump deliberately, like any dependency. */
+export const CLAWROUTER_PACKAGE = '@blockrun/xclawrouter@0.12.196';
+export const NINE_ROUTER_PACKAGE = '9router@0.6.1';
+
+/** Bounded, non-fatal readiness poll for a sidecar's /models (first-run npx
+ *  downloads can take a while). Logs ready/timeout; never throws. */
+export async function waitForSidecarReady(name, url, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(2_000) });
+      if (res.ok) { log(`${name} ready at ${url}`); return true; }
+    } catch { /* not up yet */ }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  warn(`${name} did not answer at ${url} within ${timeoutMs / 1000}s (first-run download may still be in progress); continuing — the lane will work once it is up.`);
+  return false;
 }
 
 function readRootDotEnv() {
@@ -672,20 +707,18 @@ async function main() {
   const blockrunKey = blockrunKeyFrom(env, readRootDotEnv());
   if (clawRouterEnabled(env, blockrunKey !== null)) {
     const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-    const clawPort = env.BLOCKRUN_PROXY_PORT?.trim() || '8402';
-    startChild('clawrouter', npx, ['-y', '@blockrun/xclawrouter'], {
+    // Port is pinned to the lane's hardcoded 8402: honoring
+    // BLOCKRUN_PROXY_PORT here would silently desync proxy and lane.
+    startChild('clawrouter', npx, ['-y', CLAWROUTER_PACKAGE], {
       cwd: ROOT,
-      env: {
-        ...env,
-        BLOCKRUN_PROXY_PORT: clawPort,
-        ...(blockrunKey ? { BLOCKRUN_API_KEY: blockrunKey } : {}),
-      },
+      env: sidecarEnv(env, blockrunKey ? { BLOCKRUN_API_KEY: blockrunKey } : {}),
       fatal: false,
     });
     log(
-      `starting ClawRouter proxy on http://localhost:${clawPort}/v1 (non-fatal sidecar; ` +
+      'starting ClawRouter proxy on http://127.0.0.1:8402/v1 (non-fatal sidecar; ' +
       'add a ClawRouter key row with value x402 on the Keys page to use blockrun/auto + free/*).',
     );
+    await waitForSidecarReady('clawrouter', 'http://127.0.0.1:8402/v1/models');
   }
 
   // --- 9Router sidecar (opt-in, non-fatal) ---------------------------------
@@ -700,16 +733,17 @@ async function main() {
   // live). `--host 127.0.0.1` keeps it loopback-only (its default binds 0.0.0.0).
   if (nineRouterEnabled(env)) {
     const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-    startChild('9router', npx, ['-y', '9router', '--skip-update', '--no-browser', '--host', '127.0.0.1'], {
+    startChild('9router', npx, ['-y', NINE_ROUTER_PACKAGE, '--skip-update', '--no-browser', '--host', '127.0.0.1', '--port', '20128'], {
       cwd: ROOT,
-      env: { ...env, PORT: '20128' },
+      env: sidecarEnv(env),
       fatal: false,
     });
     log(
-      'starting 9Router proxy on http://localhost:20128/v1 (non-fatal sidecar; ' +
+      'starting 9Router proxy on http://127.0.0.1:20128/v1 (non-fatal sidecar; ' +
       'connect providers + copy your dashboard API key at http://localhost:20128/dashboard, ' +
       'then add it as a 9Router key on the Keys page).',
     );
+    await waitForSidecarReady('9router', 'http://127.0.0.1:20128/v1/models');
   }
 }
 

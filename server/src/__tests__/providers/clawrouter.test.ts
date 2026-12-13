@@ -27,7 +27,7 @@ describe('ClawRouterProvider (local proxy)', () => {
     // blockrun/auto is routed BY ClawRouter: the picked model legitimately
     // differs from the requested alias (unlike the direct BlockRun lane).
     const res = await new ClawRouterProvider().chatCompletion('x402', messages, 'blockrun/auto');
-    expect(fetch.mock.calls[0][0]).toBe('http://localhost:8402/v1/chat/completions');
+    expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:8402/v1/chat/completions');
     expect(new Headers(fetch.mock.calls[0][1]?.headers).get('authorization')).toBe('Bearer x402');
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ model: 'blockrun/auto' });
     expect(res._routed_via).toEqual({ platform: 'clawrouter', model: 'blockrun/auto' });
@@ -43,6 +43,11 @@ describe('ClawRouterProvider (local proxy)', () => {
   it('validates against the local /models list', async () => {
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json({ data: [] }));
     expect(await new ClawRouterProvider().validateKey('x402')).toBe(true);
-    expect(fetch.mock.calls[0][0]).toBe('http://localhost:8402/v1/models');
+    expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:8402/v1/models');
+  });
+
+  it('rejects a squatter that answers JSON without a model list', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(json({ hello: 'world' }));
+    await expect(new ClawRouterProvider().validateKey('x402')).rejects.toMatchObject({ status: 200 });
   });
 });

@@ -48,7 +48,9 @@ Since 2026-12-13 the catalog also seeds the live zero-priced roster from
 $0/$0 pricing, chat category — 9 ids that day: Nemotron 3.5 Super 120B,
 Nemotron 3 Nano Omni, Nemotron 3.5 Lightning, Nemotron 3 Ultra 550B, Laguna
 XS 2.1, Nemotron 3.5 Bolt, MiniMax M3.1 Flash, Step 5 Preview, Inkling 2
-Small; a 6h catalog scraper watches for churn). BlockRun periodically
+Small; a catalog scraper carries the same filter but api.blockrun.ai/robots.txt
+disallows /v1/, so its polls skip by default — the roster is hand-verified
+against the live list until an operator decision unblocks polling). BlockRun periodically
 withholds free ids (`available: false`) when an upstream provider's terms
 change, so the roster rotates — the scraper, not this list, is authoritative.
 Serving of the seeded roster is unprobed (no BlockRun key held by the feed

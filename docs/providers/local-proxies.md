@@ -11,7 +11,12 @@ requests (and its stored key) to them.
 | `9router` | 9Router (`9router`, https://9router.com) | `http://localhost:20128/v1` | your 9Router dashboard API key |
 
 `npm run dev:full` can start either sidecar for you (non-fatal: if the proxy
-fails to start, the router/client/catalog stack keeps running):
+fails to start, the router/client/catalog stack keeps running). Sidecars run
+pinned package versions via `npx` with a minimal environment (no shell
+secrets forwarded), and `dev:full` polls the proxy's `/models` until it
+answers — on first run the download can take a minute; until then key
+validation/route attempts fail with connection-refused, which does not
+disable your key.
 
 - **ClawRouter**: automatic when `BLOCKRUN_API_KEY` is set (env or root
   `.env`), or force with `LIBREPOOL_CLAWROUTER=1`. Off with

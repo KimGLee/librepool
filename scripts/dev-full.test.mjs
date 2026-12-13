@@ -19,6 +19,7 @@ import {
   nineRouterEnabled,
   nodeSupportsCatalog,
   renderDailyRankingsPlist,
+  sidecarEnv,
 } from './dev-full.mjs';
 
 test('nodeSupportsCatalog gates on the catalog floor (22.13)', () => {
@@ -43,6 +44,22 @@ test('blockrunKeyFrom reads the env first, then root .env text', () => {
   assert.equal(blockrunKeyFrom({}, 'OTHER=1\nBLOCKRUN_API_KEY=brk_dotenv\n'), 'brk_dotenv');
   assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=\n'), null);
   assert.equal(blockrunKeyFrom({}, ''), null);
+  // export prefix, spaces around =, and quoted values must not leak quotes
+  assert.equal(blockrunKeyFrom({}, 'export BLOCKRUN_API_KEY=brk_export\n'), 'brk_export');
+  assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY = "brk_quoted"\n'), 'brk_quoted');
+  assert.equal(blockrunKeyFrom({}, "BLOCKRUN_API_KEY='brk_single'\n"), 'brk_single');
+});
+
+test('sidecarEnv never forwards the operator shell secrets to downloaded proxies', () => {
+  const env = sidecarEnv(
+    { PATH: '/usr/bin', HOME: '/home/u', ENCRYPTION_KEY: 'secret', BLOCKRUN_API_KEY: 'brk_x', FOO: 'bar' },
+    { BLOCKRUN_API_KEY: 'brk_only_this' },
+  );
+  assert.equal(env.BLOCKRUN_API_KEY, 'brk_only_this');
+  assert.equal(env.ENCRYPTION_KEY, undefined);
+  assert.equal(env.FOO, undefined);
+  assert.equal(env.PATH, '/usr/bin');
+  assert.equal(env.HOME, '/home/u');
 });
 
 test('nineRouterEnabled is explicit opt-in only (dashboard OAuth cannot be inferred)', () => {

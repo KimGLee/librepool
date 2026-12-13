@@ -449,6 +449,45 @@ test('registry: every seed platform is registered; stubs carry a reason; no plat
   assert.equal(kinds.filter((k) => k === 'stub').length, 12);
 });
 
+test('blockrun free filter: only available $0 chat ids survive a mixed roster', async () => {
+  const free = (id: string) => ({
+    id, billing_mode: 'free', available: true, categories: ['chat', 'reasoning'],
+    pricing: { input: 0, output: 0 },
+  });
+  const roster = [
+    free('nvidia/nemotron-3.5-lightning'),
+    free('poolside/laguna-xs-2.1'),
+    { ...free('nvidia/paid-lookalike'), billing_mode: 'paid', pricing: { input: 1, output: 2 } },
+    { ...free('nvidia/withheld'), available: false },
+    { ...free('nvidia/image-only'), categories: ['image'] },
+    { id: 'nvidia/no-pricing', billing_mode: 'free', available: true, categories: ['chat'] },
+    { ...free('nvidia/string-pricing'), pricing: { input: '0', output: '0' } },
+    { ...free('nvidia/nonzero-output'), pricing: { input: 0, output: 0.5 } },
+  ];
+  const { fetchImpl } = mockFetch({
+    'https://api.blockrun.ai/v1/models': { status: 200, json: { data: roster } },
+  });
+  const scraper = REGISTRY.blockrun.create({ fetchImpl, robotsCheck: false });
+  const { freeIds } = await (scraper as unknown as OpenAICompatibleScraper).fetchFreeList();
+  assert.deepEqual(freeIds, ['nvidia/nemotron-3.5-lightning', 'poolside/laguna-xs-2.1']);
+});
+
+test('blockrun poll is robots-gated: api.blockrun.ai disallows /v1/', async () => {
+  // The live robots.txt (verified 2026-12-13) carries `Disallow: /v1/` for
+  // `User-agent: *` — the registry note documents the resulting skip.
+  const { fetchImpl, calls } = mockFetch({
+    'https://api.blockrun.ai/robots.txt': {
+      status: 200, text: 'User-Agent: *\nAllow: /\nDisallow: /v1/\n',
+    },
+  });
+  const scraper = REGISTRY.blockrun.create({ fetchImpl });
+  await assert.rejects(
+    (scraper as unknown as OpenAICompatibleScraper).fetchFreeList(),
+    (err: unknown) => err instanceof RobotsDisallowedError,
+  );
+  assert.ok(!calls.some((u) => u.endsWith('/v1/models')), 'must not poll /models past robots');
+});
+
 test('registry: stub scrapers always report no change', async () => {
   const groq = REGISTRY.groq.create();
   assert.ok(groq instanceof StubScraper);
