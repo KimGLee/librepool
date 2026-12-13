@@ -170,7 +170,9 @@ export function applyEnvFiles(paths: string[], env: Record<string, string | unde
       if (eq === -1) continue;
       const name = trimmed.slice(0, eq).trim();
       const value = trimmed.slice(eq + 1).trim();
-      if (name && !(name in env)) env[name] = value;
+      // Empty values never shadow: an empty KEY= placeholder in the first
+      // file must not block the real value in the second (or shell "").
+      if (name && value && !env[name]) env[name] = value;
     }
   }
 }
@@ -297,11 +299,11 @@ const GENERIC_KEYS = new Set(['free', 'auto', 'extended']);
 /** Every canonical key a catalog row might answer to in a benchmark index. */
 export function candidateKeys(modelId: string, displayName?: string): string[] {
   const keys = new Set<string>();
-  const add = (v: string): void => { const k = canonicalize(v); if (k) keys.add(k); };
-  const addDerived = (v: string): void => {
+  const add = (v: string): void => {
     const k = canonicalize(v);
     if (k && !GENERIC_KEYS.has(k)) keys.add(k);
   };
+  const addDerived = add;
   add(modelId);
   addDerived(modelId.replace(/^[^/]+\//, ''));
   // `provider:model` prefix strip — only when the colon precedes any slash;
@@ -1285,12 +1287,16 @@ export function nextSeedVersion(current: string, nowMs: number = Date.now()): st
   // (or nonstandard suffixes), lengthen with '~' — that only needs to beat
   // a prefix-equal string, so it terminates.
   const m = /^\d{4}\.\d{2}\.\d{2}\.(\d{6})(~*)$/.exec(current);
-  if (m) {
-    const n = Number(m[1]) + 1;
-    candidate = n <= 999999
-      ? `${today}.${String(n).padStart(6, '0')}${m[2]}`
-      : `${today}.999999${m[2]}`;
+  if (!m || !current.startsWith(`${today}.`)) {
+    // Nonstandard/future-dated current (skewed producer clock): appending
+    // '~' to TODAY's candidate can never overtake it — lengthening current
+    // itself always can (prefix rule), and stays monotonic.
+    return `${current}~`;
   }
+  const n = Number(m[1]) + 1;
+  candidate = n <= 999999
+    ? `${today}.${String(n).padStart(6, '0')}${m[2]}`
+    : `${today}.999999${m[2]}`;
   while (candidate <= current) candidate += '~';
   return candidate;
 }

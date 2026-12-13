@@ -39,13 +39,22 @@ export class CatalogStore {
   private seed: SeedCatalog;
   private monthlyCache: { builtAtMs: number; version: string; doc: Catalog } | null = null;
   private readonly seedPath: string | null;
-  private seedMtimeMs: number | null = null;
+  private seedFingerprint: string | null = null;
 
   constructor(seed: SeedCatalog, seedPath?: string) {
     this.seed = seed;
     this.seedPath = seedPath ?? null;
-    if (this.seedPath) {
-      try { this.seedMtimeMs = fs.statSync(this.seedPath).mtimeMs; } catch { this.seedMtimeMs = null; }
+    if (this.seedPath) this.seedFingerprint = CatalogStore.fingerprint(this.seedPath);
+  }
+
+  /** mtime+size+ino: a `cp -p` restore from .bak (old mtime preserved, new
+   *  inode/content) must also trigger a reload, not just fresh writes. */
+  private static fingerprint(path: string): string | null {
+    try {
+      const st = fs.statSync(path);
+      return `${st.mtimeMs}:${st.size}:${st.ino}`;
+    } catch {
+      return null;
     }
   }
 
@@ -55,35 +64,24 @@ export class CatalogStore {
    * via internalLive(); a stat per request is cheaper than a restart, and
    * an unreadable/invalid rewrite keeps serving the last good seed.
    */
-  private brokenMtimeMs: number | null = null;
+  private brokenFingerprint: string | null = null;
   private nextRetryMs = 0;
 
   private maybeReloadSeed(): void {
     if (!this.seedPath) return;
-    let mtimeMs: number;
-    try {
-      mtimeMs = fs.statSync(this.seedPath).mtimeMs;
-    } catch {
-      return;
-    }
-    if (this.seedMtimeMs !== null && mtimeMs <= this.seedMtimeMs) return;
+    const fp = CatalogStore.fingerprint(this.seedPath);
+    if (fp === null || fp === this.seedFingerprint) return;
     // A failed load (torn write mid-flight) must not suppress the file
-    // forever: retry after a short throttle, and only record the mtime
-    // once a post-read re-stat confirms the file didn't change under us.
-    if (this.brokenMtimeMs === mtimeMs && Date.now() < this.nextRetryMs) return;
+    // forever: retry after a short throttle, and only record the
+    // fingerprint once a post-read re-stat confirms it didn't change.
+    if (this.brokenFingerprint === fp && Date.now() < this.nextRetryMs) return;
     try {
       const fresh = loadSeed(this.seedPath);
       this.replaceSeed(fresh);
-      this.brokenMtimeMs = null;
-      try {
-        // Changed during the read: leave mtime unset so the next request
-        // reloads the final content instead of pinning the torn read.
-        this.seedMtimeMs = fs.statSync(this.seedPath).mtimeMs === mtimeMs ? mtimeMs : null;
-      } catch {
-        this.seedMtimeMs = mtimeMs;
-      }
+      this.brokenFingerprint = null;
+      this.seedFingerprint = CatalogStore.fingerprint(this.seedPath) === fp ? fp : null;
     } catch {
-      this.brokenMtimeMs = mtimeMs;
+      this.brokenFingerprint = fp;
       this.nextRetryMs = Date.now() + 5_000;
     }
   }

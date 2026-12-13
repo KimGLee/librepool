@@ -875,6 +875,7 @@ test('candidateKeys: no poison generic keys from :free / /auto remainders', () =
   assert.ok(!keys.includes('free'), keys.join(','));
   assert.ok(keys.includes('llama-3-1-8b-instruct'));
   assert.ok(!candidateKeys('kilo-auto/free').includes('free'));
+  assert.ok(!candidateKeys('auto').includes('auto'));
   // provider:model prefix strip still works when the colon precedes any slash.
   assert.ok(candidateKeys('openai:gpt-5').includes('gpt-5'));
 });
@@ -891,6 +892,14 @@ test('applyEnvFiles: loads BOTH env files, earlier file and shell win per key', 
   assert.equal(env.ONLY_B, '2');
   assert.equal(env.SHARED, 'from-a');
   assert.equal(env.SHELL_ONLY, 'from-shell');
+  // Empty values never shadow a real value in a later file.
+  const c = path.join(dir, 'c.env');
+  const d = path.join(dir, 'd.env');
+  fs.writeFileSync(c, 'EMPTY=\n');
+  fs.writeFileSync(d, 'EMPTY=real\n');
+  const env2: Record<string, string | undefined> = {};
+  applyEnvFiles([c, d], env2);
+  assert.equal(env2.EMPTY, 'real');
 });
 
 test('nextSeedVersion: fallback stays strictly greater (same second, earlier clock)', () => {
@@ -924,4 +933,12 @@ test('LLM Stats client: minority category failures still merge with partial=true
   const r = await fetchLlmStats('k', TEST_MAP, { fetchFn, cachePath: path.join(dir, 'c.json'), nowMs: NOW_MS });
   assert.equal(r.partial, true);
   assert.equal(r.scores.get('zro:deepseek-v4.1-flash')?.llmstats, 50);
+});
+
+test('nextSeedVersion: future-dated / nonstandard current versions still strictly increase (no hang)', () => {
+  const t = Date.parse('2026-12-13T04:17:00.000Z');
+  for (const cur of ['2027.01.01', '2026.12.14', '2026.12.13.99999', '2026.12.13~', '2026.12.14.041700', '2026.12.14.041700~']) {
+    const v = nextSeedVersion(cur, t);
+    assert.ok(v > cur, `${cur} -> ${v}`);
+  }
 });
