@@ -41,3 +41,5 @@ catalog/data/.daily-rankings*
 catalog/data/*.tmp-*
 # pre-LLM-Stats operator snapshot; stale copies must never be committed
 catalog/data/livebench.json
+# Personal Claude Code settings (see CONTRIBUTING.md)
+.claude/settings.local.json

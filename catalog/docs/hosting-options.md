@@ -499,7 +499,7 @@ nothing below has been bought, provisioned, or registered.
    `.ai`), and whether to buy through Cloudflare Registrar at wholesale
    (no markup, privacy included) instead. Also decide the feed hostname
    (`api.librepool.com` is the natural choice; the router's
-   `DEFAULT_BASE_URL` currently points at `api.freellmapi.co`).
+   `DEFAULT_BASE_URL` currently points at `api.librepool.com`).
 5. **TLS.** On a PaaS this is automatic; on a VPS it is a decision:
    Caddy (automatic Let's Encrypt, least work) vs Nginx + certbot.
    Either way, the feed hostname needs a valid public cert before Stripe
