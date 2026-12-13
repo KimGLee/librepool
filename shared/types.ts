@@ -256,6 +256,22 @@ export type Platform =
   // (own pricing docs, checked 2026-12-12). Alex approved adding it anyway
   // 2026-12-12; the seed row must be removed/rechecked Dec 16, 2026.
   | 'meta'
+  // BlockRun ClawRouter local proxy (github.com/BlockRunAI/XClawRouter) —
+  // OpenAI-compatible at http://localhost:8402/v1 when the operator runs
+  // `npx @blockrun/xclawrouter` locally (dev:full can start it). Unlike the
+  // direct 'blockrun' gateway, `blockrun/auto` is ClawRouter-routed, so the
+  // returned model legitimately differs from the requested alias. The dummy
+  // stored key is `x402` (ClawRouter's documented client key); free
+  // `free/*` aliases need no funded BlockRun key. Added 2026-12-13.
+  | 'clawrouter'
+  // 9Router local proxy (9router.com / github.com/decolua/9router) —
+  // OpenAI-compatible at http://localhost:20128/v1 when the operator runs
+  // `9router` locally (dev:full can start it via npx). NOT the remote
+  // 'router9' gateway above. The stored key is the operator's own 9Router
+  // dashboard API key; model ids are `<prefix>/<model>` (e.g. kr/* for the
+  // Kiro free tier) plus user-defined combo names, which 9Router routes
+  // internally. Added 2026-12-13.
+  | '9router'
   // Runcomputer (runcomputer.id) — OpenAI-compatible aggregator at
   // api.runcomputer.id/v1, email signup, no card. AMBIGUOUS free claim:
   // its /beli-api-key page says deepseek-v4.1-flash-1017 and

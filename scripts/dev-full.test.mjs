@@ -8,14 +8,19 @@ import test from 'node:test';
 
 import {
   DAILY_AGENT_LABEL,
+  blockrunKeyFrom,
+  clawRouterEnabled,
   ensureDailyLaunchAgent,
   ensureDevLicense,
   ensureKeypair,
   isLocalCatalogUrl,
   maskLicenseKey,
   mergeLicenseIntoConfig,
+  nineRouterEnabled,
   nodeSupportsCatalog,
+  pickEnvKeys,
   renderDailyRankingsPlist,
+  sidecarEnv,
 } from './dev-full.mjs';
 
 test('nodeSupportsCatalog gates on the catalog floor (22.13)', () => {
@@ -24,6 +29,61 @@ test('nodeSupportsCatalog gates on the catalog floor (22.13)', () => {
   assert.equal(nodeSupportsCatalog('22.13.0'), true);
   assert.equal(nodeSupportsCatalog('24.22.1'), true);
   assert.equal(nodeSupportsCatalog('garbage'), false);
+});
+
+test('clawRouterEnabled: explicit flag wins, BLOCKRUN_API_KEY presence is the default signal', () => {
+  assert.equal(clawRouterEnabled({}, true), true);
+  assert.equal(clawRouterEnabled({}, false), false);
+  assert.equal(clawRouterEnabled({ LIBREPOOL_CLAWROUTER: '1' }, false), true);
+  assert.equal(clawRouterEnabled({ LIBREPOOL_CLAWROUTER: '0' }, true), false);
+  assert.equal(clawRouterEnabled({ LIBREPOOL_CLAWROUTER: 'off' }, true), false);
+  assert.equal(clawRouterEnabled({ LIBREPOOL_NO_CLAWROUTER: '1', LIBREPOOL_CLAWROUTER: '1' }, true), false);
+});
+
+test('blockrunKeyFrom reads the env first, then root .env text', () => {
+  assert.equal(blockrunKeyFrom({ BLOCKRUN_API_KEY: 'brk_env' }, 'BLOCKRUN_API_KEY=brk_dotenv\n'), 'brk_env');
+  assert.equal(blockrunKeyFrom({}, 'OTHER=1\nBLOCKRUN_API_KEY=brk_dotenv\n'), 'brk_dotenv');
+  assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=\n'), null);
+  assert.equal(blockrunKeyFrom({}, ''), null);
+  // export prefix, spaces around =, and quoted values must not leak quotes
+  assert.equal(blockrunKeyFrom({}, 'export BLOCKRUN_API_KEY=brk_export\n'), 'brk_export');
+  assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY = "brk_quoted"\n'), 'brk_quoted');
+  assert.equal(blockrunKeyFrom({}, "BLOCKRUN_API_KEY='brk_single'\n"), 'brk_single');
+  assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=""\n'), null);
+  assert.equal(blockrunKeyFrom({}, '  BLOCKRUN_API_KEY=brk_indented\n'), 'brk_indented');
+  assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=first\nBLOCKRUN_API_KEY=second\n'), 'second');
+  assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=first\nBLOCKRUN_API_KEY=\n'), null);
+});
+
+test('pickEnvKeys copies only named, set vars (proxy config passthrough)', () => {
+  assert.deepEqual(
+    pickEnvKeys({ BLOCKRUN_WALLET_KEY: 'w', DATA_DIR: '/d', SECRET: 's' }, ['BLOCKRUN_WALLET_KEY', 'DATA_DIR', 'MISSING']),
+    { BLOCKRUN_WALLET_KEY: 'w', DATA_DIR: '/d' },
+  );
+  // Empty/whitespace values mean "unset", never blank-out-a-default.
+  assert.deepEqual(
+    pickEnvKeys({ DATA_DIR: '', BLOCKRUN_API_BASE_URL: '  ' }, ['DATA_DIR', 'BLOCKRUN_API_BASE_URL']),
+    {},
+  );
+});
+
+test('sidecarEnv never forwards the operator shell secrets to downloaded proxies', () => {
+  const env = sidecarEnv(
+    { PATH: '/usr/bin', HOME: '/home/u', ENCRYPTION_KEY: 'secret', BLOCKRUN_API_KEY: 'brk_x', FOO: 'bar' },
+    { BLOCKRUN_API_KEY: 'brk_only_this' },
+  );
+  assert.equal(env.BLOCKRUN_API_KEY, 'brk_only_this');
+  assert.equal(env.ENCRYPTION_KEY, undefined);
+  assert.equal(env.FOO, undefined);
+  assert.equal(env.PATH, '/usr/bin');
+  assert.equal(env.HOME, '/home/u');
+});
+
+test('nineRouterEnabled is explicit opt-in only (dashboard OAuth cannot be inferred)', () => {
+  assert.equal(nineRouterEnabled({}), false);
+  assert.equal(nineRouterEnabled({ LIBREPOOL_9ROUTER: '1' }), true);
+  assert.equal(nineRouterEnabled({ LIBREPOOL_9ROUTER: '0' }), false);
+  assert.equal(nineRouterEnabled({ LIBREPOOL_NO_9ROUTER: '1', LIBREPOOL_9ROUTER: '1' }), false);
 });
 
 test('maskLicenseKey never reveals the whole key', () => {

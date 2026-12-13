@@ -189,6 +189,10 @@ export function inferPoolForPlatform(platform: Platform, modelId?: string | null
   if (platform === 'sandbase') return 'sandbase::free';
   // Meta Model API: promo limits are per team, one shared pool. Added 2026-12-12.
   if (platform === 'meta') return 'meta::free';
+  // ClawRouter: one local proxy process per machine, one shared pool.
+  if (platform === 'clawrouter') return 'clawrouter::free';
+  // 9Router: one local proxy process per machine, one shared pool.
+  if (platform === '9router') return '9router::free';
   // Runcomputer: no published free quota; assume one shared account pool. Added 2026-12-12.
   if (platform === 'runcomputer') return 'runcomputer::free';
   // Kado: per-safety_identifier limits shared across both managed models,
@@ -216,7 +220,7 @@ function isSharedPool(platform: Platform): boolean {
   if (platform === 'plugsky') return true;
   if (platform === 'inferbase' || platform === 'simplellm') return true;
   if (['electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'logfare'].includes(platform)) return true;
-  return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'modelscope', 'aihorde', 'crowllm', 'sandbase', 'meta', 'runcomputer', 'kado', 'freepi'].includes(platform);
+  return ['openrouter', 'google', 'groq', 'cerebras', 'sail', 'bai', 'radeon', 'sambanova', 'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'routeway', 'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'anyapi', 'modelscope', 'aihorde', 'crowllm', 'sandbase', 'meta', 'clawrouter', '9router', 'runcomputer', 'kado', 'freepi'].includes(platform);
 }
 
 type HeaderSpec = { metric: QuotaMetric; limit: string; remaining?: string; reset?: string; strategy?: QuotaResetStrategy };

@@ -638,6 +638,27 @@ export const REGISTRY: Record<string, RegistryEntry> = {
     ['whole managed roster is the permanent $0 Managed Free tier (live keyless /v1/models 2026-12-12: kado + kado-overflow); ad-funded via contextual partner offers — Alex approved ad-funded free lanes 2026-12-12',
      'requests need a pseudonymous safety_identifier (adapter derives one per stored key); per-identifier 60 RPM and 1,000 requests or 2M effective tokens/day plus a workspace managed-user allowance; built-in web search auto-enabled; serving unprobed',
      'robots.txt allows / for generic agents (checked 2026-12-12) — polls run']),
+  blockrun: generic('blockrun', 'https://api.blockrun.ai/v1',
+    (e) => {
+      if (e.billing_mode !== 'free' || e.available === false) return false;
+      const p = e.pricing as { input?: unknown; output?: unknown } | undefined;
+      if (p?.input !== 0 || p?.output !== 0) return false;
+      const cats = e.categories as string[] | undefined;
+      return Array.isArray(cats) && cats.includes('chat');
+    }, SIX_HOURS,
+    ['billing_mode == "free" + available + $0/$0 pricing + chat category (live keyless GET https://api.blockrun.ai/v1/models 2026-12-13: 125 ids, 9 free; the public blockrun.ai list intermittently withholds free ids (available=false) when a provider\'s terms change)',
+     'api.blockrun.ai/robots.txt disallows /v1/ (User-agent: * — verified 2026-12-13), so polls skip by default like unorouter/aihubmix; the seed roster is hand-verified against the live list, and re-enabling the 6h churn poll needs a documented operator decision to override robots for this host',
+     'direct-API lane only: the separate local ClawRouter proxy (platform clawrouter) routes blockrun/auto and free/* aliases itself and is not on this list',
+     'the public roster also lists ~116 paid models — never seeded; free ids answer with the exact requested model or the adapter 502s (see blockrun.ts identity guard)']),
+  clawrouter: stub('clawrouter',
+    'Local-only lane: the model list lives on the operator\'s own ClawRouter proxy (http://localhost:8402/v1/models when `npx @blockrun/xclawrouter` is running); the feed service neither runs one nor holds a BlockRun key.',
+    ['seed rows are the documented local aliases (blockrun/auto + free/* from the XClawRouter README roster, checked 2026-12-13); refresh needs a local proxy or upstream doc change',
+     'serving unprobed in CI (no local proxy); dev:full can start the proxy sidecar (LIBREPOOL_CLAWROUTER=1 or BLOCKRUN_API_KEY set)']),
+  '9router': stub('9router',
+    'Local-only lane: the model list lives on the operator\'s own 9Router proxy (http://localhost:20128/v1/models when `9router` is running; OpenCode Free models are auto-fetched by 9Router itself); the feed service runs no local proxy and holds no dashboard key.',
+    ['seed rows are the documented Kiro free-tier ids (kr/*, ~50 free credits/month, checked 2026-12-13); user-defined combos cannot be seeded — add them as custom models',
+     'serving unprobed in CI (no local proxy); dev:full can start the proxy sidecar with LIBREPOOL_9ROUTER=1',
+     'not the remote api.router9.com gateway (platform router9, different service)']),
   freepi: generic('freepi', 'https://inference.freepi.ai/v1', () => true, DAY,
     ['whole roster is the free ad/training-funded Inference API (live keyless /v1/models 2026-12-12: deepseek-v4.1-flash only); Alex approved ad-funded lanes 2026-12-12',
      'first turn of a new session returns a consent prompt (reply "I agree"); prompts/code/conversations may be stored, trained on and sold/licensed per own docs/terms; API keys personal-use; daily allowance unpublished; serving unprobed',

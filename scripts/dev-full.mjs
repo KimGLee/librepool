@@ -20,6 +20,11 @@
  *     the daily intelligence-index refresh (AA + BenchLM + LLM Stats),
  *     installed or updated if changed, then left to launchd so it also runs
  *     when this dev stack is not up. Opt out: LIBREPOOL_NO_DAILY_AGENT=1.
+ *   - Optional local-proxy sidecars (non-fatal, npx on first run):
+ *     BlockRun ClawRouter (`clawrouter` lane, port 8402) when
+ *     BLOCKRUN_API_KEY is set or LIBREPOOL_CLAWROUTER=1; 9Router (`9router`
+ *     lane, port 20128) only on LIBREPOOL_9ROUTER=1. See
+ *     docs/providers/local-proxies.md.
  *   - catalog/dev-keys/dev-license-key.txt (0600) — a dev license issued
  *     into the local license DB (catalog/data/licenses.db). Without a
  *     license the feed serves the 15-day monthly snapshot; the dev license
@@ -332,6 +337,120 @@ function resolveFromCatalog(value, fallback) {
   return path.isAbsolute(raw) ? raw : path.join(CATALOG_ROOT, raw);
 }
 
+/**
+ * Whether dev:full should also start the local BlockRun ClawRouter proxy
+ * (http://127.0.0.1:8402/v1 — the `clawrouter` platform lane). Opt in with
+ * LIBREPOOL_CLAWROUTER=1 (x402 wallet mode needs no account key), opt out
+ * with LIBREPOOL_CLAWROUTER=0/off or LIBREPOOL_NO_CLAWROUTER=1; by default
+ * it follows BLOCKRUN_API_KEY presence, since that is the setup where the
+ * proxy's paid routes work too. Pure: callers pass the resolved key check.
+ */
+export function clawRouterEnabled(env, hasBlockrunKey) {
+  if (env.LIBREPOOL_NO_CLAWROUTER === '1') return false;
+  const flag = env.LIBREPOOL_CLAWROUTER?.trim().toLowerCase();
+  if (flag === '0' || flag === 'off' || flag === 'false') return false;
+  if (flag === '1' || flag === 'on' || flag === 'true') return true;
+  return hasBlockrunKey;
+}
+
+/**
+ * Whether dev:full should also start the local 9Router proxy
+ * (http://127.0.0.1:20128/v1 — the `9router` platform lane). Unlike
+ * ClawRouter there is no key-in-env signal: 9Router connects providers via
+ * its dashboard OAuth/API-key UI, so it is explicit opt-in only
+ * (LIBREPOOL_9ROUTER=1), and LIBREPOOL_NO_9ROUTER=1 always wins.
+ */
+export function nineRouterEnabled(env) {
+  if (env.LIBREPOOL_NO_9ROUTER === '1') return false;
+  const flag = env.LIBREPOOL_9ROUTER?.trim().toLowerCase();
+  return flag === '1' || flag === 'on' || flag === 'true';
+}
+
+/** BLOCKRUN_API_KEY from the env, else from root .env text, else null.
+ *  Tolerates an `export ` prefix, leading whitespace, spaces around `=`,
+ *  and quoted values; last assignment wins (dotenv semantics), and an
+ *  explicitly empty value (`KEY=""`) counts as unset. */
+export function blockrunKeyFrom(env, dotEnvText = '') {
+  if (env.BLOCKRUN_API_KEY?.trim()) return env.BLOCKRUN_API_KEY.trim();
+  const re = /^\s*(?:export\s+)?BLOCKRUN_API_KEY[ \t]*=[ \t]*(?:"([^"\r\n]*)"|'([^'\r\n]*)'|(\S+)|)/gm;
+  let value = null;
+  for (const match of dotEnvText.matchAll(re)) {
+    const v = match[1] ?? match[2] ?? match[3];
+    value = v ? v : null;
+  }
+  return value;
+}
+
+/** Copy named vars from env when set (sidecar-specific passthroughs). */
+export function pickEnvKeys(env, keys) {
+  const picked = {};
+  // Empty/whitespace values are dropped: they resolve relative to cwd or
+  // blank out a default inside the proxy instead of meaning "unset".
+  for (const key of keys) if (env[key]?.trim()) picked[key] = env[key];
+  return picked;
+}
+
+/** The operator's own proxy/registry config every sidecar may need (npx
+ *  registry mirrors, outbound proxies — URLs may embed credentials, which
+ *  is exactly why mirroring them is opt-in via the operator's env). Other
+ *  secrets are never passed through this list; each proxy's own credential
+ *  vars are named explicitly at its call site. */
+export const SIDECAR_PASSTHROUGH_KEYS = [
+  'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy',
+  'npm_config_registry',
+];
+
+/** Minimal env for sidecar children: the proxies hold the operator's own
+ *  credentials, so dev:full must not spray its whole shell env (e.g.
+ *  ENCRYPTION_KEY, ranking-API keys) into a downloaded process. */
+export function sidecarEnv(env, extra = {}) {
+  const picked = {
+    PATH: env.PATH, HOME: env.HOME, TMPDIR: env.TMPDIR, LANG: env.LANG,
+    ...(process.platform === 'win32'
+      ? { SystemRoot: env.SystemRoot, APPDATA: env.APPDATA, USERPROFILE: env.USERPROFILE, TEMP: env.TEMP, TMP: env.TMP }
+      : {}),
+  };
+  for (const key of Object.keys(picked)) if (picked[key] === undefined) delete picked[key];
+  return { ...picked, ...extra };
+}
+
+/** Pinned sidecar packages: `npx -y <pkg>@latest` would execute whatever
+ *  was published that morning. Bump deliberately, like any dependency. */
+export const CLAWROUTER_PACKAGE = '@blockrun/xclawrouter@0.12.196';
+export const NINE_ROUTER_PACKAGE = '9router@0.6.1';
+
+const children = new Map();
+let shuttingDown = false;
+
+/** Bounded, non-fatal readiness poll for a sidecar's /models (first-run npx
+ *  downloads can take a while). Any HTTP response counts as up (a proxy may
+ *  legitimately 401 an unauthenticated poll); bails early — silently, the
+ *  exit handler already warned — if the child has exited or we're shutting
+ *  down. Logs ready/timeout; never throws. */
+export async function waitForSidecarReady(name, url, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (shuttingDown || !children.has(name)) return false;
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(2_000) });
+      res.body?.cancel().catch(() => {});
+      log(`${name} ready at ${url}`);
+      return true;
+    } catch { /* not up yet */ }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  warn(`${name} did not answer at ${url} within ${timeoutMs / 1000}s (first-run download may still be in progress); continuing — the lane will work once it is up.`);
+  return false;
+}
+
+function readRootDotEnv() {
+  try {
+    return fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+  } catch {
+    return '';
+  }
+}
+
 function hasEncryptionKey(env) {
   if (env.ENCRYPTION_KEY?.trim()) return true;
   try {
@@ -363,9 +482,6 @@ async function waitForHealthz(port, timeoutMs = 30_000) {
   );
 }
 
-const children = new Map();
-let shuttingDown = false;
-
 function prefixLines(name, stream, target) {
   let buffered = '';
   stream.setEncoding('utf8');
@@ -380,7 +496,7 @@ function prefixLines(name, stream, target) {
   });
 }
 
-function startChild(name, command, args, { cwd, env }) {
+function startChild(name, command, args, { cwd, env, fatal = true }) {
   const child = spawn(command, args, {
     cwd,
     env,
@@ -395,17 +511,23 @@ function startChild(name, command, args, { cwd, env }) {
   prefixLines(name, child.stderr, process.stderr);
   child.on('error', (err) => {
     if (!shuttingDown) {
-      console.error(`[dev:full] ${name} failed to start: ${err.message}`);
-      void shutdown(1);
+      if (!fatal) warn(`${name} failed to start: ${err.message} — continuing without it.`);
+      else {
+        console.error(`[dev:full] ${name} failed to start: ${err.message}`);
+        void shutdown(1);
+      }
     }
   });
   child.on('exit', (code, signal) => {
     children.delete(name);
     if (!shuttingDown) {
-      console.error(
-        `[dev:full] ${name} exited (${signal ?? `code ${code}`}); stopping the rest.`,
-      );
-      void shutdown(code ?? 1);
+      if (!fatal) warn(`${name} exited (${signal ?? `code ${code}`}); continuing without it.`);
+      else {
+        console.error(
+          `[dev:full] ${name} exited (${signal ?? `code ${code}`}); stopping the rest.`,
+        );
+        void shutdown(code ?? 1);
+      }
     }
   });
   return child;
@@ -606,6 +728,72 @@ async function main() {
   startChild('server', npm, ['run', 'dev', '-w', 'server'], { cwd: ROOT, env: routerEnv });
   startChild('client', npm, ['run', 'dev', '-w', 'client'], { cwd: ROOT, env: routerEnv });
   log('starting router + client; open http://localhost:5173 when Vite is ready. Ctrl+C stops all three.');
+
+  // --- BlockRun ClawRouter sidecar (optional, non-fatal) -------------------
+  // The `clawrouter` lane targets a local ClawRouter proxy; dev:full can run
+  // it via npx (one-time download) so the blockrun/auto + free/* aliases work
+  // in dev without a separate terminal. Enabled by LIBREPOOL_CLAWROUTER=1 or
+  // when BLOCKRUN_API_KEY is set (env or root .env); LIBREPOOL_NO_CLAWROUTER=1
+  // / LIBREPOOL_CLAWROUTER=0 turns it off. A clawrouter failure never stops
+  // the router/client/catalog stack.
+  const sidecarReady = [];
+  const blockrunKey = blockrunKeyFrom(env, readRootDotEnv());
+  if (clawRouterEnabled(env, blockrunKey !== null)) {
+    const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+    // Port is pinned to the lane's hardcoded 8402: honoring
+    // BLOCKRUN_PROXY_PORT here would silently desync proxy and lane.
+    startChild('clawrouter', npx, ['-y', CLAWROUTER_PACKAGE], {
+      cwd: ROOT,
+      // The proxy's own documented config, incl. its wallet key (same trust
+      // class as BLOCKRUN_API_KEY): dropping these would silently substitute
+      // a fresh auto-generated wallet for the operator's funded one.
+      env: sidecarEnv(env, {
+        ...pickEnvKeys(env, [
+          'BLOCKRUN_WALLET_KEY', 'BLOCKRUN_API_BASE_URL', 'CLAWROUTER_SOLANA_RPC_URL', 'CLAWROUTER_DISABLED',
+          ...SIDECAR_PASSTHROUGH_KEYS,
+        ]),
+        ...(blockrunKey ? { BLOCKRUN_API_KEY: blockrunKey } : {}),
+      }),
+      fatal: false,
+    });
+    log(
+      'starting ClawRouter proxy on http://127.0.0.1:8402/v1 (non-fatal sidecar; ' +
+      'add a ClawRouter key row with value x402 on the Keys page to use blockrun/auto + free/*).',
+    );
+    sidecarReady.push(waitForSidecarReady('clawrouter', 'http://127.0.0.1:8402/v1/models'));
+  }
+
+  // --- 9Router sidecar (opt-in, non-fatal) ---------------------------------
+  // Same shape as the ClawRouter sidecar: `npx -y 9router` (one-time
+  // download), dashboard/API keys are configured in 9Router's own UI at
+  // http://localhost:20128/dashboard — dev:full cannot do that step for you.
+  // Enabled only via LIBREPOOL_9ROUTER=1; failures never stop the stack.
+  // `--skip-update` is load-bearing here: sidecars spawn with stdin ignored
+  // (non-TTY), and 9Router's default menu loop exits on stdin EOF right after
+  // binding ("Exiting...", code 0). With --skip-update on a non-TTY it falls
+  // back to headless tray mode and stays up (cli.js trayMode gate, verified
+  // live). `--host 127.0.0.1` keeps it loopback-only (its default binds 0.0.0.0).
+  if (nineRouterEnabled(env)) {
+    const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+    startChild('9router', npx, ['-y', NINE_ROUTER_PACKAGE, '--skip-update', '--no-browser', '--host', '127.0.0.1', '--port', '20128'], {
+      cwd: ROOT,
+      // DATA_DIR chooses where 9Router keeps its DB/config; dropping it
+      // would start the sidecar against a different instance than the
+      // operator's standalone `9router`.
+      env: sidecarEnv(env, pickEnvKeys(env, ['DATA_DIR', ...SIDECAR_PASSTHROUGH_KEYS])),
+      fatal: false,
+    });
+    log(
+      'starting 9Router proxy on http://127.0.0.1:20128/v1 (non-fatal sidecar; ' +
+      'connect providers + copy your dashboard API key at http://localhost:20128/dashboard, ' +
+      'then add it as a 9Router key on the Keys page).',
+    );
+    sidecarReady.push(waitForSidecarReady('9router', 'http://127.0.0.1:20128/v1/models'));
+  }
+
+  // Readiness polls run concurrently and never block the stack: server and
+  // client above are already up as children regardless of main() returning.
+  if (sidecarReady.length) await Promise.allSettled(sidecarReady);
 }
 
 const isMain = process.argv[1]

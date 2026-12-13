@@ -795,6 +795,30 @@ export class OpenAICompatProvider extends BaseProvider {
   }
 
   /**
+   * Strict variant for local-proxy lanes (ClawRouter, 9Router): the stock
+   * probe accepts any 200 with parseable JSON, so any JSON-speaking service
+   * squatting on the loopback port would mark the key healthy. Require an
+   * actual model list — `{data: [{id}, …]}` or a bare array with at least
+   * one string-id entry. A 200 without one is inconclusive (thrown), never
+   * a verdict against the key, matching the GitHub-Models precedent above.
+   */
+  protected async validateKeyRequiresModelList(apiKey: string, quotaContext?: QuotaObservationContext): Promise<KeyValidationResult> {
+    const res = await this.fetchCatalogEndpoint(this.modelsUrl, apiKey, quotaContext);
+    if (!res.ok && ![401, 403].includes(res.status)) {
+      throw providerHttpError(res, `${this.name} key validation is temporarily inconclusive`);
+    }
+    if (!res.ok) return this.validationResult(res);
+    const body = await res.json().catch(() => null) as { data?: unknown } | unknown[] | null;
+    const list = Array.isArray(body) ? body : body?.data;
+    const hasModel = Array.isArray(list) && list.some((e) =>
+      typeof (e as { id?: unknown } | null)?.id === 'string' && (e as { id: string }).id.length > 0);
+    if (!hasModel) {
+      throw providerHttpError(res, `${this.name} /models did not return a model list`);
+    }
+    return true;
+  }
+
+  /**
    * Provider-reported balance via the registered quotaProbe endpoint (#1403).
    * GETs the key-info URL (e.g. OpenRouter's `GET /api/v1/key`), pulls the
    * limit/remaining numbers out of the JSON (checking the `data` wrapper and
