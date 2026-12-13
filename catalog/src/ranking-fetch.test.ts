@@ -9,7 +9,9 @@ import {
   AA_DAILY_LIMIT,
   BENCHLM_MONTHLY_LIMIT,
   RankingFetchError,
+  applyEnvFiles,
   benchlmFreeWindow,
+  candidateKeys,
   budgetStatus,
   buildCanonicalModelMap,
   canonicalize,
@@ -866,4 +868,60 @@ test('AA: exact-slug (Max) score is not overwritten by a later canonical variant
     map, FETCHED_AT,
   );
   assert.equal(lowThenMax.scores.get('x:gpt-6-luna')?.aa, 28);
+});
+
+test('candidateKeys: no poison generic keys from :free / /auto remainders', () => {
+  const keys = candidateKeys('meta-llama/llama-3.1-8b-instruct:free', 'Llama 3.1 8B Instruct');
+  assert.ok(!keys.includes('free'), keys.join(','));
+  assert.ok(keys.includes('llama-3-1-8b-instruct'));
+  assert.ok(!candidateKeys('kilo-auto/free').includes('free'));
+  // provider:model prefix strip still works when the colon precedes any slash.
+  assert.ok(candidateKeys('openai:gpt-5').includes('gpt-5'));
+});
+
+test('applyEnvFiles: loads BOTH env files, earlier file and shell win per key', () => {
+  const dir = tmpDir();
+  const a = path.join(dir, 'a.env');
+  const b = path.join(dir, 'b.env');
+  fs.writeFileSync(a, 'ONLY_A=1\nSHARED=from-a\n');
+  fs.writeFileSync(b, 'ONLY_B=2\nSHARED=from-b\nSHELL_ONLY=from-file\n');
+  const env: Record<string, string | undefined> = { SHELL_ONLY: 'from-shell' };
+  applyEnvFiles([a, b, path.join(dir, 'missing.env')], env);
+  assert.equal(env.ONLY_A, '1');
+  assert.equal(env.ONLY_B, '2');
+  assert.equal(env.SHARED, 'from-a');
+  assert.equal(env.SHELL_ONLY, 'from-shell');
+});
+
+test('nextSeedVersion: fallback stays strictly greater (same second, earlier clock)', () => {
+  const t = Date.parse('2026-12-13T04:17:00.000Z');
+  const v1 = nextSeedVersion('2026.12.13.041700', t);
+  assert.ok(v1 > '2026.12.13.041700');
+  assert.ok(nextSeedVersion(v1, t) > v1);
+  assert.ok(nextSeedVersion('2026.12.13.235959', t) > '2026.12.13.235959');
+});
+
+test('LLM Stats client: below half the categories fails the source instead of merging a skewed mean', async () => {
+  const dir = tmpDir();
+  const fetchFn: FetchFn = (async (url: string) => {
+    if (url.includes('category=general')) return stubResponse(200, LLMSTATS_FIXTURE.general);
+    return stubResponse(503, { error: 'down' });
+  }) as FetchFn;
+  await assert.rejects(
+    () => fetchLlmStats('k', TEST_MAP, { fetchFn, cachePath: path.join(dir, 'c.json'), nowMs: NOW_MS }),
+    (err: unknown) => err instanceof RankingFetchError && err.code === 'network_error' && /only 1\/7 categories/.test(err.message),
+  );
+});
+
+test('LLM Stats client: minority category failures still merge with partial=true', async () => {
+  const dir = tmpDir();
+  const fetchFn: FetchFn = (async (url: string) => {
+    if (url.includes('category=knowledge') || url.includes('category=science')) return stubResponse(503, { error: 'down' });
+    const category = /category=([a-z_]+)/.exec(url)?.[1] ?? '';
+    const body = (LLMSTATS_FIXTURE as Record<string, unknown>)[category] ?? { category, ranked_at: '2026-12-13T00:00:00.000Z', models: [] };
+    return stubResponse(200, body);
+  }) as FetchFn;
+  const r = await fetchLlmStats('k', TEST_MAP, { fetchFn, cachePath: path.join(dir, 'c.json'), nowMs: NOW_MS });
+  assert.equal(r.partial, true);
+  assert.equal(r.scores.get('zro:deepseek-v4.1-flash')?.llmstats, 50);
 });

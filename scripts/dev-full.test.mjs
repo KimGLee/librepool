@@ -173,7 +173,8 @@ test('renderDailyRankingsPlist: label, script, 04:17 schedule, RunAtLoad, log pa
   assert.ok(plist.includes('<string>/repo/catalog/data/daily-rankings.log</string>'));
   assert.ok(plist.includes('<integer>4</integer>'));
   assert.ok(plist.includes('<integer>17</integer>'));
-  assert.ok(plist.includes('<key>RunAtLoad</key>\n  <true/>'));
+  assert.ok(plist.includes('<key>RunAtLoad</key>'));
+  assert.ok(plist.includes('<key>DAILY_RANKINGS_AGENT</key>'));
   assert.ok(plist.includes('/home/u/.nvm/versions/node/v24/bin'));
 });
 

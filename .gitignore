@@ -37,3 +37,5 @@ catalog/data/catalog.*.json
 catalog/data/scraper-state.json
 catalog/data/scraper-changes.json
 catalog/data/daily-rankings.log
+# pre-LLM-Stats operator snapshot; stale copies must never be committed
+catalog/data/livebench.json

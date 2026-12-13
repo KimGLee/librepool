@@ -268,6 +268,8 @@ export function renderDailyRankingsPlist({ scriptPath, workDir, nodeBinDir, home
     <string>${escapeXml(pathEnv)}</string>
     <key>HOME</key>
     <string>${escapeXml(home)}</string>
+    <key>DAILY_RANKINGS_AGENT</key>
+    <string>1</string>
   </dict>
   <key>RunAtLoad</key>
   <true/>

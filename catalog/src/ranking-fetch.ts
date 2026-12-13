@@ -155,6 +155,26 @@ export const LLMSTATS_RANKINGS_PATH = '/stats/v1/rankings';
 /** Categories whose TrueSkill conservative_ratings are averaged per model. */
 export const LLMSTATS_CATEGORIES = ['general', 'reasoning', 'code', 'math', 'knowledge', 'science', 'agents'] as const;
 
+/**
+ * Load KEY=VALUE pairs from each existing env file, in order; earlier files
+ * win per key and the passed-in env (shell) always wins. Both files are
+ * read — catalog/.env and the repo-root .env hold different keys.
+ */
+export function applyEnvFiles(paths: string[], env: Record<string, string | undefined> = process.env): void {
+  for (const envPath of paths) {
+    if (!fs.existsSync(envPath)) continue;
+    for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq === -1) continue;
+      const name = trimmed.slice(0, eq).trim();
+      const value = trimmed.slice(eq + 1).trim();
+      if (name && !(name in env)) env[name] = value;
+    }
+  }
+}
+
 export const ENV_AA_KEY = 'LIBREPOOL_RANKING_AA_KEY';
 export const ENV_AA_KEY_ALIAS = 'ARTIFICIAL_INTELLIGENCE_API_KEY'; // accepted alias (key lives in repo-root .env)
 export const ENV_BENCHLM_KEY = 'LIBREPOOL_RANKING_BENCHLM_KEY';
@@ -269,14 +289,28 @@ export function canonicalize(name: unknown): string {
   return s;
 }
 
+/** Remainder keys that are routing words, not model identities — derived
+ *  candidate keys equal to these would mass-assign one source score to
+ *  every row whose ID ends in `:free`/`/auto` (204 rows on the real seed). */
+const GENERIC_KEYS = new Set(['free', 'auto', 'extended']);
+
 /** Every canonical key a catalog row might answer to in a benchmark index. */
 export function candidateKeys(modelId: string, displayName?: string): string[] {
   const keys = new Set<string>();
   const add = (v: string): void => { const k = canonicalize(v); if (k) keys.add(k); };
+  const addDerived = (v: string): void => {
+    const k = canonicalize(v);
+    if (k && !GENERIC_KEYS.has(k)) keys.add(k);
+  };
   add(modelId);
-  add(modelId.replace(/^[^/]+\//, ''));
-  add(modelId.replace(/^[^:]+:/, ''));
-  add(modelId.replace(/:/g, '-'));
+  addDerived(modelId.replace(/^[^/]+\//, ''));
+  // `provider:model` prefix strip — only when the colon precedes any slash;
+  // otherwise the colon is a variant suffix (`org/model:free`), and stripping
+  // the prefix yields the poison key `free`.
+  const colon = modelId.indexOf(':');
+  const slash = modelId.indexOf('/');
+  if (colon > 0 && (slash === -1 || colon < slash)) addDerived(modelId.slice(colon + 1));
+  addDerived(modelId.replace(/:/g, '-'));
   const versionedDeepSeek = modelId.match(/^deepseek[-/]?v(\d+)\.(\d+)([-:].+)$/i);
   if (versionedDeepSeek) {
     const [, major, minor, suffix] = versionedDeepSeek;
@@ -896,8 +930,12 @@ export async function fetchLlmStats(
       failures.push(`${category}: ${(err as Error).message}`);
     }
   }
-  if (Object.keys(byCategory).length === 0) {
-    throw new RankingFetchError('llmstats', 'network_error', `LLM Stats rankings failed for every category: ${failures.join('; ')}`);
+  // Below half the categories, a mean over the survivors is a different
+  // score than the 7-category mean — fail the source (merge nothing) and
+  // let the previous day's seed benchmarks stand.
+  const minCategories = Math.ceil(LLMSTATS_CATEGORIES.length / 2);
+  if (Object.keys(byCategory).length < minCategories) {
+    throw new RankingFetchError('llmstats', 'network_error', `LLM Stats rankings succeeded in only ${Object.keys(byCategory).length}/${LLMSTATS_CATEGORIES.length} categories (need >= ${minCategories}): ${failures.join('; ')}`);
   }
   const cachePath = opts.cachePath ?? defaultPaths().cacheLlmstats;
   writeCache(cachePath, { source: 'llmstats', fetchedAt, payload: byCategory });
@@ -1051,8 +1089,9 @@ export async function fetchBenchlm(
   let limit = BENCHLM_DEFAULT_LIMIT;
   let maxRows = Infinity;
   let freeWindowRetried = false;
+  let requestsMade = 0;
   for (let offset = 0; ; ) {
-    if (offset > 0 && !budgetStatus(state, 'benchlm', nowMs).allowed) { partial = true; break; }
+    if (requestsMade > 0 && !budgetStatus(state, 'benchlm', nowMs).allowed) { partial = true; break; }
     if (offset >= maxRows) { partial = true; break; }
     const url =
       `${BENCHLM_BASE_URL}${BENCHLM_RANKINGS_PATH}` +
@@ -1060,6 +1099,7 @@ export async function fetchBenchlm(
     let payload: unknown;
     let serverRemaining: number | undefined;
     try {
+      requestsMade += 1;
       ({ payload, serverRemaining } = await fetchJson(
         'benchlm',
         url,
@@ -1102,8 +1142,12 @@ export async function fetchBenchlm(
       throw new RankingFetchError('benchlm', 'malformed_payload', 'BenchLM response has no row array (`items` / `data` / `rankings` / `results`)');
     }
     allItems.push(...items);
-    const next = isRecord(payload.pagination) ? payload.pagination.nextOffset : undefined;
-    if (next === null || next === undefined || typeof next !== 'number' || next <= offset) break;
+    const pg = isRecord(payload.pagination) ? payload.pagination : undefined;
+    const next = pg?.nextOffset;
+    if (next === null || next === undefined || typeof next !== 'number' || next <= offset) {
+      if (typeof pg?.total === 'number' && allItems.length < pg.total) partial = true;
+      break;
+    }
     // Advance by the SERVER's nextOffset, not our requested limit: Free
     // tier silently serves 25 rows/read even when limit=100 is asked.
     offset = next;
@@ -1233,8 +1277,22 @@ export function nextSeedVersion(current: string, nowMs: number = Date.now()): st
   const p2 = (n: number): string => String(n).padStart(2, '0');
   const today = `${d.getUTCFullYear()}.${p2(d.getUTCMonth() + 1)}.${p2(d.getUTCDate())}`;
   if (current < today) return today;
-  const candidate = `${today}.${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}${p2(d.getUTCSeconds())}`;
-  return candidate > current ? candidate : `${today}.${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}${p2(d.getUTCSeconds())}~`;
+  let candidate = `${today}.${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}${p2(d.getUTCSeconds())}`;
+  if (candidate > current) return candidate;
+  // Same-second rerun, or the clock is behind the last bump's suffix:
+  // increment the 6-digit suffix numerically (appending '~' alone never
+  // overtakes a later-time suffix like .235959). On overflow past 999999
+  // (or nonstandard suffixes), lengthen with '~' — that only needs to beat
+  // a prefix-equal string, so it terminates.
+  const m = /^\d{4}\.\d{2}\.\d{2}\.(\d{6})(~*)$/.exec(current);
+  if (m) {
+    const n = Number(m[1]) + 1;
+    candidate = n <= 999999
+      ? `${today}.${String(n).padStart(6, '0')}${m[2]}`
+      : `${today}.999999${m[2]}`;
+  }
+  while (candidate <= current) candidate += '~';
+  return candidate;
 }
 
 function benchmarksEqual(a: BenchmarkInputs | undefined, b: BenchmarkInputs): boolean {

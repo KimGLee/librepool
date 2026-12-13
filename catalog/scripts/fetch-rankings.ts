@@ -41,6 +41,7 @@ import { fileURLToPath } from 'node:url';
 import { loadSeed } from '../src/catalog-store.ts';
 import {
   ENV_AA_KEY,
+  applyEnvFiles,
   ENV_AA_KEY_ALIAS,
   ENV_LLMSTATS_KEY,
   ENV_LLM_STATS_API_KEY,
@@ -91,18 +92,9 @@ function usageError(message: string): never {
 /** Mirror src/index.ts's tiny .env loader (no dependency): keys may live
  *  in catalog/.env. Shell environment wins over .env. */
 function loadDotEnv(): void {
-  // catalog/.env first, then repo-root .env (LLM_STATS_API_KEY lives there).
-  const envPath = [path.join(CATALOG_ROOT, '.env'), path.join(CATALOG_ROOT, '..', '.env')].find((f) => fs.existsSync(f));
-  if (!envPath) return;
-  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const eq = trimmed.indexOf('=');
-    if (eq === -1) continue;
-    const name = trimmed.slice(0, eq).trim();
-    const value = trimmed.slice(eq + 1).trim();
-    if (!(name in process.env)) process.env[name] = value;
-  }
+  // BOTH files load (catalog/.env first, then repo-root .env): different
+  // keys live in each. Shell environment wins over both.
+  applyEnvFiles([path.join(CATALOG_ROOT, '.env'), path.join(CATALOG_ROOT, '..', '.env')]);
 }
 
 function parseArgs(argv: string[]): Options {
@@ -237,7 +229,7 @@ async function main(): Promise<number> {
         if (!key) { skipped.push(`benchlm (no ${ENV_BENCHLM_KEY} or ${ENV_BENCHLM_KEY_ALIAS} in environment)`); continue; }
         results.push(await fetchBenchlm(key, map, { budgetPath: opts.budgetPath, cachePath: paths.cacheBenchlm }));
       } else {
-        const key = process.env[ENV_LLMSTATS_KEY] ?? process.env[ENV_LLM_STATS_API_KEY] ?? '';
+        const key = process.env[ENV_LLMSTATS_KEY] || process.env[ENV_LLM_STATS_API_KEY] || '';
         if (opts.offline) {
           const cached = fetchFromCache('llmstats', paths.cacheLlmstats, map);
           if (!cached) { skipped.push('llmstats (offline: no cache at data/catalog.ranking-cache-llmstats.json)'); continue; }
@@ -308,7 +300,12 @@ async function main(): Promise<number> {
   // Bump the version: the router's same-as-applied guard keys on it, so a
   // benchmarks-only change without a bump would never be picked up.
   merged.seed.version = nextSeedVersion(merged.seed.version);
-  fs.writeFileSync(opts.seedPath, JSON.stringify(merged.seed, null, 2) + '\n');
+  // Atomic write: the running feed reloads on mtime change, so a torn
+  // direct write could be read mid-flight. Temp file + rename in the same
+  // directory is atomic on POSIX.
+  const tmpPath = `${opts.seedPath}.tmp-${process.pid}`;
+  fs.writeFileSync(tmpPath, JSON.stringify(merged.seed, null, 2) + '\n');
+  fs.renameSync(tmpPath, opts.seedPath);
   console.log(`\nwrote ${opts.seedPath} (${merged.changed.length} models changed; version ${merged.seed.version}; backup at ${backupPath})`);
   return failed ? 1 : 0;
 }

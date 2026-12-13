@@ -55,6 +55,9 @@ export class CatalogStore {
    * via internalLive(); a stat per request is cheaper than a restart, and
    * an unreadable/invalid rewrite keeps serving the last good seed.
    */
+  private brokenMtimeMs: number | null = null;
+  private nextRetryMs = 0;
+
   private maybeReloadSeed(): void {
     if (!this.seedPath) return;
     let mtimeMs: number;
@@ -64,16 +67,29 @@ export class CatalogStore {
       return;
     }
     if (this.seedMtimeMs !== null && mtimeMs <= this.seedMtimeMs) return;
+    // A failed load (torn write mid-flight) must not suppress the file
+    // forever: retry after a short throttle, and only record the mtime
+    // once a post-read re-stat confirms the file didn't change under us.
+    if (this.brokenMtimeMs === mtimeMs && Date.now() < this.nextRetryMs) return;
     try {
       const fresh = loadSeed(this.seedPath);
-      this.seedMtimeMs = mtimeMs;
       this.replaceSeed(fresh);
+      this.brokenMtimeMs = null;
+      try {
+        // Changed during the read: leave mtime unset so the next request
+        // reloads the final content instead of pinning the torn read.
+        this.seedMtimeMs = fs.statSync(this.seedPath).mtimeMs === mtimeMs ? mtimeMs : null;
+      } catch {
+        this.seedMtimeMs = mtimeMs;
+      }
     } catch {
-      this.seedMtimeMs = mtimeMs; // don't retry the same bad file every request
+      this.brokenMtimeMs = mtimeMs;
+      this.nextRetryMs = Date.now() + 5_000;
     }
   }
 
   get version(): string {
+    this.maybeReloadSeed();
     return this.seed.version;
   }
 
