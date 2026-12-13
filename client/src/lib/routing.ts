@@ -431,6 +431,8 @@ export const platformColors: Record<string, string> = {
   llmtr:       '#0f766e',
   gizmo:       '#7c3aed',
   blockrun:    '#2563eb',
+  clawrouter:  '#7c3aed',
+  '9router':   '#0f766e',
   moondream:   '#6d5dfc',
   jamai:       '#24a19c',
   gonka:       '#9333ea',

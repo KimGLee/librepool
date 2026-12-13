@@ -11154,6 +11154,466 @@
         "sourceDate": "2026-12-13T05:45:01.825742Z",
         "benchlm": 70.7
       }
+    },
+    {
+      "contextWindow": 131072,
+      "displayName": "Nemotron 3.5 Super 120B (Free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "nvidia/nemotron-3-super-120b",
+      "monthlyTokenBudget": null,
+      "platform": "blockrun",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 256000,
+      "displayName": "Nemotron 3 Nano Omni (Free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "monthlyTokenBudget": null,
+      "platform": "blockrun",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 1000000,
+      "displayName": "Nemotron 3.5 Lightning (Free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "nvidia/nemotron-3.5-lightning",
+      "monthlyTokenBudget": null,
+      "platform": "blockrun",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 1000000,
+      "displayName": "Nemotron 3 Ultra 550B (Free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "nvidia/nemotron-3-ultra-550b",
+      "monthlyTokenBudget": null,
+      "platform": "blockrun",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 131072,
+      "displayName": "Poolside Laguna XS 2.1 (Free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "poolside/laguna-xs-2.1",
+      "monthlyTokenBudget": null,
+      "platform": "blockrun",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 131072,
+      "displayName": "Nemotron 3.5 Bolt (Free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "nvidia/nemotron-3.5-bolt",
+      "monthlyTokenBudget": null,
+      "platform": "blockrun",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 1048576,
+      "displayName": "MiniMax M3.1 Flash (Free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "nvidia/minimax-m3.1-flash",
+      "monthlyTokenBudget": null,
+      "platform": "blockrun",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 1048576,
+      "displayName": "Step 5 Preview (Free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "stepfun/step-5-preview",
+      "monthlyTokenBudget": null,
+      "platform": "blockrun",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 1048576,
+      "displayName": "Inkling 2 Small (Free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "thinkingmachines/inkling-2-small",
+      "monthlyTokenBudget": null,
+      "platform": "blockrun",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "ClawRouter Auto (local proxy)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "blockrun/auto",
+      "monthlyTokenBudget": null,
+      "platform": "clawrouter",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 1000000,
+      "displayName": "Nemotron 3.5 Lightning (ClawRouter free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "free/nemotron-3.5-lightning",
+      "monthlyTokenBudget": null,
+      "platform": "clawrouter",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 256000,
+      "displayName": "Nemotron 3 Nano Omni (ClawRouter free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "free/nemotron-3-nano-omni-30b-a3b-reasoning",
+      "monthlyTokenBudget": null,
+      "platform": "clawrouter",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 1000000,
+      "displayName": "Nemotron 3 Ultra 550B (ClawRouter free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "free/nemotron-3-ultra-550b",
+      "monthlyTokenBudget": null,
+      "platform": "clawrouter",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 262144,
+      "displayName": "North Mini Code (ClawRouter free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "free/north-mini-code",
+      "monthlyTokenBudget": null,
+      "platform": "clawrouter",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 131072,
+      "displayName": "Laguna XS 2.1 (ClawRouter free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "free/laguna-xs-2.1",
+      "monthlyTokenBudget": null,
+      "platform": "clawrouter",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 131072,
+      "displayName": "Llama 3.2 11B Vision (ClawRouter free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "free/llama-3.2-11b-vision",
+      "monthlyTokenBudget": null,
+      "platform": "clawrouter",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 131072,
+      "displayName": "Muse Glimmer 30B (ClawRouter free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "free/muse-glimmer-30b",
+      "monthlyTokenBudget": null,
+      "platform": "clawrouter",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "Claude Sonnet 4.5 (Kiro free via 9Router)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "kr/claude-sonnet-4.5",
+      "monthlyTokenBudget": null,
+      "platform": "9router",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "Claude Haiku 4.5 (Kiro free via 9Router)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "kr/claude-haiku-4.5",
+      "monthlyTokenBudget": null,
+      "platform": "9router",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "GLM-5 (Kiro free via 9Router)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "kr/glm-5",
+      "monthlyTokenBudget": null,
+      "platform": "9router",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "MiniMax M2.5 (Kiro free via 9Router)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "kr/MiniMax-M2.5",
+      "monthlyTokenBudget": null,
+      "platform": "9router",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "Qwen3 Coder Next (Kiro free via 9Router)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "kr/qwen3-coder-next",
+      "monthlyTokenBudget": null,
+      "platform": "9router",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "DeepSeek 3.2 (Kiro free via 9Router)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "kr/deepseek-3.2",
+      "monthlyTokenBudget": null,
+      "platform": "9router",
+      "premiumSince": "2026-12-13T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
     }
   ],
   "quirks": [
@@ -11251,7 +11711,7 @@
       "priority": 4
     }
   ],
-  "version": "2026.12.13.054501",
+  "version": "2026.12.13.061951",
   "videoModels": [
     {
       "displayName": "Seedance 1 Pro",

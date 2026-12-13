@@ -8,12 +8,15 @@ import test from 'node:test';
 
 import {
   DAILY_AGENT_LABEL,
+  blockrunKeyFrom,
+  clawRouterEnabled,
   ensureDailyLaunchAgent,
   ensureDevLicense,
   ensureKeypair,
   isLocalCatalogUrl,
   maskLicenseKey,
   mergeLicenseIntoConfig,
+  nineRouterEnabled,
   nodeSupportsCatalog,
   renderDailyRankingsPlist,
 } from './dev-full.mjs';
@@ -24,6 +27,29 @@ test('nodeSupportsCatalog gates on the catalog floor (22.13)', () => {
   assert.equal(nodeSupportsCatalog('22.13.0'), true);
   assert.equal(nodeSupportsCatalog('24.22.1'), true);
   assert.equal(nodeSupportsCatalog('garbage'), false);
+});
+
+test('clawRouterEnabled: explicit flag wins, BLOCKRUN_API_KEY presence is the default signal', () => {
+  assert.equal(clawRouterEnabled({}, true), true);
+  assert.equal(clawRouterEnabled({}, false), false);
+  assert.equal(clawRouterEnabled({ LIBREPOOL_CLAWROUTER: '1' }, false), true);
+  assert.equal(clawRouterEnabled({ LIBREPOOL_CLAWROUTER: '0' }, true), false);
+  assert.equal(clawRouterEnabled({ LIBREPOOL_CLAWROUTER: 'off' }, true), false);
+  assert.equal(clawRouterEnabled({ LIBREPOOL_NO_CLAWROUTER: '1', LIBREPOOL_CLAWROUTER: '1' }, true), false);
+});
+
+test('blockrunKeyFrom reads the env first, then root .env text', () => {
+  assert.equal(blockrunKeyFrom({ BLOCKRUN_API_KEY: 'brk_env' }, 'BLOCKRUN_API_KEY=brk_dotenv\n'), 'brk_env');
+  assert.equal(blockrunKeyFrom({}, 'OTHER=1\nBLOCKRUN_API_KEY=brk_dotenv\n'), 'brk_dotenv');
+  assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=\n'), null);
+  assert.equal(blockrunKeyFrom({}, ''), null);
+});
+
+test('nineRouterEnabled is explicit opt-in only (dashboard OAuth cannot be inferred)', () => {
+  assert.equal(nineRouterEnabled({}), false);
+  assert.equal(nineRouterEnabled({ LIBREPOOL_9ROUTER: '1' }), true);
+  assert.equal(nineRouterEnabled({ LIBREPOOL_9ROUTER: '0' }), false);
+  assert.equal(nineRouterEnabled({ LIBREPOOL_NO_9ROUTER: '1', LIBREPOOL_9ROUTER: '1' }), false);
 });
 
 test('maskLicenseKey never reveals the whole key', () => {

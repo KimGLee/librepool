@@ -20,6 +20,11 @@
  *     the daily intelligence-index refresh (AA + BenchLM + LLM Stats),
  *     installed or updated if changed, then left to launchd so it also runs
  *     when this dev stack is not up. Opt out: LIBREPOOL_NO_DAILY_AGENT=1.
+ *   - Optional local-proxy sidecars (non-fatal, npx on first run):
+ *     BlockRun ClawRouter (`clawrouter` lane, port 8402) when
+ *     BLOCKRUN_API_KEY is set or LIBREPOOL_CLAWROUTER=1; 9Router (`9router`
+ *     lane, port 20128) only on LIBREPOOL_9ROUTER=1. See
+ *     docs/providers/local-proxies.md.
  *   - catalog/dev-keys/dev-license-key.txt (0600) — a dev license issued
  *     into the local license DB (catalog/data/licenses.db). Without a
  *     license the feed serves the 15-day monthly snapshot; the dev license
@@ -332,6 +337,50 @@ function resolveFromCatalog(value, fallback) {
   return path.isAbsolute(raw) ? raw : path.join(CATALOG_ROOT, raw);
 }
 
+/**
+ * Whether dev:full should also start the local BlockRun ClawRouter proxy
+ * (http://localhost:8402/v1 — the `clawrouter` platform lane). Opt in with
+ * LIBREPOOL_CLAWROUTER=1 (x402 wallet mode needs no account key), opt out
+ * with LIBREPOOL_CLAWROUTER=0/off or LIBREPOOL_NO_CLAWROUTER=1; by default
+ * it follows BLOCKRUN_API_KEY presence, since that is the setup where the
+ * proxy's paid routes work too. Pure: callers pass the resolved key check.
+ */
+export function clawRouterEnabled(env, hasBlockrunKey) {
+  if (env.LIBREPOOL_NO_CLAWROUTER === '1') return false;
+  const flag = env.LIBREPOOL_CLAWROUTER?.trim().toLowerCase();
+  if (flag === '0' || flag === 'off' || flag === 'false') return false;
+  if (flag === '1' || flag === 'on' || flag === 'true') return true;
+  return hasBlockrunKey;
+}
+
+/**
+ * Whether dev:full should also start the local 9Router proxy
+ * (http://localhost:20128/v1 — the `9router` platform lane). Unlike
+ * ClawRouter there is no key-in-env signal: 9Router connects providers via
+ * its dashboard OAuth/API-key UI, so it is explicit opt-in only
+ * (LIBREPOOL_9ROUTER=1), and LIBREPOOL_NO_9ROUTER=1 always wins.
+ */
+export function nineRouterEnabled(env) {
+  if (env.LIBREPOOL_NO_9ROUTER === '1') return false;
+  const flag = env.LIBREPOOL_9ROUTER?.trim().toLowerCase();
+  return flag === '1' || flag === 'on' || flag === 'true';
+}
+
+/** BLOCKRUN_API_KEY from the env, else from root .env text, else null. */
+export function blockrunKeyFrom(env, dotEnvText = '') {
+  if (env.BLOCKRUN_API_KEY?.trim()) return env.BLOCKRUN_API_KEY.trim();
+  const match = /^BLOCKRUN_API_KEY=(\S+)/m.exec(dotEnvText);
+  return match ? match[1] : null;
+}
+
+function readRootDotEnv() {
+  try {
+    return fs.readFileSync(path.join(ROOT, '.env'), 'utf8');
+  } catch {
+    return '';
+  }
+}
+
 function hasEncryptionKey(env) {
   if (env.ENCRYPTION_KEY?.trim()) return true;
   try {
@@ -380,7 +429,7 @@ function prefixLines(name, stream, target) {
   });
 }
 
-function startChild(name, command, args, { cwd, env }) {
+function startChild(name, command, args, { cwd, env, fatal = true }) {
   const child = spawn(command, args, {
     cwd,
     env,
@@ -395,17 +444,23 @@ function startChild(name, command, args, { cwd, env }) {
   prefixLines(name, child.stderr, process.stderr);
   child.on('error', (err) => {
     if (!shuttingDown) {
-      console.error(`[dev:full] ${name} failed to start: ${err.message}`);
-      void shutdown(1);
+      if (!fatal) warn(`${name} failed to start: ${err.message} — continuing without it.`);
+      else {
+        console.error(`[dev:full] ${name} failed to start: ${err.message}`);
+        void shutdown(1);
+      }
     }
   });
   child.on('exit', (code, signal) => {
     children.delete(name);
     if (!shuttingDown) {
-      console.error(
-        `[dev:full] ${name} exited (${signal ?? `code ${code}`}); stopping the rest.`,
-      );
-      void shutdown(code ?? 1);
+      if (!fatal) warn(`${name} exited (${signal ?? `code ${code}`}); continuing without it.`);
+      else {
+        console.error(
+          `[dev:full] ${name} exited (${signal ?? `code ${code}`}); stopping the rest.`,
+        );
+        void shutdown(code ?? 1);
+      }
     }
   });
   return child;
@@ -606,6 +661,56 @@ async function main() {
   startChild('server', npm, ['run', 'dev', '-w', 'server'], { cwd: ROOT, env: routerEnv });
   startChild('client', npm, ['run', 'dev', '-w', 'client'], { cwd: ROOT, env: routerEnv });
   log('starting router + client; open http://localhost:5173 when Vite is ready. Ctrl+C stops all three.');
+
+  // --- BlockRun ClawRouter sidecar (optional, non-fatal) -------------------
+  // The `clawrouter` lane targets a local ClawRouter proxy; dev:full can run
+  // it via npx (one-time download) so the blockrun/auto + free/* aliases work
+  // in dev without a separate terminal. Enabled by LIBREPOOL_CLAWROUTER=1 or
+  // when BLOCKRUN_API_KEY is set (env or root .env); LIBREPOOL_NO_CLAWROUTER=1
+  // / LIBREPOOL_CLAWROUTER=0 turns it off. A clawrouter failure never stops
+  // the router/client/catalog stack.
+  const blockrunKey = blockrunKeyFrom(env, readRootDotEnv());
+  if (clawRouterEnabled(env, blockrunKey !== null)) {
+    const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+    const clawPort = env.BLOCKRUN_PROXY_PORT?.trim() || '8402';
+    startChild('clawrouter', npx, ['-y', '@blockrun/xclawrouter'], {
+      cwd: ROOT,
+      env: {
+        ...env,
+        BLOCKRUN_PROXY_PORT: clawPort,
+        ...(blockrunKey ? { BLOCKRUN_API_KEY: blockrunKey } : {}),
+      },
+      fatal: false,
+    });
+    log(
+      `starting ClawRouter proxy on http://localhost:${clawPort}/v1 (non-fatal sidecar; ` +
+      'add a ClawRouter key row with value x402 on the Keys page to use blockrun/auto + free/*).',
+    );
+  }
+
+  // --- 9Router sidecar (opt-in, non-fatal) ---------------------------------
+  // Same shape as the ClawRouter sidecar: `npx -y 9router` (one-time
+  // download), dashboard/API keys are configured in 9Router's own UI at
+  // http://localhost:20128/dashboard — dev:full cannot do that step for you.
+  // Enabled only via LIBREPOOL_9ROUTER=1; failures never stop the stack.
+  // `--skip-update` is load-bearing here: sidecars spawn with stdin ignored
+  // (non-TTY), and 9Router's default menu loop exits on stdin EOF right after
+  // binding ("Exiting...", code 0). With --skip-update on a non-TTY it falls
+  // back to headless tray mode and stays up (cli.js trayMode gate, verified
+  // live). `--host 127.0.0.1` keeps it loopback-only (its default binds 0.0.0.0).
+  if (nineRouterEnabled(env)) {
+    const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+    startChild('9router', npx, ['-y', '9router', '--skip-update', '--no-browser', '--host', '127.0.0.1'], {
+      cwd: ROOT,
+      env: { ...env, PORT: '20128' },
+      fatal: false,
+    });
+    log(
+      'starting 9Router proxy on http://localhost:20128/v1 (non-fatal sidecar; ' +
+      'connect providers + copy your dashboard API key at http://localhost:20128/dashboard, ' +
+      'then add it as a 9Router key on the Keys page).',
+    );
+  }
 }
 
 const isMain = process.argv[1]

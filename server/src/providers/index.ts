@@ -27,6 +27,8 @@ import { SimpleLLMProvider } from './simplellm.js';
 import { LlmtrProvider } from './llmtr.js';
 import { GizmoProvider } from './gizmo.js';
 import { BlockRunProvider } from './blockrun.js';
+import { ClawRouterProvider } from './clawrouter.js';
+import { NineRouterProvider } from './nine-router.js';
 import { MoondreamProvider } from './moondream.js';
 import { JamaiProvider } from './jamai.js';
 import { GonkaProvider } from './gonka.js';
@@ -111,6 +113,16 @@ register(new SimpleLLMProvider());
 register(new LlmtrProvider());
 register(new GizmoProvider());
 register(new BlockRunProvider());
+// BlockRun ClawRouter LOCAL proxy at http://localhost:8402/v1 — separate from
+// the direct BlockRun gateway above: `blockrun/auto` + `free/*` aliases are
+// routed by the operator's own clawrouter process, so no identity guard.
+// Stored key is the dummy `x402`; serving not probed (no local proxy in CI).
+register(new ClawRouterProvider());
+// 9Router LOCAL proxy at http://localhost:20128/v1 — separate from the remote
+// Router9 gateway registered above: `<prefix>/<model>` ids and combos are
+// routed by the operator's own 9router process. Stored key is the operator's
+// dashboard API key; serving not probed (no local proxy in CI).
+register(new NineRouterProvider());
 register(new MoondreamProvider());
 register(new JamaiProvider());
 // Gonka Broker — OpenAI-compatible proxy (proxy.gonkabroker.com/v1). Free tier

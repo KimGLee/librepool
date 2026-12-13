@@ -45,6 +45,8 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'llmtr', label: 'LLMTR (daily free-model quotas)', url: 'https://llmtr.com' },
   { value: 'gizmo', label: 'Gizmo (monthly free-model requests)', url: 'https://gizmoplatforms.com/developers' },
   { value: 'blockrun', label: 'BlockRun (zero-priced models)', url: 'https://user.blockrun.ai/dashboard/keys' },
+  { value: 'clawrouter', label: 'ClawRouter local proxy (key: x402)', url: 'https://github.com/BlockRunAI/XClawRouter' },
+  { value: '9router', label: '9Router local proxy (dashboard key)', url: 'https://9router.com/#get-started' },
   { value: 'moondream', label: 'Moondream ($5 shared monthly credits)', url: 'https://moondream.ai/c/cloud/api-keys' },
   { value: 'jamai', label: 'JamAI Base (monthly ELLM allowance)', url: 'https://cloud.jamaibase.com' },
   { value: 'gonka', label: 'Gonka Broker (≥1M free tokens / month)', url: 'https://gonkabroker.com' },

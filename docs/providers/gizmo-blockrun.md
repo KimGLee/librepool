@@ -1,10 +1,12 @@
 # Gizmo and BlockRun
 
 Both providers use bearer API keys. Add a key in **Keys**, or import
-`GIZMO_API_KEY=...` / `BLOCKRUN_API_KEY=...`. Model rows come exclusively from
-the signed hosted catalog; no model seeds or automatic roster imports ship
-with these adapters. Existing Premium-now / Free-after-15-days behavior is
-unchanged.
+`GIZMO_API_KEY=...` / `BLOCKRUN_API_KEY=...`. Model rows come from the signed
+hosted catalog (Gizmo: exclusively; BlockRun: the seeded zero-priced roster
+below, kept current by the catalog scraper). Existing Premium-now /
+Free-after-15-days behavior is unchanged. For BlockRun's separate LOCAL
+ClawRouter proxy (`localhost:8402`, `blockrun/auto` + `free/*` aliases), see
+[local-proxies.md](./local-proxies.md).
 
 ## Gizmo
 
@@ -40,6 +42,18 @@ The four exact-model chat candidates tested on 2026-10-03 are Nemotron 3 Nano
 Omni, Llama 3.2 11B Vision, Muse Glimmer 30B and Laguna XS2.1. Ledger charges
 settled at $0. Tools/vision capabilities are not inferred from model names;
 the initial catalog publishes conservatively tested text-chat routes.
+
+Since 2026-12-13 the catalog also seeds the live zero-priced roster from
+`GET https://api.blockrun.ai/v1/models` (`billing_mode: "free"`, available,
+$0/$0 pricing, chat category — 9 ids that day: Nemotron 3.5 Super 120B,
+Nemotron 3 Nano Omni, Nemotron 3.5 Lightning, Nemotron 3 Ultra 550B, Laguna
+XS 2.1, Nemotron 3.5 Bolt, MiniMax M3.1 Flash, Step 5 Preview, Inkling 2
+Small; a 6h catalog scraper watches for churn). BlockRun periodically
+withholds free ids (`available: false`) when an upstream provider's terms
+change, so the roster rotates — the scraper, not this list, is authoritative.
+Serving of the seeded roster is unprobed (no BlockRun key held by the feed
+service); rows publish conservatively as text chat (`supportsTools` /
+`supportsVision` false) until serving is probed.
 
 [API-key documentation](https://blockrun.ai/docs/getting-started/enterprise-api)
 and [free-model policy](https://blockrun.ai/free).
