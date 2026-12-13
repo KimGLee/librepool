@@ -46,6 +46,11 @@ describe('ClawRouterProvider (local proxy)', () => {
     expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:8402/v1/models');
   });
 
+  it('accepts a bare-array model list', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(json([{ id: 'blockrun/auto' }]));
+    expect(await new ClawRouterProvider().validateKey('x402')).toBe(true);
+  });
+
   it('rejects squatters without a real model list (empty, id-less, or shapeless)', async () => {
     for (const body of [{ data: [] }, { data: [{ name: 'x' }] }, { hello: 'world' }]) {
       vi.spyOn(global, 'fetch').mockResolvedValue(json(body));

@@ -384,13 +384,17 @@ export function blockrunKeyFrom(env, dotEnvText = '') {
 /** Copy named vars from env when set (sidecar-specific passthroughs). */
 export function pickEnvKeys(env, keys) {
   const picked = {};
-  for (const key of keys) if (env[key] !== undefined) picked[key] = env[key];
+  // Empty/whitespace values are dropped: they resolve relative to cwd or
+  // blank out a default inside the proxy instead of meaning "unset".
+  for (const key of keys) if (env[key]?.trim()) picked[key] = env[key];
   return picked;
 }
 
-/** Non-secret config/proxy vars every sidecar may need (npx registry mirrors,
- *  outbound proxies). Secrets are never passed through this list — each
- *  proxy's own credential vars are named explicitly at its call site. */
+/** The operator's own proxy/registry config every sidecar may need (npx
+ *  registry mirrors, outbound proxies — URLs may embed credentials, which
+ *  is exactly why mirroring them is opt-in via the operator's env). Other
+ *  secrets are never passed through this list; each proxy's own credential
+ *  vars are named explicitly at its call site. */
 export const SIDECAR_PASSTHROUGH_KEYS = [
   'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy',
   'npm_config_registry',
@@ -415,17 +419,18 @@ export function sidecarEnv(env, extra = {}) {
 export const CLAWROUTER_PACKAGE = '@blockrun/xclawrouter@0.12.196';
 export const NINE_ROUTER_PACKAGE = '9router@0.6.1';
 
+const children = new Map();
+let shuttingDown = false;
+
 /** Bounded, non-fatal readiness poll for a sidecar's /models (first-run npx
  *  downloads can take a while). Any HTTP response counts as up (a proxy may
- *  legitimately 401 an unauthenticated poll); bails early if the child has
- *  already exited. Logs ready/timeout; never throws. */
+ *  legitimately 401 an unauthenticated poll); bails early — silently, the
+ *  exit handler already warned — if the child has exited or we're shutting
+ *  down. Logs ready/timeout; never throws. */
 export async function waitForSidecarReady(name, url, timeoutMs = 30_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    if (!children.has(name)) {
-      warn(`${name} exited before answering at ${url}; continuing without it.`);
-      return false;
-    }
+    if (shuttingDown || !children.has(name)) return false;
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(2_000) });
       res.body?.cancel().catch(() => {});
@@ -476,9 +481,6 @@ async function waitForHealthz(port, timeoutMs = 30_000) {
     'Set CATALOG_PORT to a free port and retry.',
   );
 }
-
-const children = new Map();
-let shuttingDown = false;
 
 function prefixLines(name, stream, target) {
   let buffered = '';

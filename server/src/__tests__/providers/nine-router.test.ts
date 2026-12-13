@@ -44,6 +44,11 @@ describe('NineRouterProvider (local proxy, not the remote router9 gateway)', () 
     expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:20128/v1/models');
   });
 
+  it('accepts a bare-array model list', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue(json([{ id: 'kr/glm-5' }]));
+    expect(await new NineRouterProvider().validateKey('sk_9router_test')).toBe(true);
+  });
+
   it('rejects squatters without a real model list (empty, id-less, or shapeless)', async () => {
     for (const body of [{ data: [] }, { data: [{ name: 'x' }] }, { hello: 'world' }]) {
       vi.spyOn(global, 'fetch').mockResolvedValue(json(body));

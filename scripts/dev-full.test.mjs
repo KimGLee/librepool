@@ -60,6 +60,11 @@ test('pickEnvKeys copies only named, set vars (proxy config passthrough)', () =>
     pickEnvKeys({ BLOCKRUN_WALLET_KEY: 'w', DATA_DIR: '/d', SECRET: 's' }, ['BLOCKRUN_WALLET_KEY', 'DATA_DIR', 'MISSING']),
     { BLOCKRUN_WALLET_KEY: 'w', DATA_DIR: '/d' },
   );
+  // Empty/whitespace values mean "unset", never blank-out-a-default.
+  assert.deepEqual(
+    pickEnvKeys({ DATA_DIR: '', BLOCKRUN_API_BASE_URL: '  ' }, ['DATA_DIR', 'BLOCKRUN_API_BASE_URL']),
+    {},
+  );
 });
 
 test('sidecarEnv never forwards the operator shell secrets to downloaded proxies', () => {
