@@ -27,11 +27,17 @@ LOCK_DIR="$ROOT/catalog/data/.daily-rankings.lock"
 LOCK_OWNER="$LOCK_DIR/owner"
 try_lock() { mkdir "$LOCK_DIR" 2>/dev/null; }
 if ! try_lock; then
-  read -r OWNER_PID OWNER_TS < "$LOCK_OWNER" 2>/dev/null || OWNER_PID=""
+  OWNER_PID=""; OWNER_TS=""
+  if [ -f "$LOCK_OWNER" ]; then
+    read -r OWNER_PID OWNER_TS < "$LOCK_OWNER" || true
+  fi
   NOW="$(date +%s)"
   STALE=0
   if [ -z "${OWNER_TS:-}" ] || ! [ "$OWNER_TS" -eq "$OWNER_TS" ] 2>/dev/null; then
-    STALE=1 # owner file missing/garbled: can't prove liveness
+    # Missing/garbled owner: stale only if the lock DIR is also old — a
+    # fresh lock may simply not have written its owner file yet.
+    LOCK_AGE=$((NOW - $(date -r "$LOCK_DIR" +%s 2>/dev/null || echo "$NOW")))
+    [ "$LOCK_AGE" -gt 10 ] && STALE=1
   elif [ $((NOW - OWNER_TS)) -gt 7200 ]; then
     STALE=1
   elif [ -n "${OWNER_PID:-}" ] && ! kill -0 "$OWNER_PID" 2>/dev/null; then
@@ -46,8 +52,11 @@ if ! try_lock; then
     exit 0
   fi
 fi
-printf '%s %s\n' "$$" "$(date +%s)" > "$LOCK_OWNER"
-trap 'rm -rf "$LOCK_DIR"' EXIT
+MY_OWNER="$$ $(date +%s)"
+printf '%s\n' "$MY_OWNER" > "$LOCK_OWNER"
+# Remove the lock on exit only if it is still OURS: if a stealer took it
+# over mid-run, deleting it here would admit a third concurrent run.
+trap 'CUR_PID=""; [ -f "$LOCK_OWNER" ] && read -r CUR_PID _ < "$LOCK_OWNER" || true; [ "$CUR_PID" = "$$" ] && rm -rf "$LOCK_DIR"; true' EXIT
 
 TODAY="$(date -u '+%Y-%m-%d')"
 MARKER="$ROOT/catalog/data/.daily-rankings-last-success"
@@ -65,7 +74,7 @@ if [ -s "$NVM_DIR/nvm.sh" ]; then
 fi
 
 SEED="$ROOT/catalog/data/seed-catalog.json"
-seed_mtime() { stat -f %m "$SEED" 2>/dev/null || stat -c %Y "$SEED" 2>/dev/null || echo 0; }
+seed_mtime() { date -r "$SEED" +%s 2>/dev/null || echo 0; } # date -r = file mtime on BSD and GNU
 SEED_BEFORE="$(seed_mtime)"
 
 echo "[$(date -u '+%Y-%m-%dT%H:%M:%SZ')] daily rankings refresh (node $(node --version))"
