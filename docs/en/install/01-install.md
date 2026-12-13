@@ -112,6 +112,28 @@ and it is unset, the server auto-generates a development key and saves it to a
 installs that kept the key in the database are migrated to this file on first
 boot. Do not rely on that fallback with real provider keys; set `ENCRYPTION_KEY`.
 
+Plain `npm run dev` runs the router + client on the bundled baseline catalog
+and polls the hosted feed for updates. To develop against the **latest**
+catalog in your working tree (new providers/models land there first), use the
+one-command full stack instead — it also runs the catalog feed service from
+`catalog/` and points the router at it:
+
+```bash
+npm run dev:full
+```
+
+That starts the catalog feed (`http://127.0.0.1:8080`, override with
+`CATALOG_PORT`), the router server, and the client together; Ctrl+C stops
+all three. On first run it creates two gitignored local files and reuses
+them after that: a dev signing keypair in `catalog/dev-keys/` (the router
+trusts it via `CATALOG_PUBKEY` for this run only) and a dev license in
+`catalog/dev-keys/dev-license-key.txt` (0600), issued into the local license
+DB so the router syncs the live tier instead of the 15-day snapshot. The dev
+license is handed to the router through declarative config; if you already
+set your own config/license, yours wins and the script says so. The catalog
+service needs Node.js 22.13+ (the router/client alone run on 20.18+ via
+`npm run dev`).
+
 ### Rotating the encryption key
 
 Stored secrets are AES-256-GCM, so simply changing `ENCRYPTION_KEY` does not

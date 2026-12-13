@@ -244,6 +244,25 @@ Router-side env (for the dev router pointing at this service):
 
 ## Run it locally
 
+The one-command path from the repo root starts this feed, the router, and
+the client together, with the router syncing the live tier from the repo
+seed:
+
+```bash
+npm install      # once
+npm run dev:full # catalog feed + router + client; Ctrl+C stops all three
+```
+
+`scripts/dev-full.mjs` generates a dev signing keypair in `catalog/dev-keys/`
+if missing (never overwriting an existing pair), issues/persists a dev
+license in `catalog/dev-keys/dev-license-key.txt` (0600) against the local
+license DB, and passes the matching `CATALOG_BASE_URL` / `CATALOG_PUBKEY` /
+declarative-config license to the router. All generated files are
+gitignored. Plain `npm run dev` still works without the feed, on the
+router's bundled baseline catalog.
+
+To run just the feed service by hand:
+
 ```bash
 cd catalog
 cp .env.example .env   # no real secrets needed for dev

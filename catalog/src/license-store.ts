@@ -349,4 +349,13 @@ export class LicenseStore {
     const row = this.db.prepare('SELECT COUNT(*) AS n FROM licenses').get() as unknown as { n: number };
     return row.n;
   }
+
+  /** Release the SQLite connection (short-lived callers like
+   *  scripts/dev-full.mjs issue a dev license, then hand the DB to the
+   *  feed process). Safe to call more than once. */
+  close(): void {
+    try {
+      this.db.close();
+    } catch { /* already closed */ }
+  }
 }

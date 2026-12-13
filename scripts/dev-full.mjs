@@ -1,0 +1,479 @@
+#!/usr/bin/env node
+/**
+ * One-command local dev: catalog feed + router server + client.
+ *
+ *   npm run dev:full
+ *
+ * Plain `npm run dev` runs the router on its bundled baseline catalog and
+ * polls the hosted feed (api.librepool.com) for updates. This script is for
+ * working on LibrePool itself: it also runs the catalog feed service from
+ * catalog/ against the repo seed, so the router syncs the LIVE (latest)
+ * catalog from your working tree — new providers/models from the daily
+ * catalog updates show up locally without waiting for a hosted feed.
+ *
+ * What it sets up, all local and gitignored:
+ *   - catalog/dev-keys/signing-{private,public}.pem — a dev Ed25519 keypair,
+ *     generated only if missing, never overwritten. The private key signs
+ *     the local feed; the public half is handed to the router via
+ *     CATALOG_PUBKEY so it trusts this feed instead of the pinned prod key.
+ *   - catalog/dev-keys/dev-license-key.txt (0600) — a dev license issued
+ *     into the local license DB (catalog/data/licenses.db). Without a
+ *     license the feed serves the 15-day monthly snapshot; the dev license
+ *     is what unlocks the live tier locally. It is passed to the router via
+ *     declarative config (FREEAPI_CONFIG_JSON), never printed in full.
+ *
+ * Existing user env wins where it matters: a user-set CATALOG_BASE_URL
+ * pointing somewhere non-local is respected (the local feed still starts,
+ * but the router keeps syncing from the user's URL and no dev license is
+ * injected); a user-set CATALOG_PUBKEY is respected with a warning that it
+ * must match the dev keypair; a user declarative config (FREEAPI_CONFIG_JSON
+ * / LIBREPOOL_CONFIG_JSON) gets the dev license merged in only when it has
+ * no license of its own, and a config FILE is never rewritten.
+ *
+ * The catalog service needs Node >= 22.13 (type stripping + node:sqlite);
+ * the router/client alone run on Node >= 20.18 via `npm run dev`.
+ */
+import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CATALOG_ROOT = path.join(ROOT, 'catalog');
+const MIN_CATALOG_NODE = [22, 13];
+
+/** True when `version` (e.g. process.versions.node) can run catalog/. */
+export function nodeSupportsCatalog(version) {
+  const [major, minor] = version.split('.').map((n) => Number.parseInt(n, 10));
+  if (Number.isNaN(major) || Number.isNaN(minor)) return false;
+  return major > MIN_CATALOG_NODE[0]
+    || (major === MIN_CATALOG_NODE[0] && minor >= MIN_CATALOG_NODE[1]);
+}
+
+/** Masked hint for logs: enough to recognise the key, never enough to use. */
+export function maskLicenseKey(key) {
+  if (!key || key.length <= 8) return '(unset)';
+  return `${key.slice(0, 6)}…${key.slice(-4)}`;
+}
+
+/**
+ * Ensure a dev Ed25519 keypair exists at `privateKeyPath` (public half next
+ * to it as signing-public.pem when the private file uses the default name,
+ * otherwise `<private>.pub.pem`). An existing private key is NEVER
+ * overwritten — the public half is re-derived from it, and an existing
+ * public file that disagrees is left alone with a warning (the derived
+ * value is what the router gets). Returns { publicPem, generated, warnings }.
+ */
+export function ensureKeypair(privateKeyPath) {
+  const warnings = [];
+  const dir = path.dirname(privateKeyPath);
+  const publicKeyPath = path.basename(privateKeyPath) === 'signing-private.pem'
+    ? path.join(dir, 'signing-public.pem')
+    : `${privateKeyPath}.pub.pem`;
+  fs.mkdirSync(dir, { recursive: true });
+
+  if (fs.existsSync(privateKeyPath)) {
+    const privatePem = fs.readFileSync(privateKeyPath, 'utf8');
+    const publicPem = crypto.createPublicKey(
+      crypto.createPrivateKey({ key: privatePem, format: 'pem' }),
+    ).export({ type: 'spki', format: 'pem' }).toString();
+    if (fs.existsSync(publicKeyPath)) {
+      const onDisk = fs.readFileSync(publicKeyPath, 'utf8');
+      if (onDisk.trim() !== publicPem.trim()) {
+        warnings.push(
+          `${publicKeyPath} does not match the private key; leaving it untouched ` +
+          'and handing the router the derived public key.',
+        );
+      }
+    } else {
+      fs.writeFileSync(publicKeyPath, publicPem, { mode: 0o644 });
+    }
+    return { publicPem, generated: false, warnings };
+  }
+
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const privatePem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+  // 'wx': fail rather than overwrite if another process created it first.
+  fs.writeFileSync(privateKeyPath, privatePem, { mode: 0o600, flag: 'wx' });
+  fs.writeFileSync(publicKeyPath, publicPem, { mode: 0o644 });
+  return { publicPem, generated: true, warnings };
+}
+
+/**
+ * Ensure a valid dev license exists. The plaintext key persists in
+ * `licenseFile` (0600, gitignored); it is reused while it still validates
+ * against the local license DB, and a fresh one is issued (and the file
+ * rewritten) when the file is missing or the stored key no longer
+ * validates (DB reset, expiry, revocation). `openStore` is injected so
+ * tests can fake the store; production passes the real LicenseStore.
+ */
+export function ensureDevLicense({ licenseFile, openStore }) {
+  const store = openStore();
+  try {
+    let existing = null;
+    try {
+      existing = fs.readFileSync(licenseFile, 'utf8').trim() || null;
+    } catch { /* missing file: issue below */ }
+    if (existing && store.activate(existing).valid) {
+      return { key: existing, issued: false };
+    }
+    // Long expiry: this is a local dev credential, reissued automatically
+    // if it ever stops validating, so annual rotation would be pure churn.
+    const expiresAt = new Date(Date.now() + 10 * 365 * 24 * 60 * 60 * 1000).toISOString();
+    const { key } = store.issue({ expiresAt });
+    fs.mkdirSync(path.dirname(licenseFile), { recursive: true });
+    fs.writeFileSync(licenseFile, `${key}\n`, { mode: 0o600 });
+    fs.chmodSync(licenseFile, 0o600);
+    return { key, issued: true };
+  } finally {
+    store.close?.();
+  }
+}
+
+/**
+ * Decide how the dev license reaches the router without clobbering user
+ * config. Pure: takes the env map + license key, returns the env additions
+ * for the router child, whether live tier should result, and warnings.
+ * The router reads FREEAPI_CONFIG_JSON (server/src/services/
+ * declarative-config.ts); LIBREPOOL_CONFIG_JSON is the documented new name
+ * but is not read yet, so a merged config is always written to the name
+ * that works.
+ */
+export function mergeLicenseIntoConfig(env, licenseKey) {
+  const warnings = [];
+  const inline = env.FREEAPI_CONFIG_JSON?.trim() || env.LIBREPOOL_CONFIG_JSON?.trim();
+  if (inline) {
+    let parsed;
+    try {
+      parsed = JSON.parse(inline);
+    } catch {
+      warnings.push(
+        'Your FREEAPI_CONFIG_JSON/LIBREPOOL_CONFIG_JSON is not valid JSON, so the dev ' +
+        'license was not merged in; the router will sync the monthly snapshot. Fix the ' +
+        'JSON or add a "license" field with the key from catalog/dev-keys/dev-license-key.txt.',
+      );
+      return { envAdditions: {}, liveTier: false, warnings };
+    }
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      warnings.push(
+        'Your declarative config JSON is not an object, so the dev license was not merged ' +
+        'in; the router will sync the monthly snapshot.',
+      );
+      return { envAdditions: {}, liveTier: false, warnings };
+    }
+    if (typeof parsed.license === 'string' && parsed.license.trim()) {
+      warnings.push(
+        'Your declarative config already has a license; it wins over the local dev ' +
+        'license, so live tier depends on that key validating against the local feed.',
+      );
+      // Still surface it under the name the router reads if the user used
+      // the new name only.
+      const envAdditions = env.FREEAPI_CONFIG_JSON?.trim()
+        ? {}
+        : { FREEAPI_CONFIG_JSON: inline };
+      return { envAdditions, liveTier: false, warnings };
+    }
+    return {
+      envAdditions: { FREEAPI_CONFIG_JSON: JSON.stringify({ ...parsed, license: licenseKey }) },
+      liveTier: true,
+      warnings,
+    };
+  }
+
+  const configPath = env.FREEAPI_CONFIG_PATH?.trim() || env.LIBREPOOL_CONFIG_PATH?.trim();
+  if (configPath) {
+    let hasLicense = false;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      hasLicense = typeof parsed?.license === 'string' && parsed.license.trim().length > 0;
+    } catch { /* unreadable config: the router will report it; just warn below */ }
+    warnings.push(hasLicense
+      ? `Your declarative config file (${configPath}) already has a license; it wins over ` +
+        'the local dev license, so live tier depends on that key validating against the local feed.'
+      : `Your declarative config file (${configPath}) was left untouched, so the dev license ` +
+        'was not injected and the router will sync the monthly snapshot. Add ' +
+        '"license": "<key from catalog/dev-keys/dev-license-key.txt>" to it for the live tier.');
+    return { envAdditions: {}, liveTier: false, warnings };
+  }
+
+  return {
+    envAdditions: { FREEAPI_CONFIG_JSON: JSON.stringify({ license: licenseKey }) },
+    liveTier: true,
+    warnings,
+  };
+}
+
+/** True when a user CATALOG_BASE_URL already points at this local feed. */
+export function isLocalCatalogUrl(url, port) {
+  try {
+    const parsed = new URL(url);
+    const loopback = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(parsed.hostname);
+    const urlPort = parsed.port ? Number(parsed.port) : (parsed.protocol === 'https:' ? 443 : 80);
+    return loopback && urlPort === port;
+  } catch {
+    return false;
+  }
+}
+
+/** Repo-relative when inside the repo, absolute otherwise (temp smoke dirs). */
+function displayPath(p) {
+  const relative = path.relative(ROOT, p);
+  return relative.startsWith('..') ? p : relative;
+}
+
+function log(message) {
+  console.log(`[dev:full] ${message}`);
+}
+
+function warn(message) {
+  console.warn(`[dev:full] WARNING: ${message}`);
+}
+
+function resolveFromCatalog(value, fallback) {
+  const raw = value?.trim() || fallback;
+  return path.isAbsolute(raw) ? raw : path.join(CATALOG_ROOT, raw);
+}
+
+function hasEncryptionKey(env) {
+  if (env.ENCRYPTION_KEY?.trim()) return true;
+  try {
+    return /^ENCRYPTION_KEY=\S+/m.test(fs.readFileSync(path.join(ROOT, '.env'), 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+async function waitForHealthz(port, timeoutMs = 30_000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastError = null;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/healthz`, {
+        signal: AbortSignal.timeout(2_000),
+      });
+      if (res.ok) return await res.json().catch(() => ({}));
+      lastError = new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      lastError = err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(
+    `catalog feed did not answer /healthz on port ${port} within ${timeoutMs / 1000}s ` +
+    `(${lastError?.message ?? 'no response'}). Is another process using that port? ` +
+    'Set CATALOG_PORT to a free port and retry.',
+  );
+}
+
+const children = new Map();
+let shuttingDown = false;
+
+function prefixLines(name, stream, target) {
+  let buffered = '';
+  stream.setEncoding('utf8');
+  stream.on('data', (chunk) => {
+    buffered += chunk;
+    const lines = buffered.split('\n');
+    buffered = lines.pop() ?? '';
+    for (const line of lines) target.write(`[${name}] ${line}\n`);
+  });
+  stream.on('end', () => {
+    if (buffered) target.write(`[${name}] ${buffered}\n`);
+  });
+}
+
+function startChild(name, command, args, { cwd, env }) {
+  const child = spawn(command, args, {
+    cwd,
+    env,
+    // Own process group on POSIX so Ctrl+C cleanup can kill npm's
+    // grandchildren (tsx/vite) too, not just the npm wrapper.
+    detached: process.platform !== 'win32',
+    shell: process.platform === 'win32',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  children.set(name, child);
+  prefixLines(name, child.stdout, process.stdout);
+  prefixLines(name, child.stderr, process.stderr);
+  child.on('error', (err) => {
+    if (!shuttingDown) {
+      console.error(`[dev:full] ${name} failed to start: ${err.message}`);
+      void shutdown(1);
+    }
+  });
+  child.on('exit', (code, signal) => {
+    children.delete(name);
+    if (!shuttingDown) {
+      console.error(
+        `[dev:full] ${name} exited (${signal ?? `code ${code}`}); stopping the rest.`,
+      );
+      void shutdown(code ?? 1);
+    }
+  });
+  return child;
+}
+
+function killChild(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  try {
+    if (process.platform === 'win32') {
+      spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+      process.kill(-child.pid, 'SIGTERM');
+    }
+  } catch {
+    try { child.kill('SIGTERM'); } catch { /* already gone */ }
+  }
+}
+
+async function shutdown(exitCode) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  const running = [...children.values()];
+  for (const child of running) killChild(child);
+  // Give children a moment to exit on SIGTERM, then force-kill survivors.
+  const deadline = Date.now() + 5_000;
+  while (children.size > 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  for (const child of children.values()) {
+    try {
+      if (process.platform !== 'win32') process.kill(-child.pid, 'SIGKILL');
+      else child.kill('SIGKILL');
+    } catch { /* already gone */ }
+  }
+  process.exit(exitCode);
+}
+
+async function main() {
+  if (!nodeSupportsCatalog(process.versions.node)) {
+    console.error(
+      `[dev:full] Node ${process.versions.node} is too old for the catalog feed ` +
+      `(needs >= ${MIN_CATALOG_NODE.join('.')} for type stripping + node:sqlite). ` +
+      'Upgrade Node, or use `npm run dev` for router + client on the bundled baseline catalog.',
+    );
+    process.exit(1);
+  }
+
+  const env = process.env;
+  const catalogPort = Number(env.CATALOG_PORT ?? 8080);
+  if (!Number.isInteger(catalogPort) || catalogPort < 1 || catalogPort > 65535) {
+    console.error(`[dev:full] CATALOG_PORT=${env.CATALOG_PORT} is not a valid port.`);
+    process.exit(1);
+  }
+
+  // --- Signing keypair -----------------------------------------------------
+  const inlinePrivatePem = env.CATALOG_SIGNING_PRIVATE_KEY_PEM?.trim();
+  const privateKeyPath = resolveFromCatalog(
+    env.CATALOG_SIGNING_KEY_PATH, './dev-keys/signing-private.pem',
+  );
+  const devKeysDir = path.dirname(privateKeyPath);
+  let publicPem;
+  if (inlinePrivatePem) {
+    publicPem = crypto.createPublicKey(
+      crypto.createPrivateKey({ key: inlinePrivatePem.replace(/\\n/g, '\n'), format: 'pem' }),
+    ).export({ type: 'spki', format: 'pem' }).toString();
+    log('using CATALOG_SIGNING_PRIVATE_KEY_PEM from the environment for the local feed.');
+  } else {
+    const result = ensureKeypair(privateKeyPath);
+    publicPem = result.publicPem;
+    for (const warning of result.warnings) warn(warning);
+    log(result.generated
+      ? `generated a dev signing keypair in ${displayPath(devKeysDir)}/ (gitignored).`
+      : `using the existing dev signing keypair in ${displayPath(devKeysDir)}/.`);
+  }
+
+  // --- Dev license ---------------------------------------------------------
+  const licenseDbPath = resolveFromCatalog(
+    env.CATALOG_LICENSE_DB_PATH, './data/licenses.db',
+  );
+  const licenseFile = path.join(devKeysDir, 'dev-license-key.txt');
+  const { LicenseStore } = await import(
+    pathToFileURL(path.join(CATALOG_ROOT, 'src', 'license-store.ts')).href
+  );
+  const license = ensureDevLicense({
+    licenseFile,
+    openStore: () => new LicenseStore(licenseDbPath),
+  });
+  log(license.issued
+    ? `issued a dev license (${maskLicenseKey(license.key)}), stored in ` +
+      `${displayPath(licenseFile)} (gitignored, 0600).`
+    : `reusing the dev license (${maskLicenseKey(license.key)}) from ` +
+      `${displayPath(licenseFile)}.`);
+
+  // --- Router env ----------------------------------------------------------
+  const userBaseUrl = env.CATALOG_BASE_URL?.trim();
+  const routerEnv = { ...env };
+  let liveTier = false;
+  if (userBaseUrl && !isLocalCatalogUrl(userBaseUrl, catalogPort)) {
+    warn(
+      `CATALOG_BASE_URL is set to ${userBaseUrl}; respecting it — the router will sync ` +
+      'from there, not from the local feed, and no dev license was injected.',
+    );
+  } else {
+    if (!userBaseUrl) routerEnv.CATALOG_BASE_URL = `http://127.0.0.1:${catalogPort}`;
+    if (env.CATALOG_PUBKEY?.trim()) {
+      warn(
+        'CATALOG_PUBKEY is set in your environment; respecting it. It must match the ' +
+        'dev keypair above or catalog sync will fail signature verification.',
+      );
+    } else {
+      routerEnv.CATALOG_PUBKEY = publicPem;
+    }
+    const merged = mergeLicenseIntoConfig(env, license.key);
+    Object.assign(routerEnv, merged.envAdditions);
+    liveTier = merged.liveTier;
+    for (const warning of merged.warnings) warn(warning);
+  }
+
+  if (!hasEncryptionKey(env)) {
+    warn(
+      'ENCRYPTION_KEY is not set (env or root .env). The dev server will auto-generate ' +
+      'one next to its database; set ENCRYPTION_KEY in .env before importing real ' +
+      'provider keys so they stay decryptable across setups.',
+    );
+  }
+
+  // --- Processes -----------------------------------------------------------
+  process.on('SIGINT', () => void shutdown(0));
+  process.on('SIGTERM', () => void shutdown(0));
+
+  const catalogEnv = {
+    ...env,
+    CATALOG_PORT: String(catalogPort),
+    CATALOG_HOST: env.CATALOG_HOST ?? '127.0.0.1',
+    CATALOG_LICENSE_DB_PATH: licenseDbPath,
+    ...(inlinePrivatePem ? {} : { CATALOG_SIGNING_KEY_PATH: privateKeyPath }),
+  };
+  startChild('catalog', process.execPath, [path.join(CATALOG_ROOT, 'src', 'index.ts')], {
+    cwd: CATALOG_ROOT,
+    env: catalogEnv,
+  });
+
+  // Router first sync happens ~10s after boot; having the feed up before
+  // the router starts makes the live catalog apply on the first attempt.
+  const health = await waitForHealthz(catalogPort).catch(async (err) => {
+    console.error(`[dev:full] ${err.message}`);
+    await shutdown(1);
+  });
+  log(
+    `catalog feed up on http://127.0.0.1:${catalogPort} ` +
+    `(seed v${health?.version ?? 'unknown'}${liveTier ? ', live tier via dev license' : ''}).`,
+  );
+
+  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  startChild('server', npm, ['run', 'dev', '-w', 'server'], { cwd: ROOT, env: routerEnv });
+  startChild('client', npm, ['run', 'dev', '-w', 'client'], { cwd: ROOT, env: routerEnv });
+  log('starting router + client; open http://localhost:5173 when Vite is ready. Ctrl+C stops all three.');
+}
+
+const isMain = process.argv[1]
+  && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+if (isMain) {
+  main().catch((err) => {
+    console.error(`[dev:full] ${err instanceof Error ? err.message : err}`);
+    void shutdown(1);
+  });
+}
