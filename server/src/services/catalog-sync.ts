@@ -1177,6 +1177,7 @@ export async function refreshLicenseStatus(): Promise<LicenseStatus | null> {
   if (!key) return null;
   try {
     const res = await catalogFetch(`${catalogBaseUrl()}/v1/license/check`, {
+      method: 'POST',
       headers: { Authorization: `Bearer ${key}` },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });

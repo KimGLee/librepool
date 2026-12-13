@@ -3,7 +3,7 @@ import { initDb, getDb, getSetting, setSetting } from '../../db/index.js';
 import { applyDeclarativeConfig, applyDeclarativeConfigFromEnv, activateConfiguredLicense } from '../../services/declarative-config.js';
 import { getRoutingStrategy } from '../../services/router.js';
 import { userCount, verifyCredentials } from '../../services/auth.js';
-import { SETTING_LICENSE_KEY } from '../../services/catalog-sync.js';
+import { SETTING_LICENSE_KEY, refreshLicenseStatus } from '../../services/catalog-sync.js';
 
 const ORIGINAL_CONFIG_JSON = process.env.FREEAPI_CONFIG_JSON;
 const ORIGINAL_CONFIG_PATH = process.env.FREEAPI_CONFIG_PATH;
@@ -390,5 +390,23 @@ describe('declarative config license', () => {
     mockLicenseService();
     await activateConfiguredLicense('flk_new_key_2');
     expect(getSetting(SETTING_LICENSE_KEY)).toBe('flk_new_key_2');
+  });
+
+  it('revalidates with POST — the catalog service does not route GET /v1/license/check', async () => {
+    setSetting(SETTING_LICENSE_KEY, 'flk_check_key');
+    const seen: Array<{ url: string; method: string }> = [];
+    const realFetch = globalThis.fetch;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      seen.push({ url, method: init?.method ?? (input instanceof Request ? input.method : 'GET') });
+      return url.endsWith('/v1/license/check')
+        ? new Response(JSON.stringify({ plan: 'premium', status: 'active', expiresAt: null }))
+        : realFetch(input, init);
+    });
+
+    const status = await refreshLicenseStatus();
+    const check = seen.find(c => c.url.endsWith('/v1/license/check'));
+    expect(check?.method).toBe('POST');
+    expect(status?.status).toBe('active');
   });
 });
