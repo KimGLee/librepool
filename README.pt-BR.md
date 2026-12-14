@@ -17,7 +17,6 @@ O LibrePool é um roteador de modelos de inteligência artificial que você exec
 - Roteamento automático, estratégias configuráveis e alternativas quando um provedor falha ou atinge um limite.
 - Controle de uso por chave e painel para administrar provedores, modelos e estatísticas.
 - Suporte a endpoints personalizados compatíveis com OpenAI, incluindo servidores locais.
-- Catálogo de modelos atualizado por um feed assinado; as instalações gratuitas recebem o snapshot mensal, no qual cada modelo entra 30 dias depois de chegar ao feed ao vivo, enquanto os roteadores Premium recebem o modelo no mesmo dia.
 - Integração com clientes e agentes de programação, incluindo Claude Code, Codex CLI, Gemini CLI, Cursor e outros.
 
 A disponibilidade dos modelos e seus limites dependem de cada provedor e das chaves configuradas.

@@ -22,8 +22,6 @@ LibrePool는 여러 제공자의 무료 플랜을 하나의 `/v1` API로 묶습�
 
 ![LibrePool 대시보드의 모델 페이지와 월간 토큰 한도](repo-assets/github-hero.png)
 
-라우터는 서명된 피드에서 모델 카탈로그를 자동으로 갱신합니다. 무료 모델 추가, 할당량 변경, 호환성 수정 사항은 `git pull` 없이 반영됩니다. 무료 버전에는 월간 스냅샷을 통해 새 모델이 30일 뒤에 반영되고, 프리미엄 버전에는 피드에 올라온 날 반영됩니다.
-
 </div>
 
 ---
@@ -91,7 +89,6 @@ LibrePool은 Tashfeen Ahmed의 [FreeLLMAPI](https://github.com/tashfeenahmed/fre
 
 **Keys**(한국어 화면에서는 **열쇠**)에서 **사용자 지정 제공자**를 추가할 수 있습니다. llama.cpp, LM Studio, vLLM, 로컬 Ollama, 원격 게이트웨이 등 OpenAI 호환 엔드포인트가 있다면 채팅, 임베딩, 이미지, 오디오 모델을 연결할 수 있습니다.
 
-
 <a name="compatible-clis--coding-agents"></a>
 
 ## 지원하는 CLI와 코딩 에이전트
@@ -129,7 +126,6 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 <a name="features"></a>
 
 ## 주요 기능
-
 
 - **OpenAI 호환 API.** `/v1/chat/completions`, `/v1/responses`(Codex CLI), `/v1/completions`(코드 편집기의 인라인 자동 완성), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings`, `/v1/models`를 지원합니다. 공식 SDK와 OpenAI 호환 클라이언트에서 스트리밍과 일반 응답을 쓸 수 있습니다. [API 레퍼런스](docs/en/api/01-rest-api.md)
 - **Anthropic Messages API.** `/v1/messages`는 같은 라우터를 거치면서 Anthropic의 요청과 응답 형식을 따릅니다. **Claude Code**와 공식 Anthropic SDK에서도 등록한 무료 모델을 쓸 수 있습니다. [Anthropic 클라이언트 연결](docs/en/api/01-rest-api.md#anthropic--claude-clients)
