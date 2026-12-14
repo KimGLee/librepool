@@ -40,9 +40,14 @@ export function opencodeDbPath(homeDir: string): string {
   return path.join(dataHome, 'opencode', 'opencode.db');
 }
 
-/** Point OpenCode's stored librepool credential at `key`. `open` is null
+/** Point OpenCode's stored credential for our provider at `key`. `open` is null
  *  when the host has no SQLite driver. */
-export function syncOpencodeCredential(dbPath: string, key: string, open: OpenSqlite | null): CredentialSync {
+export function syncOpencodeCredential(
+  dbPath: string,
+  key: string,
+  open: OpenSqlite | null,
+  providerId = PROVIDER_ID,
+): CredentialSync {
   if (!existsSync(dbPath)) return { status: 'no-database', dbPath };
   if (!open) return { status: 'unavailable', dbPath };
   let db: SqliteLike | undefined;
@@ -52,7 +57,7 @@ export function syncOpencodeCredential(dbPath: string, key: string, open: OpenSq
     db.exec('PRAGMA busy_timeout = 3000');
     const table = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'credential'").all();
     if (table.length === 0) return { status: 'no-table', dbPath };
-    const rows = db.prepare('SELECT id, value FROM credential WHERE integration_id = ?').all(PROVIDER_ID) as Array<{ id: string; value: string }>;
+    const rows = db.prepare('SELECT id, value FROM credential WHERE integration_id = ?').all(providerId) as Array<{ id: string; value: string }>;
     if (rows.length === 0) return { status: 'no-row', dbPath };
     const update = db.prepare('UPDATE credential SET value = ?, time_updated = ? WHERE id = ?');
     let changed = 0;

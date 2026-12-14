@@ -49,7 +49,7 @@ dashboard (or the tray popover in the desktop app).
 | --- | --- |
 | `--url URL` | Gateway base URL (default `http://localhost:3001`) |
 | `--api-key KEY` | Unified API key |
-| `--profile NAME` | Name the generated profile/provider entry |
+| `--profile NAME` | Add a named profile/provider entry beside the default. Tools with a single setup (Cline, Continue, Aider, Qwen Code, Roo Code, Kilo Code, MiMo Code, AtomCode, Dyad) write nothing |
 | `--model ID` | Pin a specific model instead of the catalog default |
 | `--dry-run` | Print the diff and write nothing |
 

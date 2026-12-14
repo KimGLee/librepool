@@ -1,10 +1,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { claudeLaunchEnv, codexArgs, main, parseArgs, resolvePinnedModel, unsupportedNodeVersion } from './index.js';
 import { UnknownModelError } from './models.js';
+import { nodeSqliteOpener } from './opencode-credential.js';
 import type { CatalogModel } from './types.js';
+
+// OpenCode's database can only be updated where node:sqlite exists (Node 22.13+).
+const sqlite = await nodeSqliteOpener();
 
 describe('CLI arguments and launchers', () => {
   it('defaults to the gateway port when no URL is configured', () => {
@@ -361,5 +365,36 @@ describe('CLI arguments and launchers', () => {
       expect(pkg.files).toContain(`dist/${mod}.js`);
       expect(pkg.files).toContain(`dist/${mod}.d.ts`);
     }
+  });
+
+  it.skipIf(!sqlite)('keeps the default OpenCode key in its database when setting up a named profile', async () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'librepool-oc-'));
+    temporary.push(home);
+    for (const name of ['HOME', 'USERPROFILE']) vi.stubEnv(name, home);
+    for (const name of ['XDG_CONFIG_HOME', 'XDG_DATA_HOME']) vi.stubEnv(name, '');
+    const dbPath = path.join(home, '.local', 'share', 'opencode', 'opencode.db');
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    const seed = sqlite!(dbPath);
+    seed.exec('CREATE TABLE credential (id TEXT PRIMARY KEY, integration_id TEXT, value TEXT, time_updated INTEGER)');
+    for (const id of ['librepool', 'librepool-work']) {
+      seed.prepare('INSERT INTO credential (id, integration_id, value) VALUES (?, ?, ?)')
+        .run(id, id, JSON.stringify({ type: 'key', key: 'old' }));
+    }
+    seed.close();
+    const previousFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      data: [{ id: 'test-model', available: true }],
+    }), { headers: { 'Content-Type': 'application/json' } });
+    try {
+      await main(['setup-opencode', '--url', 'http://127.0.0.1:3001', '--api-key', 'work-key', '--profile', 'work']);
+    } finally {
+      globalThis.fetch = previousFetch;
+      vi.unstubAllEnvs();
+    }
+    const db = sqlite!(dbPath);
+    const rows = db.prepare('SELECT id, value FROM credential ORDER BY id').all() as Array<{ id: string; value: string }>;
+    db.close();
+    expect(rows.map(row => [row.id, JSON.parse(row.value).key]))
+      .toEqual([['librepool', 'old'], ['librepool-work', 'work-key']]);
   });
 });

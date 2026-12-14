@@ -49,6 +49,12 @@ function outputLimit(model: CatalogModel): number {
   return Math.min(8192, contextWindow(model));
 }
 
+// The provider id of a profile: a named one sits beside the default, never on it.
+export function providerSlug(profile: string): string {
+  if (profile === 'default') return 'librepool';
+  return `librepool-${profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+}
+
 function yamlString(value: string): string {
   return JSON.stringify(value);
 }
@@ -336,6 +342,8 @@ function opencode(ctx: GenerateContext): Generation {
       limit: { context: contextWindow(entry), output: outputLimit(entry) },
     }]),
   );
+  const named = ctx.profile !== 'default';
+  const provider = providerSlug(ctx.profile);
   return {
     files: [
       {
@@ -343,11 +351,11 @@ function opencode(ctx: GenerateContext): Generation {
         format: 'json',
         value: {
           $schema: 'https://opencode.ai/config.json',
-          model: `librepool/${model.id}`,
+          ...(named ? {} : { model: `${provider}/${model.id}` }),
           provider: {
-            librepool: {
+            [provider]: {
               npm: '@ai-sdk/openai-compatible',
-              name: 'LibrePool',
+              name: named ? `LibrePool (${ctx.profile})` : 'LibrePool',
               options: {
                 baseURL: v1Url(ctx.url),
                 apiKey: ctx.apiKey,
@@ -363,10 +371,11 @@ function opencode(ctx: GenerateContext): Generation {
         format: 'json',
         sensitive: true,
         value: {
-          librepool: { type: 'api', key: ctx.apiKey },
+          [provider]: { type: 'api', key: ctx.apiKey },
         },
       },
-      ...staleOpencodeOverrides(configHome, ctx.homeDir).map((file) => ({
+      // Those files only ever override the default provider.
+      ...(named ? [] : staleOpencodeOverrides(configHome, ctx.homeDir)).map((file) => ({
         path: file,
         format: 'json' as const,
         value: { provider: { librepool: { options: { apiKey: undefined, baseURL: undefined } } } },
@@ -374,8 +383,10 @@ function opencode(ctx: GenerateContext): Generation {
     ],
     notes: [
       'The key is stored in OpenCode\'s config and auth.json, so it works with old and new OpenCode versions (CLI or desktop app) and needs no environment variable.',
-      'If you start OpenCode inside a project folder that has its own opencode.json with a librepool entry, remove that entry: it overrides this setup.',
-      `librepool/${model.id} is now the default model.`,
+      `If you start OpenCode inside a project folder that has its own opencode.json with a ${provider} entry, remove that entry: it overrides this setup.`,
+      named
+        ? `The default model is unchanged. Use this profile with: opencode --model ${provider}/${model.id}`
+        : `${provider}/${model.id} is now the default model.`,
     ],
   };
 }
@@ -394,19 +405,17 @@ function goose(ctx: GenerateContext): Generation {
     name: entry.id,
     context_limit: contextWindow(entry),
   }));
+  const named = ctx.profile !== 'default';
+  const provider = providerSlug(ctx.profile);
   return {
     files: [
       {
-        path: path.join(
-          dir,
-          'custom_providers',
-          'librepool.json',
-        ),
+        path: path.join(dir, 'custom_providers', `${provider}.json`),
         format: 'json',
         value: {
-          name: 'librepool',
+          name: provider,
           engine: 'openai',
-          display_name: 'LibrePool',
+          display_name: named ? `LibrePool (${ctx.profile})` : 'LibrePool',
           description: 'LibrePool OpenAI-compatible gateway',
           api_key_env: 'LIBREPOOL_API_KEY',
           base_url: v1Url(ctx.url),
@@ -417,9 +426,10 @@ function goose(ctx: GenerateContext): Generation {
           preserves_thinking: true,
         },
       },
-      {
+      // config.yaml picks the provider in use, which a named profile leaves alone.
+      ...(named ? [] : [{
         path: path.join(dir, 'config.yaml'),
-        format: 'yaml',
+        format: 'yaml' as const,
         content: [
           '# librepool:start',
           'GOOSE_PROVIDER: librepool',
@@ -427,9 +437,12 @@ function goose(ctx: GenerateContext): Generation {
           '# librepool:end',
           '',
         ].join('\n'),
-      },
+      }]),
     ],
-    notes: ['Export LIBREPOOL_API_KEY before starting Goose.'],
+    notes: [
+      'Export LIBREPOOL_API_KEY before starting Goose.',
+      ...(named ? [`Use this profile with: GOOSE_PROVIDER=${provider} GOOSE_MODEL=${model.id} goose`] : []),
+    ],
   };
 }
 
@@ -619,19 +632,23 @@ function crush(ctx: GenerateContext): Generation {
     can_reason: false,
     supports_attachments: false,
   }));
+  const named = ctx.profile !== 'default';
+  const provider = providerSlug(ctx.profile);
   return {
     files: [{
       path: path.join(ctx.homeDir, '.config', 'crush', 'crush.json'),
       format: 'json',
       value: {
         $schema: 'https://charm.land/crush.json',
-        models: {
-          large: { provider: 'librepool', model: model.id },
-          small: { provider: 'librepool', model: model.id },
-        },
+        ...(named ? {} : {
+          models: {
+            large: { provider, model: model.id },
+            small: { provider, model: model.id },
+          },
+        }),
         providers: {
-          librepool: {
-            name: 'LibrePool',
+          [provider]: {
+            name: named ? `LibrePool (${ctx.profile})` : 'LibrePool',
             type: 'openai-compat',
             base_url: v1Url(ctx.url),
             api_key: '$LIBREPOOL_API_KEY',
@@ -642,7 +659,9 @@ function crush(ctx: GenerateContext): Generation {
     }],
     notes: [
       'Export LIBREPOOL_API_KEY before starting Crush.',
-      `librepool/${model.id} is now the large and small model.`,
+      named
+        ? `Your large and small models are unchanged: pick ${provider}/${model.id} in Crush.`
+        : `${provider}/${model.id} is now the large and small model.`,
     ],
   };
 }
@@ -665,9 +684,7 @@ function dsh(ctx: GenerateContext): Generation {
   // A route id is permanent in DSH (sessions, defaults, and credential refs
   // name it) and must be lowercase; a named profile becomes a second route
   // beside the default one rather than replacing it.
-  const route = ctx.profile === 'default'
-    ? 'librepool'
-    : `librepool-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+  const route = providerSlug(ctx.profile);
   const roster = catalogModels(ctx.models);
   const entries = [model, ...roster.filter(entry => entry.id !== model.id)]
     .map(entry => ({
@@ -819,9 +836,7 @@ function openclaw(ctx: GenerateContext): Generation {
   // A provider id is referenced by every model ref (`<provider>/<model>`) and
   // by session state, so it is permanent; a named profile becomes a second
   // provider beside the default one rather than replacing it.
-  const provider = ctx.profile === 'default'
-    ? 'librepool'
-    : `librepool-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+  const provider = providerSlug(ctx.profile);
   const roster = catalogModels(ctx.models);
   const entries = [model, ...roster.filter(entry => entry.id !== model.id)]
     .map(entry => ({
@@ -896,7 +911,7 @@ function hermes(ctx: GenerateContext): Generation {
   const home = process.env.HERMES_HOME?.trim() || (process.platform === 'win32'
     ? path.join(process.env.LOCALAPPDATA || path.join(ctx.homeDir, 'AppData', 'Local'), 'hermes')
     : path.join(ctx.homeDir, '.hermes'));
-  const provider = `librepool-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+  const provider = providerSlug(ctx.profile);
   // Hermes only identifies itself to hosts it knows; a custom endpoint gets the
   // bare openai-python user agent. `default_headers` is its documented way to
   // override that, and it is what lets the gateway's analytics name the client.
@@ -966,9 +981,7 @@ function piAgentDir(homeDir: string): string {
 function pi(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
   const dir = piAgentDir(ctx.homeDir);
-  const provider = ctx.profile === 'default'
-    ? 'librepool'
-    : `librepool-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+  const provider = providerSlug(ctx.profile);
   const roster = catalogModels(ctx.models);
   const entries = [model, ...roster.filter(entry => entry.id !== model.id)]
     .map(entry => ({
@@ -1045,9 +1058,7 @@ function reasonix(ctx: GenerateContext): Generation {
   const home = reasonixHome(ctx.homeDir);
   // A provider name is what every `provider/model` ref and saved session points
   // at, so a named profile becomes a second entry rather than replacing it.
-  const provider = ctx.profile === 'default'
-    ? 'librepool'
-    : `librepool-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+  const provider = providerSlug(ctx.profile);
   const roster = catalogModels(ctx.models);
   const models = [model, ...roster.filter(entry => entry.id !== model.id)].map(entry => entry.id);
   return {
@@ -1111,9 +1122,7 @@ function zcode(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
   // Like every other generator, a named profile is a second provider entry so
   // both routes coexist in ZCode's model picker.
-  const provider = ctx.profile === 'default'
-    ? 'librepool'
-    : `librepool-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+  const provider = providerSlug(ctx.profile);
   const ids = [model, ...catalogModels(ctx.models).filter(entry => entry.id !== model.id)];
   return {
     files: [{
@@ -1190,9 +1199,7 @@ function zeroConfigFile(homeDir: string): string {
 
 function zero(ctx: GenerateContext): Generation {
   const model = primaryModel(ctx.models, ctx.requestedModelId);
-  const provider = ctx.profile === 'default'
-    ? 'librepool'
-    : `librepool-${ctx.profile.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+  const provider = providerSlug(ctx.profile);
   const value: Record<string, unknown> = {
     ...(ctx.profile === 'default' ? { activeProvider: provider } : {}),
     providers: [{
@@ -1330,6 +1337,13 @@ const metadata = [
   ['generic', 'Generic OpenAI client', 'agent', 'guide', 'OpenAI Chat', '/v1', 'setup-generic', 'https://github.com/librepool/freellmapi', generic],
 ] as const;
 
+// These honour --profile, or only print generic values. Every other tool keeps a
+// single LibrePool setup that a named profile would overwrite.
+const PROFILE_TOOLS = new Set<string>([
+  'claude', 'codex', 'opencode', 'goose', 'crush', 'dsh', 'openclaw', 'hermes', 'pi', 'reasonix', 'zcode', 'zero',
+  'cursor', 'generic',
+]);
+
 export const tools: ToolDefinition[] = metadata.map(([
   id,
   name,
@@ -1349,7 +1363,11 @@ export const tools: ToolDefinition[] = metadata.map(([
   baseUrlSupport,
   command,
   docsUrl,
-  generate,
+  generate: PROFILE_TOOLS.has(id) ? generate : (ctx: GenerateContext) => (
+    ctx.profile === 'default'
+      ? generate(ctx)
+      : { files: [], notes: [`--profile is not supported for ${name}; nothing was written.`] }
+  ),
 }));
 
 export function getTool(id: string): ToolDefinition | undefined {

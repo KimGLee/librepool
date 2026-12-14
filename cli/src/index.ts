@@ -8,7 +8,7 @@ import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { applyGeneratedFiles, printDryRunDiff } from './config-files.js';
 import { detectChatGptClient } from './detect.js';
-import { getTool, tools } from './tools.js';
+import { getTool, providerSlug, tools } from './tools.js';
 import { credentialSyncNote, nodeSqliteOpener, opencodeDbPath, syncOpencodeCredential } from './opencode-credential.js';
 import { parseContextWindow, resolveLaunchModel, type ResolvedModel } from './models.js';
 import { DOCTOR_TOOLS, diagnose, exitCodeFor, formatReport, type ToolReport } from './doctor.js';
@@ -395,7 +395,9 @@ async function setup(command: string, options: CliOptions): Promise<void> {
     }
   }
   if (tool.id === 'opencode' && !options.dryRun) {
-    const note = credentialSyncNote(syncOpencodeCredential(opencodeDbPath(context.homeDir), apiKey, await nodeSqliteOpener()));
+    const note = credentialSyncNote(syncOpencodeCredential(
+      opencodeDbPath(context.homeDir), apiKey, await nodeSqliteOpener(), providerSlug(context.profile),
+    ));
     if (note) process.stdout.write(`${note}\n`);
   }
   for (const note of generation.notes) process.stdout.write(`\n${note}\n`);

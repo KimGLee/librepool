@@ -52,7 +52,9 @@ npx librepool setup-<agent> --url http://localhost:3001 --api-key <unified-key>
 ```
 
 Add `--dry-run` to see the diff first, `--profile <name>` to add a second entry
-instead of taking over the default, or `--model <id>` to pin a model. The
+instead of taking over the default, or `--model <id>` to pin a model. Cline,
+Continue, Aider, Qwen Code, Roo Code, Kilo Code, MiMo Code, AtomCode and Dyad
+keep a single setup, so they write nothing when `--profile` is given. The
 Agents page in the dashboard shows the same commands with your key filled in.
 
 | Agent | Setup | Base URL |

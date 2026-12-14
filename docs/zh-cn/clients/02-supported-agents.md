@@ -53,7 +53,8 @@ npx freellmapi setup-<agent> --url http://localhost:3001 --api-key <unified-key>
 ```
 
 加 `--dry-run` 先查看差异，`--profile <name>` 新增一个条目而不改动默认设置，
-`--model <id>` 固定使用某个模型。仪表盘的**智能体**页面会显示同样的命令，并自动填入您的密钥。
+`--model <id>` 固定使用某个模型。Cline、Continue、Aider、Qwen Code、Roo Code、Kilo Code、MiMo Code、AtomCode 和 Dyad
+只保留一份配置，因此指定 `--profile` 时不写入任何文件。仪表盘的**智能体**页面会显示同样的命令，并自动填入您的密钥。
 
 | 智能体 | 配置方式 | Base URL |
 | --- | --- | --- |
