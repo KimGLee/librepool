@@ -67,3 +67,11 @@ test('phones get their own readable screenshots', () => {
   const page = readFileSync(new URL('index.html', site), 'utf8');
   assert.equal([...page.matchAll(/<source media="\(max-width: 600px\)" srcset="img\//g)].length, 4);
 });
+
+test('the route-line background is local art that stays behind the page', () => {
+  const css = readFileSync(new URL('styles.css', site), 'utf8');
+  const art = [...css.matchAll(/url\("(img\/[^"]+)"\)/g)].map(m => m[1]);
+  assert.ok(art.includes('img/routes.svg'), 'no route art');
+  for (const file of art) assert.ok(statSync(new URL(file, site)).size < 20_000, file);
+  assert.match(css, /body::before\s*\{[^}]*z-index:\s*-1[^}]*pointer-events:\s*none/s);
+});

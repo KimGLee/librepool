@@ -28,6 +28,19 @@ body {
   color: var(--text);
   font: 1.125rem/1.55 system-ui, sans-serif;
   overflow-x: clip;
+  position: relative;
+  isolation: isolate;
+}
+/* Faint route lines down the margins. They scroll with the page, so pinned scenes seem to travel along them. */
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--route);
+  opacity: 0.45;
+  mask: url("img/routes.svg") top center / max(100%, 900px) auto repeat-y;
 }
 h1, h2, .brand { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; letter-spacing: -0.025em; line-height: 1.04; }
 h1 { font-size: clamp(2.6rem, 7.5vw, 6rem); font-weight: 800; }
@@ -120,9 +133,7 @@ button[hidden] { display: none; }
 @media (max-width: 600px) {
   .stop { font-size: 0.8rem; }
   .badge { font-size: 0.75rem; }
-  .app { left: 14%; }
   .a, .b, .limit { left: 82%; }
-  .answer { left: 14%; }
 }
 
 .wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
@@ -176,7 +187,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em;
 .art-sticky .art { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
 .art .bubble.reply { align-self: flex-end; border-color: var(--through); }
 
-.steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 4.5rem; }
+.steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 1.25rem; margin-top: 4.5rem; }
+.steps li:first-child { grid-column: 1 / -1; }
 .steps li { counter-increment: step; border-top: 8px solid var(--route); padding-top: 2rem; position: relative; }
 .steps li::before { content: counter(step); position: absolute; top: -26px; left: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); border: 5px solid var(--signal); font-weight: 750; }
 .steps p { color: var(--muted); margin-bottom: 1rem; }

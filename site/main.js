@@ -55,8 +55,8 @@ function start() {
   update();
 
   // Tabbing back to the faded hero copy brings the hero back into view.
-  intro.addEventListener('focusin', () => {
-    if (hero.style.getPropertyValue('--p') > 0.1) scrollTo(0, 0);
+  intro.addEventListener('focusin', event => {
+    if (event.target.matches(':focus-visible') && hero.style.getPropertyValue('--p') > 0.1) scrollTo(0, 0);
   });
 
   const seen = new IntersectionObserver(entries => {
