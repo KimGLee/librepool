@@ -911,6 +911,7 @@ function hermes(ctx: GenerateContext): Generation {
   const home = process.env.HERMES_HOME?.trim() || (process.platform === 'win32'
     ? path.join(process.env.LOCALAPPDATA || path.join(ctx.homeDir, 'AppData', 'Local'), 'hermes')
     : path.join(ctx.homeDir, '.hermes'));
+  // Only a named profile uses this; the default profile sets `model.provider` instead.
   const provider = providerSlug(ctx.profile);
   // Hermes only identifies itself to hosts it knows; a custom endpoint gets the
   // bare openai-python user agent. `default_headers` is its documented way to
