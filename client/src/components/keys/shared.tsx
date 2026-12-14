@@ -71,7 +71,7 @@ export const PLATFORMS: { value: Platform; label: string; url: string; keyless?:
   { value: 'watsonx', label: 'IBM watsonx.ai Lite (300K free tokens / month)', url: 'https://cloud.ibm.com/iam/apikeys' },
   { value: 'nous', label: 'Nous Portal (50 RPM / 500K TPM free, :free models)', url: 'https://portal.nousresearch.com' },
   { value: 'arli', label: 'Arli AI (1 free model, 12K context)', url: 'https://www.arliai.com/account' },
-  { value: 'llmkiwi', label: 'LLM.kiwi (free, no card, 5 models)', url: 'https://llm.kiwi' },
+  { value: 'llmkiwi', label: 'LLM.kiwi (free, no card: auto and hrllm)', url: 'https://llm.kiwi' },
   { value: 'meganova', label: 'MegaNova AI (50 req/day per free model)', url: 'https://console.meganova.ai' },
   { value: 'mixlayer', label: 'Mixlayer (1 free model, qwen3.5-4b, no card)', url: 'https://console.mixlayer.com/app/api-keys' },
   { value: 'moark', label: 'Moark (100 free calls/day, featured models)', url: 'https://moark.com/dashboard/tokens' },

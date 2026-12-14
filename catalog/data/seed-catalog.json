@@ -1160,91 +1160,6 @@
     },
     {
       "contextWindow": null,
-      "displayName": "MiniMax M3",
-      "enabled": true,
-      "intelligenceRank": 500,
-      "limits": {
-        "rpd": null,
-        "rpm": null,
-        "tpd": null,
-        "tpm": null
-      },
-      "modelId": "minimax-m3",
-      "monthlyTokenBudget": null,
-      "platform": "llmkiwi",
-      "premiumSince": "2026-11-08T00:00:00.000Z",
-      "sizeLabel": "Medium",
-      "speedRank": 5,
-      "supportsTools": false,
-      "supportsVision": false,
-      "benchmarks": {
-        "aa": 19,
-        "sourceDate": "2026-12-13T05:44:58.376Z",
-        "benchlm": 51.9
-      }
-    },
-    {
-      "contextWindow": null,
-      "displayName": "Nemotron 3 Ultra",
-      "enabled": true,
-      "intelligenceRank": 500,
-      "limits": {
-        "rpd": null,
-        "rpm": null,
-        "tpd": null,
-        "tpm": null
-      },
-      "modelId": "nemotron-3-ultra",
-      "monthlyTokenBudget": null,
-      "platform": "llmkiwi",
-      "premiumSince": "2026-11-08T00:00:00.000Z",
-      "sizeLabel": "Medium",
-      "speedRank": 5,
-      "supportsTools": false,
-      "supportsVision": false
-    },
-    {
-      "contextWindow": null,
-      "displayName": "Nemotron 3 Super",
-      "enabled": true,
-      "intelligenceRank": 500,
-      "limits": {
-        "rpd": null,
-        "rpm": null,
-        "tpd": null,
-        "tpm": null
-      },
-      "modelId": "nemotron-3-super",
-      "monthlyTokenBudget": null,
-      "platform": "llmkiwi",
-      "premiumSince": "2026-11-08T00:00:00.000Z",
-      "sizeLabel": "Medium",
-      "speedRank": 5,
-      "supportsTools": false,
-      "supportsVision": false
-    },
-    {
-      "contextWindow": null,
-      "displayName": "MiniMax M2.5",
-      "enabled": true,
-      "intelligenceRank": 500,
-      "limits": {
-        "rpd": null,
-        "rpm": null,
-        "tpd": null,
-        "tpm": null
-      },
-      "modelId": "minimax-m2.5",
-      "monthlyTokenBudget": null,
-      "platform": "llmkiwi",
-      "premiumSince": "2026-11-08T00:00:00.000Z",
-      "sizeLabel": "Medium",
-      "speedRank": 5,
-      "supportsTools": false,
-      "supportsVision": false
-    },
-    {
-      "contextWindow": null,
       "displayName": "Auto Router",
       "enabled": true,
       "intelligenceRank": 500,
@@ -1258,6 +1173,26 @@
       "monthlyTokenBudget": null,
       "platform": "llmkiwi",
       "premiumSince": "2026-11-08T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "hrLLM",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "hrllm",
+      "monthlyTokenBudget": null,
+      "platform": "llmkiwi",
+      "premiumSince": "2026-12-14T00:00:00.000Z",
       "sizeLabel": "Medium",
       "speedRank": 5,
       "supportsTools": false,
@@ -11711,7 +11646,7 @@
       "priority": 4
     }
   ],
-  "version": "2026.12.13.061951",
+  "version": "2026.12.14.005332",
   "videoModels": [
     {
       "displayName": "Seedance 1 Pro",

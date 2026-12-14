@@ -195,14 +195,12 @@ register(new ArliProvider());
 // LLM.kiwi — OpenAI-compatible chat API (api.llm.kiwi/v1). Free plan is €0,
 // no card (Google/GitHub OAuth sign-in, 3 active keys); no numeric quota is
 // published anywhere in the official docs, so there is no token figure to add
-// to the floor — a rate-limited uncapped lane, never summed. Live GET
-// /v1/models 2026-11-08 (pulled 3x, identical): 5 models, all free; `hrllm`
-// is described in the docs but absent from the live list, so it is not
-// seeded. Keys begin `sk_kiwi_` (official quickstart). GET /v1/models is
-// public, so it cannot validate a key: validateKey sends a minimal chat call
-// (model `auto`, max_tokens 1). `auto` is a router, so the identity check is
-// skipped for it. Tool calling is not documented. Model rows live only in
-// the signed catalog.
+// to the floor — a rate-limited uncapped lane, never summed. The free plan
+// serves `auto` and `hrllm` only (see llmkiwi.ts). Keys begin `sk_kiwi_`
+// (official quickstart). GET /v1/models is public, so it cannot validate a
+// key: validateKey sends a minimal chat call (model `auto`, max_tokens 1).
+// `auto` is a router, so the identity check is skipped for it. Tool calling is
+// not documented. Model rows live only in the signed catalog.
 register(new LlmkiwiProvider());
 // MegaNova AI — OpenAI-compatible inference API (api.meganova.ai/v1). Free
 // Tier 1 (Explorer) is $0, no card: 50 requests/day per free model, 60 RPM /

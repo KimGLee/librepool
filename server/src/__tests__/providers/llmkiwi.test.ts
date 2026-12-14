@@ -7,7 +7,7 @@ import { AUTH_JSON_PROVIDER_MAP, detectPlatform, parseKeysFromFile } from '../..
 import { BUILTIN_DISCOVERY_PLATFORMS } from '../../services/builtin-model-discovery.js';
 import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
-const model = 'minimax-m3';
+const model = 'hrllm';
 const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
 const completion = (returned = model) => ({
   id: 'llmkiwi-test', object: 'chat.completion', created: 1, model: returned,
@@ -51,12 +51,13 @@ describe('LLM.kiwi provider', () => {
     await expect(new LlmkiwiProvider().validateKey('sk_kiwi_bad')).resolves.toMatchObject({ valid: false });
   });
 
-  it('rejects models outside the live public catalog before any fetch', async () => {
-    const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json(completion()));
-    await expect(new LlmkiwiProvider().chatCompletion('sk_kiwi_test', [], 'hrllm'))
-      .rejects.toMatchObject({ status: 400 });
-    expect(fetch).not.toHaveBeenCalled();
-  });
+  it.each(['minimax-m3', 'minimax-m2.5', 'nemotron-3-ultra', 'nemotron-3-super'])(
+    'rejects %s, which the free plan does not serve, before any fetch', async paid => {
+      const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json(completion(paid)));
+      await expect(new LlmkiwiProvider().chatCompletion('sk_kiwi_test', [], paid))
+        .rejects.toMatchObject({ status: 400 });
+      expect(fetch).not.toHaveBeenCalled();
+    });
 
   it('preserves auth, exact model, options, usage and routing attribution', async () => {
     const fetch = vi.spyOn(global, 'fetch').mockResolvedValue(json(completion()));

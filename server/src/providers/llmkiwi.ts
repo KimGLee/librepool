@@ -6,18 +6,13 @@ import { recordQuotaObservationsFromResponse, type QuotaObservationContext } fro
 
 export const LLMKIWI_BASE_URL = 'https://api.llm.kiwi/v1';
 
-/** Live GET /v1/models 2026-11-08 (pulled 3x, identical): the whole service is
- * currently free with no paid model tier, so every listed id is a free route.
- * `hrllm` is described in the docs but absent from the live list — do not seed
- * it until it reappears. `auto` is a router: the upstream may answer with a
- * different underlying model id, so the identity check is skipped for it. */
-export const LLMKIWI_FREE_MODELS = [
-  'auto',
-  'minimax-m3',
-  'minimax-m2.5',
-  'nemotron-3-ultra',
-  'nemotron-3-super',
-] as const;
+/** The free plan serves `auto` and `hrllm` only (llm.kiwi/pricing and
+ * docs.llm.kiwi/models, read 2026-12-13; upstream saw 403
+ * pro_model_access_denied for other ids on 2026-11-23). GET /v1/models lists
+ * more than the plan serves, so it is not the roster. `auto` is a router: the
+ * upstream may answer with a different underlying model id, so the identity
+ * check is skipped for it. */
+export const LLMKIWI_FREE_MODELS = ['auto', 'hrllm'] as const;
 const FREE_MODELS = new Set<string>(LLMKIWI_FREE_MODELS);
 
 const upstreamError = (message: string) => Object.assign(new Error(`LLM.kiwi ${message}`), { status: 502 });
@@ -29,7 +24,7 @@ function checkModel(requested: string, returned: unknown): void {
 }
 function requireFree(modelId: string): void {
   if (!FREE_MODELS.has(modelId)) {
-    throw Object.assign(new Error('LLM.kiwi free tier serves only the models in its live public catalog'), { status: 400 });
+    throw Object.assign(new Error('LLM.kiwi free tier serves only `auto` and `hrllm`'), { status: 400 });
   }
 }
 
