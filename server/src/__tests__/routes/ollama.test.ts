@@ -401,6 +401,85 @@ describe('Ollama emulation', () => {
     expect(tool.tool_call_id).toBe(assistant.tool_calls[0].id);
   });
 
+  it('sticks a group-pinned /api/chat session to the member that served turn 1', async () => {
+    // A unified group member: pinning the canonical id routes within the
+    // group, and the successful member must be saved under the group key so
+    // turn 2 reads it back even after priorities flip (#17).
+    const { setUnifyEnabled, setUnifyOverrides } = await import('../../services/model-groups.js');
+    const { setRoutingStrategy } = await import('../../services/router.js');
+    const db = getDb();
+    const addModel = (platform: string, modelId: string, priority: number) => {
+      const info = db.prepare(`
+        INSERT INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, size_label,
+                            rpm_limit, rpd_limit, tpm_limit, tpd_limit, monthly_token_budget, context_window, enabled, supports_vision)
+        VALUES (?, ?, 'Sticky Test Model', 5, 5, 'Large', 100, NULL, NULL, NULL, '~10M', 131072, 1, 0)
+      `).run(platform, modelId);
+      const id = Number(info.lastInsertRowid);
+      db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)').run(id, priority);
+      return id;
+    };
+    const addKey = (platform: string) => {
+      const { encrypted, iv, authTag } = encrypt(`ollama-sticky-${platform}`);
+      db.prepare(`
+        INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled)
+        VALUES (?, ?, ?, ?, ?, 'healthy', 1)
+      `).run(platform, `${platform}-sticky-key`, encrypted, iv, authTag);
+    };
+    const groqId = addModel('groq', 'oll-sticky-groq', 1);
+    const cerebrasId = addModel('cerebras', 'oll-sticky-cerebras', 2);
+    addKey('groq');
+    addKey('cerebras');
+    setUnifyEnabled(true);
+    setUnifyOverrides({ merges: [], splits: [] });
+    setRoutingStrategy('priority');
+    setSetting('ollama_emulation', 'open-loopback');
+    const origFetch = global.fetch;
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init: any) => {
+      const u = String(url);
+      if (u.includes('api.groq.com')) {
+        return Response.json({ id: 'x', object: 'chat.completion', created: 1, model: 'oll-sticky-groq', choices: [{ index: 0, message: { role: 'assistant', content: 'from groq' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
+      }
+      if (u.includes('api.cerebras.ai')) {
+        return Response.json({ id: 'x', object: 'chat.completion', created: 1, model: 'oll-sticky-cerebras', choices: [{ index: 0, message: { role: 'assistant', content: 'from cerebras' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
+      }
+      return origFetch(url, init);
+    });
+    const sess = { 'x-session-id': 'ollama-sticky-1' };
+    const setPriority = (id: number, p: number) =>
+      db.prepare('UPDATE fallback_config SET priority = ? WHERE model_db_id = ?').run(p, id);
+    try {
+      // Turn 1: Cerebras priority 1 so it serves and is recorded as sticky.
+      setPriority(cerebrasId, 1);
+      setPriority(groqId, 2);
+      const turn1 = await request(app, 'POST', '/api/chat', {
+        model: 'sticky-test-model', stream: false,
+        messages: [{ role: 'user', content: 'first' }],
+      }, sess);
+      expect(turn1.status).toBe(200);
+      expect(turn1.body.message.content).toBe('from cerebras');
+
+      // Flip priorities: plain routing would now pick Groq.
+      setPriority(groqId, 1);
+      setPriority(cerebrasId, 2);
+
+      // Turn 2 (multi-turn, so getStickyModel engages) must still use Cerebras.
+      const turn2 = await request(app, 'POST', '/api/chat', {
+        model: 'sticky-test-model', stream: false,
+        messages: [
+          { role: 'user', content: 'first' },
+          { role: 'assistant', content: 'from cerebras' },
+          { role: 'user', content: 'second' },
+        ],
+      }, sess);
+      expect(turn2.status).toBe(200);
+      expect(turn2.body.message.content).toBe('from cerebras');
+    } finally {
+      db.prepare('DELETE FROM fallback_config WHERE model_db_id IN (?, ?)').run(groqId, cerebrasId);
+      db.prepare('DELETE FROM models WHERE id IN (?, ?)').run(groqId, cerebrasId);
+      setUnifyEnabled(false);
+    }
+  });
+
   it('requires the unified bearer key in key-required mode', async () => {
     setSetting('ollama_emulation', 'key-required');
     expect((await request(app, 'GET', '/api/tags')).status).toBe(401);
