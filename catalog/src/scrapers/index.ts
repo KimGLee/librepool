@@ -67,6 +67,7 @@ export interface RegistryEntry {
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
+const CHEAPLLM_FREE = new Set(['deepseek-v4.1-flash-1017', 'qwen4-35b-a3b']);
 
 function generic(
   platform: string,
@@ -638,6 +639,9 @@ export const REGISTRY: Record<string, RegistryEntry> = {
     ['whole managed roster is the permanent $0 Managed Free tier (live keyless /v1/models 2026-12-12: kado + kado-overflow); ad-funded via contextual partner offers — Alex approved ad-funded free lanes 2026-12-12',
      'requests need a pseudonymous safety_identifier (adapter derives one per stored key); per-identifier 60 RPM and 1,000 requests or 2M effective tokens/day plus a workspace managed-user allowance; built-in web search auto-enabled; serving unprobed',
      'robots.txt allows / for generic agents (checked 2026-12-12) — polls run']),
+  cheapllm: generic('cheapllm', 'https://cheapllm.shop/v1', (e) => CHEAPLLM_FREE.has(e.id), DAY,
+    ['frozen free set (live keyless /v1/models 2026-12-14: deepseek-v4.1-flash-1017 + qwen4-35b-a3b; own docs: free accounts get 25,000 input + 2,000 output tokens per hour on deepseek-v4.1-flash-1017, qwen4-35b-a3b free with no hourly limit); email sign-up, no card per the server adapter notes (checked 2026-11-10); serving unprobed',
+     'no robots.txt on the host (path returns the site shell, checked 2026-12-14) — polls run']),
   blockrun: generic('blockrun', 'https://api.blockrun.ai/v1',
     (e) => {
       if (e.billing_mode !== 'free' || e.available === false) return false;
