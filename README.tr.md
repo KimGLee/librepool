@@ -31,7 +31,6 @@ Onlarca sağlayıcının ücretsiz kullanım kotalarını ve özel OpenAI uyumlu
 - [Neden geliştirildi?](#neden-geliştirildi)
 - [Desteklenen sağlayıcılar](#desteklenen-sağlayıcılar)
 - [Uyumlu CLI’lar ve kodlama ajanları](#uyumlu-clilar-ve-kodlama-ajanları)
-- [Diğer çözümlerle karşılaştırma](#diğer-çözümlerle-karşılaştırma)
 - [Özellikler](#özellikler)
 - [Hızlı başlangıç](#hızlı-başlangıç)
 - [Masaüstü uygulaması](#masaüstü-uygulaması)
@@ -125,17 +124,10 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 
 <a id="how-it-compares"></a>
 
-## Diğer çözümlerle karşılaştırma
-
-![OpenRouter, LiteLLM ve Portkey ile özellik karşılaştırması](repo-assets/i18n/tr/comparison.png)
-
-Temmuz 2026 tarihli herkese açık belgelere dayanır; düzeltmelerinizi bekliyoruz.
-
 <a id="features"></a>
 
 ## Özellikler
 
-![Özelliklere genel bakış](repo-assets/i18n/tr/features.png)
 
 - **OpenAI tarzındaki tüm uç noktalar** — `/v1/chat/completions`, `/v1/responses` (Codex CLI için), `/v1/completions` (editörde satır içi otomatik tamamlama), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings` ve `/v1/models`. Resmî SDK’larla veya OpenAI uyumlu istemcilerle akışlı ve akışsız çalışır. [API başvurusu →](docs/en/api/01-rest-api.md)
 - **Anthropic Messages API** — `/v1/messages`, aynı yönlendirici üzerinden Anthropic iletişim biçimini kullanır. Böylece **Claude Code** ve resmî Anthropic SDK’ları ücretsiz model havuzunuzla çalışır. [Ayrıntılar →](docs/en/api/01-rest-api.md#anthropic--claude-clients)

@@ -33,7 +33,6 @@ LibrePool는 여러 제공자의 무료 플랜을 하나의 `/v1` API로 묶습�
 - [만든 이유](#만든-이유)
 - [지원하는 제공자](#지원하는-제공자)
 - [지원하는 CLI와 코딩 에이전트](#지원하는-cli와-코딩-에이전트)
-- [다른 도구와 비교](#다른-도구와-비교)
 - [주요 기능](#주요-기능)
 - [빠른 시작](#빠른-시작)
 - [데스크톱 앱](#데스크톱-앱)
@@ -126,11 +125,6 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 **[지원 에이전트 전체 목록과 설정 명령](docs/en/clients/02-supported-agents.md)** · [도구별 설정, MCP 서버, URL 토큰](docs/en/clients/01-agent-clients.md)
 
 <a name="how-it-compares"></a>
-
-## 다른 도구와 비교
-
-
-2026년 7월 공개 문서를 기준으로 비교했습니다. 틀린 부분이 있으면 알려 주세요.
 
 <a name="features"></a>
 
