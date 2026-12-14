@@ -247,7 +247,7 @@ Notes from the probes:
 | mixlayer | generic | `/v1/models`, `-free` suffix |
 | tokenharbor | generic | `/v1/models`, `:free` suffix (zero price alone is NOT free) |
 | gonka | generic | `/v1/models`, all ids except embeddings `BAAI/bge-m3` |
-| llmkiwi | generic | `/v1/models`, all ids (whole service currently free) |
+| llmkiwi | generic | `/v1/models`, `auto` and `hrllm` only (the free plan) |
 | zro | generic | `/v1/models`, frozen `{deepseek-v4.1-flash, glm-5.3-flash}` |
 | meganova | generic | `/v1/models`, frozen Tier 1 set (8 ids) |
 | moark | generic | `/v1/models`, frozen `{deepseek-v4-flash-0731}` |
