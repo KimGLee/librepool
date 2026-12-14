@@ -111,6 +111,8 @@ appx:
   artifactName: "${productName}-Store-${version}.msix"
 linux:
   category: Development;Utility;
+  # The deb/rpm maintainer field; without it the build demands an author email.
+  maintainer: LibrePool
   icon: assets/appicon_1024.png # electron-builder can automatically scale PNGs
   target:
     - target: AppImage

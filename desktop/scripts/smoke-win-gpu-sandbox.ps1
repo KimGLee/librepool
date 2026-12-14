@@ -15,7 +15,7 @@ param([Parameter(Mandatory = $true)][string]$Dist)
 $ErrorActionPreference = 'Stop'
 $Dist = (Resolve-Path $Dist).Path
 $userData = Join-Path $env:APPDATA 'LibrePool'
-$log = Join-Path $userData 'logs\freeapi.log'
+$log = Join-Path $userData 'logs\librepool.log'
 $config = Join-Path $userData 'config.json'
 $restrictedSid = 'S-1-15-2-2'
 # Shaped like a capability SID whose package no longer exists.

@@ -22,7 +22,7 @@ async function smoke() {
   await app.whenReady();
   const window = new BrowserWindow({ show: false, width: 1200, height: 800, webPreferences: {
     preload: process.env.AGENT_TEST_PRELOAD!, sandbox: false, contextIsolation: true,
-    additionalArguments: ['--freeapi-token=' + process.env.AGENT_TEST_TOKEN],
+    additionalArguments: ['--librepool-token=' + process.env.AGENT_TEST_TOKEN],
   } });
   // Run the generated .command file and its credential handoff without leaving
   // Terminal windows on a developer's Mac. CI exercises Terminal.app itself.
