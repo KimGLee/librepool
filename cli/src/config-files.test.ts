@@ -423,6 +423,121 @@ describe('safe config writes', () => {
     expect(first.match(/^\[model_providers\.librepool\]$/gm)).toHaveLength(1);
   });
 
+  it('keeps what a user added to the LibrePool provider table when setup runs again', () => {
+    const existing = [
+      'model = "old"',
+      '',
+      '[model_providers.librepool]',
+      'name = "Old"',
+      '"base_url" = "https://old.invalid/v1"',
+      '# my gateway',
+      'model_catalog_url = "x"',
+      'query_params = [',
+      '  "a",',
+      ']',
+      '',
+      '# my servers',
+      '[mcp_servers.personal]',
+      'command = "keep-me"',
+      '',
+    ].join('\n');
+    const file = {
+      path: '/unused',
+      format: 'toml' as const,
+      content: [
+        '# librepool:start',
+        '[model_providers.librepool]',
+        'name = "LibrePool"',
+        'base_url = "http://localhost:3000/v1"',
+        '',
+        '[profiles.work]',
+        'model_provider = "librepool"',
+        '# librepool:end',
+        '',
+      ].join('\n'),
+    };
+    const first = renderFile(file, existing);
+    const table = first.split('[model_providers.librepool]\n')[1].split('\n[')[0];
+    expect(table).toContain('# my gateway\nmodel_catalog_url = "x"\nquery_params = [\n  "a",\n]');
+    expect(table).toContain('base_url = "http://localhost:3000/v1"');
+    expect(first).not.toContain('old.invalid');
+    expect(first).not.toContain('name = "Old"');
+    expect(first).toContain('[mcp_servers.personal]\ncommand = "keep-me"');
+    expect(first).toContain('# my servers');
+    expect(renderFile(file, first)).toBe(first);
+  });
+
+  it('keeps a user\'s multi-line TOML values whole, whatever their lines look like', () => {
+    const rootValue = ['developer_instructions = """', 'model = "inside a string"', '"""'].join('\n');
+    const userValues = [
+      'env_key_instructions = """',
+      'name = not a key',
+      '[not.a.table]',
+      '# not a comment',
+      'an escaped \\""" does not close it',
+      '"""',
+      'nested = [',
+      '["a"]',
+      ']',
+      "windows_path = '''C:\\'''",
+    ].join('\n');
+    const existing = [
+      rootValue,
+      '',
+      '[model_providers.librepool]',
+      userValues,
+      'name = "Old"',
+      '',
+      '[mcp_servers.personal]',
+      'command = "keep-me"',
+      '',
+    ].join('\n');
+    const file = {
+      path: '/unused',
+      format: 'toml' as const,
+      content: [
+        '# librepool:start',
+        'model = "coder"',
+        '',
+        '[model_providers.librepool]',
+        'name = "LibrePool"',
+        '# librepool:end',
+        '',
+      ].join('\n'),
+    };
+    const first = renderFile(file, existing);
+    expect(first).toContain(rootValue);
+    expect(first).toContain(`name = "LibrePool"\n${userValues}\n`);
+    expect(first).toContain('\n\n[mcp_servers.personal]\ncommand = "keep-me"');
+    expect(first).toContain('model = "coder"');
+    expect(first).not.toContain('name = "Old"');
+    expect(renderFile(file, first)).toBe(first);
+  });
+
+  it.each([
+    '[model_providers.librepool] # mine',
+    '  [ model_providers . librepool ]',
+    '[model_providers."librepool"]',
+  ])('recognises the LibrePool table written as `%s`', (header) => {
+    const file = {
+      path: '/unused',
+      format: 'toml' as const,
+      content: '# librepool:start\n[model_providers.librepool]\nname = "LibrePool"\n# librepool:end\n',
+    };
+    const merged = renderFile(file, `[mcp_servers.personal]\ncommand = "keep-me"\n\n${header}\nname = "Old"\nkept = 1\n`);
+    expect(merged.match(/model_providers/g)).toHaveLength(1);
+    expect(merged).toContain('name = "LibrePool"\nkept = 1\n');
+    expect(merged).not.toContain('name = "Old"');
+  });
+
+  it('finds a [[providers]] entry\'s name after a multi-line array', () => {
+    const generated = '[[providers]]\nname = "librepool"\nbase_url = "http://localhost:3000/v1"\n';
+    const existing = '[[providers]]\nstops = [\n  ["a"]\n]\nname = "librepool"\nbase_url = "https://old.invalid"\n';
+    const merged = renderFile({ path: '/unused', format: 'toml', content: generated }, existing);
+    expect(merged.match(/^\[\[providers\]\]$/gm)).toHaveLength(1);
+    expect(merged).not.toContain('old.invalid');
+  });
+
   it('keeps generated root TOML keys in the root region when the file ends in a table', () => {
     const existing = [
       '# personal config',

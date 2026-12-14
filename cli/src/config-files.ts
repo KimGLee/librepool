@@ -240,12 +240,21 @@ function mergeYaml(existing: string, generated: string): string {
   return mergeMarked(withoutConflicts, generated);
 }
 
+// Codex users add keys to this table (headers, query parameters), so a re-run
+// keeps them. Every other generated table is replaced whole.
+const USER_EXTENDED_TABLE = 'model_providers.librepool';
+
+// A header names the same table with or without padding, quotes or a comment.
+function tomlHeaderName(name: string | undefined): string | undefined {
+  return name?.replace(/\s*\.\s*/g, '.').replace(/["']([A-Za-z0-9_-]+)["']/g, '$1').trim();
+}
+
 function tomlTableHeader(line: string): string | undefined {
-  return line.match(/^\[([^\]]+)\]$/)?.[1];
+  return tomlHeaderName(line.match(/^\s*\[([^\]]+)\]\s*(?:#.*)?$/)?.[1]);
 }
 
 function tomlArrayHeader(line: string): string | undefined {
-  return line.match(/^\[\[([^\]]+)\]\]$/)?.[1];
+  return tomlHeaderName(line.match(/^\s*\[\[([^\]]+)\]\]\s*(?:#.*)?$/)?.[1]);
 }
 
 function isTomlHeader(line: string): boolean {
@@ -255,27 +264,54 @@ function isTomlHeader(line: string): boolean {
 // An array-of-tables entry (`[[providers]]`) has no name of its own; the
 // `name = "..."` key inside it is what tools use to tell entries apart.
 function tomlEntryName(lines: string[]): string | undefined {
-  for (const line of lines.slice(1)) {
-    if (isTomlHeader(line)) break;
-    const value = line.match(/^\s*name\s*=\s*(?:"([^"]*)"|'([^']*)')/);
+  const continued = tomlContinuations(lines);
+  for (const [index, line] of lines.entries()) {
+    const value = continued[index] ? null : line.match(/^\s*name\s*=\s*(?:"([^"]*)"|'([^']*)')/);
     if (value) return value[1] ?? value[2];
   }
   return undefined;
 }
 
+// Marks the lines that continue a multi-line string, array or inline table:
+// whatever they look like, they are part of a value, not a header or a key.
+function tomlContinuations(lines: string[]): boolean[] {
+  const token = /#.*|"""|'''|"(?:\\.|[^"\\])*"|'[^']*'|[[{\]}]/g;
+  const closing: Record<string, RegExp> = { '"""': /(?:\\.|[^\\])*?"""/y, "'''": /.*?'''/y };
+  let quote = '';
+  let depth = 0;
+  return lines.map((line) => {
+    const continued = quote !== '' || depth > 0;
+    let at = 0;
+    while (at < line.length) {
+      if (quote) {
+        closing[quote].lastIndex = at;
+        if (!closing[quote].test(line)) break;
+        at = closing[quote].lastIndex;
+        quote = '';
+        continue;
+      }
+      token.lastIndex = at;
+      const found = token.exec(line)?.[0];
+      if (!found) break;
+      at = token.lastIndex;
+      if (found === '"""' || found === "'''") quote = found;
+      else if (found === '[' || found === '{') depth += 1;
+      else if (found === ']' || found === '}') depth -= 1;
+    }
+    return continued;
+  });
+}
+
 // Splits a document into its root region and one block per header, each block
 // running up to the next header.
 function tomlBlocks(lines: string[]): string[][] {
+  const continued = tomlContinuations(lines);
   const blocks: string[][] = [[]];
-  for (const line of lines) {
-    if (isTomlHeader(line)) blocks.push([]);
+  lines.forEach((line, index) => {
+    if (!continued[index] && isTomlHeader(line)) blocks.push([]);
     blocks[blocks.length - 1].push(line);
-  }
+  });
   return blocks;
-}
-
-function tomlRootKey(line: string): string | undefined {
-  return line.match(/^([A-Za-z0-9_.-]+)\s*=/)?.[1];
 }
 
 function isTomlMarkerLine(line: string): boolean {
@@ -305,6 +341,32 @@ function splitTomlSections(generated: string): TomlSections {
   };
 }
 
+// The first segment of the key a line assigns, whether bare, quoted or dotted.
+function tomlLineKey(line: string): string | undefined {
+  const found = line.match(/^\s*(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+))\s*[.=]/);
+  return found ? found[1] ?? found[2] ?? found[3] : undefined;
+}
+
+// The keys some lines assign, leaving out whatever sits inside a value.
+function tomlKeys(lines: string[]): Set<string> {
+  const continued = tomlContinuations(lines);
+  return new Set(lines.flatMap((line, index) => (continued[index] ? [] : tomlLineKey(line) ?? [])));
+}
+
+// What setup does not write itself, and so must keep. The later lines of a
+// multi-line value follow the key that opens it.
+function tomlUserLines(lines: string[], ownKeys: Set<string>): string[] {
+  const continued = tomlContinuations(lines);
+  let own = false;
+  return trimBlankEdges(lines.filter((line, index) => {
+    if (!continued[index]) {
+      if (/^\s*(#.*)?$/.test(line)) return true;
+      own = ownKeys.has(tomlLineKey(line) ?? '');
+    }
+    return !own;
+  }));
+}
+
 // TOML keys written after a `[table]` header belong to that table, so
 // generated root-level keys must be inserted BEFORE the first table header of
 // the existing file, never appended after it. Generated tables are appended at
@@ -316,9 +378,7 @@ function splitTomlSections(generated: string): TomlSections {
 function mergeToml(existing: string, generated: string): string {
   if (!existing.trim() || existing === generated) return generated;
   const { root: generatedRoot, tables: generatedTables } = splitTomlSections(generated);
-  const rootKeys = new Set(generatedRoot
-    .map(tomlRootKey)
-    .filter((key): key is string => Boolean(key)));
+  const rootKeys = tomlKeys(generatedRoot);
   const tableNames = new Set(generatedTables
     .map(tomlTableHeader)
     .filter((name): name is string => Boolean(name)));
@@ -326,33 +386,40 @@ function mergeToml(existing: string, generated: string): string {
     .filter(block => block.length && tomlArrayHeader(block[0]))
     .map(block => `${tomlArrayHeader(block[0])}\0${tomlEntryName(block)}`));
 
-  const kept: string[] = [];
+  const tail: string[] = [];
   let droppedArray: string | undefined;
   const [existingRoot, ...existingBlocks] = tomlBlocks(
     existing.split(/\r?\n/).filter(line => !isTomlMarkerLine(line)),
   );
-  kept.push(...existingRoot.filter(line => !rootKeys.has(tomlRootKey(line) ?? '')));
+  const head = tomlUserLines(existingRoot, rootKeys);
+  const generatedBlocks = tomlBlocks(generatedTables).filter(block => block.length);
+  const isExtended = (block: string[]): boolean => tomlTableHeader(block[0]) === USER_EXTENDED_TABLE;
+  const ownKeys = tomlKeys(generatedBlocks.find(isExtended) ?? []);
+  const userLines: string[] = [];
   for (const block of existingBlocks) {
     const table = tomlTableHeader(block[0]);
     const array = tomlArrayHeader(block[0]);
     const name = table ?? array ?? '';
     if (droppedArray && name.startsWith(`${droppedArray}.`)) continue;
     droppedArray = undefined;
-    if (table && tableNames.has(table)) continue;
+    if (table && tableNames.has(table)) {
+      if (table === USER_EXTENDED_TABLE) userLines.push(...tomlUserLines(block.slice(1), ownKeys));
+      continue;
+    }
     if (array && arrayEntries.has(`${array}\0${tomlEntryName(block)}`)) {
       droppedArray = array;
       continue;
     }
-    kept.push(...block);
+    tail.push(...block);
   }
 
   const wrap = (lines: string[]): string[] => (lines.length
     ? ['# librepool:start', ...lines, '# librepool:end']
     : []);
-  const firstTable = kept.findIndex(isTomlHeader);
-  const head = firstTable < 0 ? kept : kept.slice(0, firstTable);
-  const tail = firstTable < 0 ? [] : kept.slice(firstTable);
-  const sections = [head, wrap(generatedRoot), tail, wrap(generatedTables)]
+  const tables = generatedBlocks.flatMap(block => (
+    isExtended(block) ? [...trimBlankEdges(block), ...userLines, ''] : block
+  ));
+  const sections = [head, wrap(generatedRoot), tail, wrap(trimBlankEdges(tables))]
     .map(lines => trimBlankEdges(lines).join('\n').replace(/\n{3,}/g, '\n\n'))
     .filter(Boolean);
   return `${sections.join('\n\n')}\n`;
