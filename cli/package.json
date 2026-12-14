@@ -5,12 +5,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/librepool/freellmapi.git",
+    "url": "git+https://github.com/librepool/librepool.git",
     "directory": "cli"
   },
-  "homepage": "https://github.com/librepool/freellmapi/tree/main/cli#readme",
+  "homepage": "https://github.com/librepool/librepool/tree/main/cli#readme",
   "bugs": {
-    "url": "https://github.com/librepool/freellmapi/issues"
+    "url": "https://github.com/librepool/librepool/issues"
   },
   "keywords": [
     "librepool",
