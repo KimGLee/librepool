@@ -32,20 +32,22 @@ body {
   isolation: isolate;
 }
 /* Faint route lines in the margins beside the content. They scroll with the page, so pinned scenes seem to travel
-   along them. Where there is no margin the size drops to zero and they vanish. */
-@supports (mask: url("img/routes.svg")) {
-  body::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--route);
-    opacity: 0.4;
-    mask-image: url("img/routes.svg"), url("img/routes.svg");
-    mask-position: left top, right top;
-    mask-repeat: repeat-y;
-    mask-size: min(200px, calc((100% - 1120px) / 2 - 10px)) auto;
+   along them. Below 1260px the margin is too thin to draw in. */
+@media (min-width: 1260px) {
+  @supports (mask-repeat: repeat-y) {
+    body::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: var(--route);
+      opacity: 0.4;
+      mask-image: url("img/routes.svg"), url("img/routes.svg");
+      mask-position: left top, right top;
+      mask-repeat: repeat-y;
+      mask-size: min(200px, calc((100% - 1120px) / 2 - 10px)) auto;
+    }
   }
 }
 h1, h2, .brand { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; letter-spacing: -0.025em; line-height: 1.04; }

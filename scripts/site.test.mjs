@@ -75,6 +75,7 @@ test('the route-line background is local art that stays behind the page', () => 
   for (const file of art) assert.ok(statSync(new URL(file, site)).size < 20_000, file);
   // Sized from the margin beside the 1120px column, so it can never run behind the text.
   assert.match(css, /mask-size: min\(200px, calc\(\(100% - 1120px\) \/ 2 - 10px\)\)/);
-  assert.match(css, /@supports \(mask:/, 'without mask support the layer would tint the whole page');
+  assert.match(css, /@media \(min-width: 1260px\)/, 'thinner margins turn the art into scratches');
+  assert.match(css, /@supports \(mask-repeat:/, 'without mask support the layer would tint the whole page');
   assert.match(css, /body::before\s*\{[^}]*z-index:\s*-1[^}]*pointer-events:\s*none/s);
 });
