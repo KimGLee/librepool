@@ -53,17 +53,9 @@ import { startStreamKeepalive, streamKeepaliveMs } from '../lib/stream-keepalive
 
 export const proxyRouter = Router();
 
-// Virtual "auto" model. Clients like Hermes require a non-empty `model` field
-// on every request, but librepool's whole point is to pick the model itself.
-// Requesting this id means "let the router decide" — identical to omitting
-// `model` entirely.
-const AUTO_MODEL_ID = 'auto';
-
-function isAutoModel(modelId: string | undefined): boolean {
-  if (!modelId) return true;
-  const lower = modelId.toLowerCase();
-  return lower === AUTO_MODEL_ID || lower.startsWith(`${AUTO_MODEL_ID}:`);
-}
+// Virtual "auto" model — see lib/auto-model.ts. Requesting this id means
+// "let the router decide", identical to omitting `model` entirely.
+import { AUTO_MODEL_ID, isAutoModel } from '../lib/auto-model.js';
 
 // timingSafeStringEqual moved to lib/system-prompt.ts (resolveAuth needs it
 // and importing it back from this route would be a cycle). Re-exported here

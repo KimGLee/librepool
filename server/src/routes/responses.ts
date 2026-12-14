@@ -60,13 +60,8 @@ import { ToolCallAccumulator, type ToolCallAcc } from '../lib/tool-call-accumula
 
 export const responsesRouter = Router();
 
-const AUTO_MODEL_ID = 'auto';
-
-function isAutoModel(modelId: string | undefined): boolean {
-  if (!modelId) return true;
-  const lower = modelId.toLowerCase();
-  return lower === AUTO_MODEL_ID || lower.startsWith(`${AUTO_MODEL_ID}:`);
-}
+// Virtual "auto" model — see lib/auto-model.ts.
+import { isAutoModel } from '../lib/auto-model.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // OpenAI Responses API shim (POST /v1/responses).
