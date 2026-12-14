@@ -104,6 +104,9 @@ interface ResolvedPin {
   preferredModel?: number;
   strictChain?: ChainRow[];
   pinnedLabel: string | null;
+  /** Strategy key under which the serving member is saved on success, when the
+   *  request named a group (the read at resolve time used the same key). */
+  stickyKey?: string;
 }
 
 function resolvePin(model: string | undefined, messages: ChatMessage[], sessionId?: string): ResolvedPin {
@@ -136,6 +139,7 @@ function resolvePin(model: string | undefined, messages: ChatMessage[], sessionI
         : undefined,
       strictChain,
       pinnedLabel: requested,
+      stickyKey: requested,
     };
   }
 
@@ -375,7 +379,7 @@ export async function runInboundChat(
           completionTokens,
         };
         recordUpstreamSuccess(route, result.usage?.total_tokens ?? promptTokens + completionTokens, state);
-        if (pin.pinnedLabel == null) setStickyModel(input.messages, route.modelDbId, input.sessionId);
+        if (pin.pinnedLabel == null || pin.stickyKey) setStickyModel(input.messages, route.modelDbId, input.sessionId, pin.stickyKey);
         res.setHeader('X-Routed-Via', routedViaValue(route.platform, route.modelId));
         setFallbackHeaders(res, attempt, attemptLog);
         logRequest(
@@ -585,7 +589,7 @@ export async function runInboundChat(
         };
         wire.finishStream(res, normalized);
         recordUpstreamSuccess(route, upstreamUsage?.total_tokens ?? promptTokens + completionTokens, state);
-        if (pin.pinnedLabel == null) setStickyModel(input.messages, route.modelDbId, input.sessionId);
+        if (pin.pinnedLabel == null || pin.stickyKey) setStickyModel(input.messages, route.modelDbId, input.sessionId, pin.stickyKey);
         logRequest(
           route.platform,
           route.modelId,
