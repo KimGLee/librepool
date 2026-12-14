@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 1800" width="200" height="1800">
+  <!-- Transit-map routes for one page margin. Each line leaves the tile at the x it entered, so it repeats seamlessly. -->
+  <g fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 0V300L180 420V860L60 980V1800"/>
+    <path d="M140 0V150L20 270V700L130 810V1300L30 1400V1620L140 1730V1800"/>
+  </g>
+  <path fill="#000" d="M60 184a15 15 0 1 0 .1 0M180 625a15 15 0 1 0 .1 0M130 1035a15 15 0 1 0 .1 0M60 1465a15 15 0 1 0 .1 0M20 455a15 15 0 1 0 .1 0"/>
+</svg>

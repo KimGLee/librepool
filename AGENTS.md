@@ -13,6 +13,7 @@ code, and [GLOSSARY.md](GLOSSARY.md) for the domain words.
 | `cli/` | `librepool` CLI: agent config generators | yes |
 | `catalog/` | Signed model catalog and license service | **no**, install separately |
 | `desktop/` | Electron app | **no**, install separately |
+| `site/` | librepool.com: static page, no build step, tests in `npm run test:site` | no |
 
 `npm test` and CI do **not** cover `catalog/` or `desktop/`. Run theirs yourself when you touch them.
 
