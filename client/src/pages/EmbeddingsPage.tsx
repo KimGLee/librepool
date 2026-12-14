@@ -25,6 +25,7 @@ import { FloatingBar } from '@/components/floating-bar'
 import { ModelsTabs } from '@/components/models-tabs'
 import { UsageSummaryCard } from '@/components/usage-summary-card'
 import { useI18n } from '@/i18n'
+import { formatTokens } from '@/lib/routing'
 
 interface ProviderEntry {
   id: number
@@ -71,12 +72,6 @@ interface UsageData {
   }[]
   totalTokensMonth?: number
   totalRequestsToday?: number
-}
-
-function formatTokens(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-  return String(n)
 }
 
 // One provider row: draggable (same handle as the chat routing table) plus

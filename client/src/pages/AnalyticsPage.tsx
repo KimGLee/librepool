@@ -31,6 +31,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
+import { formatTokens } from '@/lib/routing'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { WrappedButton, WrappedDialog } from '@/components/wrapped-dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -337,13 +338,6 @@ function shortUserAgent(ua: string | null): string {
   if (!ua) return '—'
   const first = ua.split(' ')[0]
   return first.length > 32 ? first.slice(0, 32) + '…' : first
-}
-
-function formatTokens(n?: number): string {
-  if (!n) return '0'
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-  return String(n)
 }
 
 function Stat({ icon: Icon, label, value, sub, hint, className }: { icon: LucideIcon; label: string; value: string | number; sub?: string; hint?: string; className?: string }) {
@@ -814,8 +808,8 @@ export default function AnalyticsPage() {
             <>
               <Stat icon={Activity} label={t('analytics.requests')} value={summary?.totalRequests ?? 0} hint={requestsHint} />
               <Stat icon={CheckCircle2} label={t('analytics.successRate')} value={`${summary?.successRate ?? 0}%`} />
-              <Stat icon={ArrowDown} label={t('analytics.inputTokens')} value={formatTokens(summary?.totalInputTokens)} />
-              <Stat icon={ArrowUp} label={t('analytics.outputTokens')} value={formatTokens(summary?.totalOutputTokens)} />
+              <Stat icon={ArrowDown} label={t('analytics.inputTokens')} value={formatTokens(summary?.totalInputTokens ?? 0)} />
+              <Stat icon={ArrowUp} label={t('analytics.outputTokens')} value={formatTokens(summary?.totalOutputTokens ?? 0)} />
               <Stat icon={Gauge} label={t('analytics.avgLatency')} value={`${summary?.avgLatencyMs ?? 0} ms`} />
               <Stat icon={Clock} label={t('analytics.p95Latency')} value={p95Value} />
               <Stat icon={Zap} label={t('analytics.avgTtft')} value={ttftValue} />
