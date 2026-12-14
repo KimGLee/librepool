@@ -313,6 +313,52 @@ describe('provider-quota: parse from response headers (shared parseRetryAfterMs)
     expect(observations.some(o => o.metric === 'credits')).toBe(false);
   });
 
+  it('yields one shared-pool observation for nabh, novai and freeinference on a header-less 200', () => {
+    // inferPoolForPlatform gives these three a shared pool key, so a bare 200
+    // must still record a (low-confidence) observation against that pool.
+    for (const [platform, pool] of [
+      ['nabh', 'nabh::monthly-credit'],
+      ['novai', 'novai::daily-free'],
+      ['freeinference', 'freeinference::daily-free'],
+    ] as const) {
+      const obs = parseQuotaObservationsFromResponse(new Response(null, { status: 200 }), { platform, modelId: 'some-model' });
+      expect(obs).toHaveLength(1);
+      expect(obs[0]).toMatchObject({ quotaPoolKey: pool, source: 'probe' });
+    }
+  });
+
+  it('yields one observation for every platform whose pool key ignores the model id (listed exceptions)', () => {
+    // Every platform where inferPoolForPlatform returns a fixed key regardless
+    // of modelId must be in isSharedPool; otherwise a header-less 200 records
+    // nothing. Exceptions: meganova/munito use per-model pools, and the
+    // fallback (platform::model / platform::account) is per-model too.
+    const sharedPlatforms = [
+      'openrouter', 'google', 'groq', 'cerebras', 'sail', 'aclide', 'speka', 'nabh',
+      'zro', 'novai', 'varosity', 'rime', 'typecast', 'cartesia', 'silvr', 'freetts',
+      'voidai', 'freeinference', 'freemodel', 'apinex', 'onomeo', 'iteracompute',
+      'plugsky', 'inferbase', 'simplellm', 'electronhub', 'experiential', 'router9',
+      'septor', 'clod', 'speechify', 'roboflow', 'blaze', 'lucidity', 'airforce',
+      'dreamprompting', 'waterfall', 'logfare', 'bai', 'radeon', 'sambanova',
+      'nvidia', 'mistral', 'cohere', 'cloudflare', 'zhipu', 'ollama', 'kilo',
+      'pollinations', 'llm7', 'aihorde', 'huggingface', 'opencode', 'routeway',
+      'bazaarlink', 'ainative', 'aion', 'requesty', 'navy', 'nara', 'sealion',
+      'orcarouter', 'unorouter', 'xkiro', 'crowllm', 'sandbase', 'meta',
+      'clawrouter', '9router', 'runcomputer', 'kado', 'freepi', 'anyapi',
+      'powertokens', 'puter', 'cheapllm', 'llmkiwi', 'modelscope',
+    ] as const;
+    for (const platform of sharedPlatforms) {
+      const poolA = inferQuotaPoolKey(platform as never, 'model-a');
+      const poolB = inferQuotaPoolKey(platform as never, 'model-b');
+      // Only platforms whose pool ignores the model id belong in the sweep.
+      if (poolA !== poolB) continue;
+      const obs = parseQuotaObservationsFromResponse(new Response(null, { status: 200 }), {
+        platform: platform as never, modelId: 'model-a',
+      });
+      expect(obs, platform).toHaveLength(1);
+      expect(obs[0].quotaPoolKey).toBe(poolA);
+    }
+  });
+
   it('keeps Router9 decimal credit observations separate from tokens and undocumented request windows', () => {
     const obs = parseQuotaObservationsFromResponse(new Response(null, { headers: {
       'x-credits-limit': '50000', 'x-credits-remaining': '49998.4484',
