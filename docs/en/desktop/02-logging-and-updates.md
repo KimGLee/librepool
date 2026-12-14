@@ -41,6 +41,8 @@ The dashboard's update dialog asks `GET /api/update/check` (checker #635/#703) o
 
 Signed + notarized via `electron-builder` (`#373`/`#1035`): `CSC_*`, `APPLE_ID` secrets in `desktop-release.yml`. DMG re-stamp after ticket stapling via `scripts/refresh-mac-update-metadata.mjs` (the `latest-mac.yml` `sha512` must match the stapled DMG, not the pre-staple one). Linux `rpm` beside `deb` since `d8fae97`.
 
+Releases attach the macOS files only when the `MACOS_CSC_LINK` secret is set. Without it they carry Windows and Linux only, because macOS blocks an unsigned download.
+
 ### Why unsigned builds cannot auto-update
 
 `Squirrel.Mac` verifies the code signature before applying an update. An unsigned `dmg` (local `npm run dist` without certs) produces a valid app but no valid update feed — the auto-updater will fetch `latest-mac.yml` then refuse to apply. Manual download is required.
