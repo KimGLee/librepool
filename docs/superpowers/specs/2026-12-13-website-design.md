@@ -42,6 +42,17 @@ Motion rules:
 - With "reduce motion" on, or without JavaScript, every block is plain, static and complete.
 - On narrow screens nothing is pinned; blocks fade in as they arrive.
 
+### Revision after the first preview (2026-12-13)
+
+The owner asked for a bigger screenshot and a richer page. This replaces the block list above where they differ:
+
+1. Hero: the screenshot now keeps zooming past the window width as you scroll.
+2. Failover (unchanged).
+3. Providers: the count, then provider names sliding in opposite directions.
+4. Dashboard tour: Keys, Models, Playground (Analytics was left out: it has nothing to show without real traffic).
+5. Features: seven cards, each with a small animated drawing.
+6. Quick start in three steps, 7. coding tools, 8. closing call to action, 9. footer.
+
 ## Approaches
 
 **Building it**

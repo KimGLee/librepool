@@ -4,6 +4,11 @@ export function progress(top, height, viewport) {
   return Math.min(Math.max(-top / (height - viewport), 0), 1);
 }
 
+/** How far a block has travelled across the screen, 0 as it enters to 1 as it leaves. */
+export function passage(top, height, viewport) {
+  return Math.min(Math.max((viewport - top) / (viewport + height), 0), 1);
+}
+
 /** Pinned scenes need permission to move and room to fit. */
 export function motionAllowed({ width, height, reduce }) {
   return !reduce && width >= 768 && height >= 640;
@@ -11,7 +16,8 @@ export function motionAllowed({ width, height, reduce }) {
 
 function start() {
   const root = document.documentElement;
-  const scenes = document.querySelectorAll('[data-scene]');
+  const moving = document.querySelectorAll('[data-scene], [data-drift]');
+  const count = document.querySelector('[data-count]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let queued = false;
 
@@ -19,14 +25,18 @@ function start() {
     queued = false;
     const motion = motionAllowed({ width: innerWidth, height: innerHeight, reduce: reduce.matches });
     root.classList.toggle('motion', motion);
-    for (const scene of scenes) {
+    for (const block of moving) {
       // Without motion the property is removed, so CSS falls back to the finished state.
-      if (!motion) scene.style.removeProperty('--p');
+      if (!motion) block.style.removeProperty('--p');
       else {
-        const box = scene.getBoundingClientRect();
-        scene.style.setProperty('--p', progress(box.top, box.height, innerHeight).toFixed(4));
+        const box = block.getBoundingClientRect();
+        const travelled = 'scene' in block.dataset ? progress : passage;
+        block.style.setProperty('--p', travelled(box.top, box.height, innerHeight).toFixed(4));
       }
     }
+    const box = count.getBoundingClientRect();
+    const share = motion ? Math.min(passage(box.top, box.height, innerHeight) * 2.4, 1) : 1;
+    count.textContent = Math.round(share * count.dataset.count);
   }
 
   function queue() {
@@ -39,6 +49,16 @@ function start() {
   addEventListener('resize', queue);
   reduce.addEventListener('change', queue);
   update();
+
+  const seen = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('seen');
+        seen.unobserve(entry.target);
+      }
+    }
+  }, { threshold: 0.25 });
+  document.querySelectorAll('[data-reveal]').forEach(element => seen.observe(element));
 
   const theme = document.querySelector('[data-theme-toggle]');
   const setTheme = light => {

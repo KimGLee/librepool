@@ -31,7 +31,7 @@ docker compose up -d --build</code></pre>
             <button type="button" data-copy hidden>Copy commands</button>
           </div>
         </div>
-        <img class="hero-shot" src="img/models.png" alt="The LibrePool dashboard listing models and their monthly token budget">
+        <img class="hero-shot" src="img/models.webp" width="2880" height="1800" alt="The LibrePool dashboard listing models and their monthly token budget">
       </div>
     </section>
 
@@ -59,6 +59,137 @@ docker compose up -d --build</code></pre>
         </ol>
       </div>
     </section>
+
+    <section class="providers block" data-drift aria-labelledby="providers-title">
+      <div class="wrap">
+        <p class="count" aria-hidden="true" data-count="129">129</p>
+        <h2 id="providers-title">Support for 129 providers.</h2>
+        <p class="lede">A fresh install has 108 models from 15 providers ready. Add your own free keys to use them.</p>
+      </div>
+      <div class="rails" aria-label="Some of the supported providers">
+        <ul class="rail"><li>Groq</li><li>Mistral</li><li>Cohere</li><li>Zhipu AI</li><li>SiliconFlow</li><li>LLM7</li><li>Reka</li><li>LongCat</li><li>Volcengine Ark</li><li>SEA-LION</li><li>Puter</li><li>Arli AI</li></ul>
+        <ul class="rail"><li>Google AI Studio</li><li>OpenRouter</li><li>Cloudflare Workers AI</li><li>Ollama Cloud</li><li>ModelScope</li><li>OVH AI Endpoints</li><li>Routeway</li><li>iFlytek Spark</li><li>Requesty</li><li>IBM watsonx.ai</li><li>BlazeAPI</li><li>Tavily</li></ul>
+        <ul class="rail"><li>Cerebras</li><li>NVIDIA NIM</li><li>HuggingFace Router</li><li>Pollinations</li><li>Kilo Gateway</li><li>Agnes AI</li><li>AI Horde</li><li>Baidu Qianfan</li><li>Aion Labs</li><li>Meta Model API</li><li>Nous Portal</li><li>Exa</li></ul>
+      </div>
+    </section>
+
+    <section class="tour" data-scene aria-labelledby="tour-title">
+      <div class="stage">
+        <h2 id="tour-title">See what your free quota is doing.</h2>
+        <div class="screens">
+          <figure><img src="img/keys.webp" alt="The Keys page listing seven connected providers" width="2880" height="1800" loading="lazy"><figcaption>Add a key for each provider you have signed up to.</figcaption></figure>
+          <figure><img src="img/models.webp" alt="The Models page with the monthly token budget and routing strategy" width="2880" height="1800" loading="lazy"><figcaption>Watch the token budget and choose how requests are routed.</figcaption></figure>
+          <figure><img src="img/playground.webp" alt="The Playground with model and sampling settings" width="2880" height="1800" loading="lazy"><figcaption>Try any model in the Playground before you wire up your app.</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="features block" aria-labelledby="features-title">
+      <div class="wrap">
+        <h2 id="features-title">What happens between your app and the model.</h2>
+        <div class="cards">
+        <article class="card wide art-fallback" data-reveal>
+          <div class="art" aria-hidden="true"><span class="node bad">429</span><span class="track"></span><span class="node good">200</span><span class="ball"></span></div>
+          <h3>Automatic fallback</h3>
+          <p>A 429 or a server error moves the request to the next model, with cooldowns and key rotation.</p>
+        </article>
+        <article class="card art-strategy" data-reveal>
+          <div class="art" aria-hidden="true"><span>Balanced</span><span>Smartest</span><span>Fastest</span><span>Most reliable</span><span>Custom</span><span>Manual</span><span>Decision</span></div>
+          <h3>Seven routing strategies</h3>
+          <p>Rank your chain by hand, or let live speed and reliability scores do it.</p>
+        </article>
+        <article class="card art-meter" data-reveal>
+          <div class="art" aria-hidden="true"><span class="meter"><i></i></span><span class="meter"><i></i></span><span class="meter"><i></i></span><span class="meter"><i></i></span></div>
+          <h3>Stays under every cap</h3>
+          <p>Requests and tokens are counted per key, per minute and per day.</p>
+        </article>
+        <article class="card art-keys" data-reveal>
+          <div class="art" aria-hidden="true"><span class="key">groq</span><span class="key">google</span><span class="key">mistral</span><span class="token">librepool-••••••</span></div>
+          <h3>One key goes out</h3>
+          <p>Provider keys are encrypted with AES-256-GCM. Your apps only ever see one LibrePool token.</p>
+        </article>
+        <article class="card art-api" data-reveal>
+          <div class="art" aria-hidden="true"><code>/v1/chat/completions</code><code>/v1/responses</code><code>/v1/messages</code><code>/v1beta</code></div>
+          <h3>Speaks your client’s API</h3>
+          <p>OpenAI, Anthropic and Gemini formats, with opt-in Ollama emulation.</p>
+        </article>
+        <article class="card wide art-fusion" data-reveal>
+          <div class="art" aria-hidden="true"><span class="draft">Draft</span><span class="draft">Draft</span><span class="draft">Draft</span><span class="judge">One answer</span></div>
+          <h3>Fusion</h3>
+          <p>Ask the <code>fusion</code> model: several free models draft an answer and a judge model combines them.</p>
+        </article>
+        <article class="card art-sticky" data-reveal>
+          <div class="art" aria-hidden="true"><span class="bubble">Hi</span><span class="bubble reply">Hello</span><span class="bubble">And then?</span><span class="bubble reply">Next…</span></div>
+          <h3>Conversations stay put</h3>
+          <p>A chat stays on one model for 30 minutes, so its thread holds together.</p>
+        </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="start block" id="start" aria-labelledby="start-title">
+      <div class="wrap">
+        <h2 id="start-title">Running in three steps.</h2>
+        <ol class="steps">
+          <li data-reveal>
+            <h3>Start it</h3>
+            <p>Run the three commands at the top of this page. You need Git, Docker and OpenSSL.</p>
+            <pre tabindex="0"><code>docker compose up -d --build</code></pre>
+          </li>
+          <li data-reveal>
+            <h3>Add a key</h3>
+            <p>Open the dashboard, create your account and add a provider key.</p>
+            <pre tabindex="0"><code>http://localhost:3001</code></pre>
+          </li>
+          <li data-reveal>
+            <h3>Point your app at it</h3>
+            <p>Use your unified key with any OpenAI client.</p>
+            <pre tabindex="0"><code>OpenAI(
+  base_url="http://localhost:3001/v1",
+  api_key="librepool-your-unified-key",
+).chat.completions.create(model="auto", ...)</code></pre>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="tools block" aria-labelledby="tools-title">
+      <div class="wrap">
+        <h2 id="tools-title">Keep the coding tools you already use.</h2>
+        <ul class="grid" data-reveal>
+          <li><img src="img/tools/claude-code.png" alt="" width="44" height="44" loading="lazy">Claude Code</li>
+          <li><img src="img/tools/codex.png" alt="" width="44" height="44" loading="lazy">Codex CLI</li>
+          <li><img src="img/tools/gemini-cli.png" alt="" width="44" height="44" loading="lazy">Gemini CLI</li>
+          <li><img src="img/tools/cursor.png" alt="" width="44" height="44" loading="lazy">Cursor</li>
+          <li><img src="img/tools/cline.png" alt="" width="44" height="44" loading="lazy">Cline</li>
+          <li><img src="img/tools/roo-code.png" alt="" width="44" height="44" loading="lazy">Roo Code</li>
+          <li><img src="img/tools/opencode.png" alt="" width="44" height="44" loading="lazy">OpenCode</li>
+          <li><img src="img/tools/aider.png" alt="" width="44" height="44" loading="lazy">Aider</li>
+          <li><img src="img/tools/continue.png" alt="" width="44" height="44" loading="lazy">Continue</li>
+          <li><img src="img/tools/goose.png" alt="" width="44" height="44" loading="lazy">Goose</li>
+          <li><img src="img/tools/qwen-code.png" alt="" width="44" height="44" loading="lazy">Qwen Code</li>
+          <li><img src="img/tools/kilo-code.png" alt="" width="44" height="44" loading="lazy">Kilo Code</li>
+          <li><img src="img/tools/crush.png" alt="" width="44" height="44" loading="lazy">Crush</li>
+          <li><img src="img/tools/zed.png" alt="" width="44" height="44" loading="lazy">Zed</li>
+          <li><img src="img/tools/jetbrains.png" alt="" width="44" height="44" loading="lazy">JetBrains AI</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="closing block">
+      <div class="wrap">
+        <h2>Put your free tiers in one pool.</h2>
+        <p class="actions">
+          <a class="button primary" href="https://github.com/librepool/librepool">Get LibrePool on GitHub</a>
+          <a class="button" href="https://github.com/librepool/librepool/blob/main/docs/en/install/01-install.md">Read the install guide</a>
+        </p>
+      </div>
+    </section>
   </main>
+
+  <footer class="wrap foot">
+    <p>MIT licensed. A fork of <a href="https://github.com/tashfeenahmed/freellmapi">FreeLLMAPI</a> by Tashfeen Ahmed.</p>
+    <p><a href="https://github.com/librepool/librepool">GitHub</a></p>
+  </footer>
 </body>
 </html>
