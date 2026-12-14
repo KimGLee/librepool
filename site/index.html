@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LibrePool: free AI model tiers behind one API</title>
+  <meta name="description" content="A router that runs on your machine and moves your request to the next free provider when one hits its limit.">
+  <link rel="icon" href="img/favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./">LibrePool</a>
+    <nav>
+      <button type="button" data-theme-toggle hidden>Light mode</button>
+      <a href="https://github.com/librepool/librepool">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" data-scene>
+      <div class="stage">
+        <div class="hero-copy">
+          <h1>Free AI model tiers.<br>One API.</h1>
+          <p>LibrePool runs on your machine. When one provider hits its limit, your request moves to the next.</p>
+          <div class="install">
+            <pre tabindex="0"><code data-commands>git clone https://github.com/librepool/librepool.git &amp;&amp; cd librepool
+printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$(openssl rand -hex 32)" &gt; .env
+docker compose up -d --build</code></pre>
+            <button type="button" data-copy hidden>Copy commands</button>
+          </div>
+        </div>
+        <img class="hero-shot" src="img/models.png" alt="The LibrePool dashboard listing models and their monthly token budget">
+      </div>
+    </section>
+
+    <section class="failover" data-scene aria-labelledby="failover-title">
+      <div class="stage">
+        <h2 id="failover-title">A rate limit is not the end of the request.</h2>
+        <div class="map" role="img" aria-label="Your app sends a request to LibrePool. Provider A answers 429, so LibrePool sends it to Provider B, which answers.">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="line" d="M12 50H45"/>
+            <path class="line line-a" d="M45 50L85 18"/>
+            <path class="line line-b" d="M45 50L85 82"/>
+          </svg>
+          <span class="stop app">Your app</span>
+          <span class="stop pool">LibrePool</span>
+          <span class="stop a">Provider A</span>
+          <span class="stop b">Provider B</span>
+          <span class="badge limit">429, out of quota</span>
+          <span class="badge answer">Answered</span>
+          <span class="request"></span>
+        </div>
+        <ol class="captions">
+          <li>Your app sends one request to LibrePool.</li>
+          <li>Provider A is out of free quota and answers 429.</li>
+          <li>LibrePool tries Provider B. Your app just gets the answer.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,152 @@
+:root {
+  --bg: #101b3d;
+  --surface: #1a2753;
+  --text: #edf2ff;
+  --muted: #aab7de;
+  --route: #3d4f8c;
+  --signal: #ffb224;
+  --signal-ink: #1c1400;
+  --blocked: #ff7a7a;
+  --through: #52d6c4;
+  color-scheme: dark;
+}
+:root.light {
+  --bg: #f4f6fc;
+  --surface: #fff;
+  --text: #101b3d;
+  --muted: #47547f;
+  --route: #b9c3e4;
+  --blocked: #b3261e;
+  --through: #0b6e62;
+  color-scheme: light;
+}
+*, *::before { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 1.125rem/1.55 system-ui, sans-serif;
+  overflow-x: clip;
+}
+h1, h2, .brand { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; letter-spacing: -0.025em; line-height: 1.04; }
+h1 { font-size: clamp(2.6rem, 7.5vw, 6rem); font-weight: 800; }
+h2 { font-size: clamp(2rem, 4.5vw, 3.4rem); font-weight: 750; max-width: 18ch; text-wrap: balance; }
+a { color: inherit; }
+button {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: transparent;
+  border: 2px solid var(--route);
+  border-radius: 999px;
+  padding: 0.4rem 1rem;
+  cursor: pointer;
+}
+button[hidden] { display: none; }
+:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+
+.top, .stage, .hero-copy { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+.top { display: flex; justify-content: space-between; align-items: center; padding-block: 1.1rem; }
+.top .brand { font-weight: 800; font-size: 1.35rem; text-decoration: none; }
+.top nav { display: flex; gap: 1.25rem; align-items: center; }
+
+.hero .stage { padding-block: clamp(1.5rem, 6vh, 4rem); }
+.hero-copy { width: 100%; }
+.hero-copy > p { color: var(--muted); max-width: 46ch; margin-block: 1.25rem 1.75rem; font-size: 1.25rem; }
+.install { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; max-width: 52rem; }
+.install pre {
+  width: 100%;
+  overflow-x: auto;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  font: 0.875rem/1.9 ui-monospace, "SF Mono", Menlo, monospace;
+}
+.install button { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); font-weight: 650; }
+.hero-shot { display: block; width: 100%; height: auto; margin-top: 3rem; border-radius: 16px; border: 2px solid var(--route); }
+
+.failover .stage { padding-block: clamp(4rem, 10vh, 7rem); }
+.map { position: relative; container-type: size; height: clamp(300px, 46vh, 440px); margin-block: 2rem; }
+.map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.line { fill: none; stroke: var(--route); stroke-width: 10; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.stop, .badge { position: absolute; translate: -50% 0; white-space: nowrap; font-weight: 650; }
+/* A station is a ring on the end of its line, with the name underneath, so the request lands on the ring. */
+.stop { margin-top: 1.3rem; }
+.stop::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 17px);
+  top: calc(-1.3rem - 17px);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 5px solid var(--route);
+}
+.pool::before { border-color: var(--signal); }
+.app { left: 12%; top: 50%; }
+.pool { left: 45%; top: 50%; }
+.a { left: 85%; top: 18%; }
+.b { left: 85%; top: 82%; }
+.badge { font-size: 0.95rem; margin-top: -3.2rem; }
+.limit { left: 85%; top: 18%; color: var(--blocked); opacity: clamp(0, (var(--p, 1) - 0.4) * 20, 1); }
+.answer { left: 85%; top: 82%; color: var(--through); opacity: clamp(0, (var(--p, 1) - 0.84) * 20, 1); }
+
+/* The request rides four legs: to the pool, out to A, back, out to B. Each --sN runs 0..1 in its own slice of --p. */
+.request {
+  --s1: clamp(0, (var(--p, 1) - 0.06) / 0.2, 1);
+  --s2: clamp(0, (var(--p, 1) - 0.28) / 0.14, 1);
+  --s3: clamp(0, (var(--p, 1) - 0.5) / 0.12, 1);
+  --s4: clamp(0, (var(--p, 1) - 0.66) / 0.18, 1);
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--signal) 30%, transparent);
+  translate:
+    calc(12cqw + 33cqw * var(--s1) + 40cqw * (var(--s2) - var(--s3) + var(--s4)))
+    calc(50cqh - 32cqh * (var(--s2) - var(--s3)) + 32cqh * var(--s4));
+}
+.captions { list-style: none; display: grid; gap: 0.5rem; color: var(--muted); font-size: 1.25rem; max-width: 46ch; }
+
+@media (max-width: 600px) {
+  .stop { font-size: 0.8rem; }
+  .badge { font-size: 0.75rem; }
+  .app { left: 14%; }
+  .a, .b, .limit, .answer { left: 82%; }
+}
+
+/* Motion: only when the script says there is room and permission. */
+.motion .hero { height: 220vh; }
+.motion .hero .stage { position: sticky; top: 0; height: 100vh; padding: 0; overflow: clip; }
+.motion .hero-copy {
+  padding-top: 7vh;
+  transform-origin: left top;
+  opacity: clamp(0, 1 - var(--p, 0) * 2.4, 1);
+  transform: translateY(calc(var(--p, 0) * -10vh)) scale(calc(1 - var(--p, 0) * 0.14));
+}
+.motion .hero-shot {
+  position: absolute;
+  inset-inline: 0;
+  top: 8vh;
+  margin: 0 auto;
+  width: auto;
+  max-width: 100%;
+  max-height: 84vh;
+  /* Starts peeking from the bottom edge, ends centred, and arrives before the pin releases. */
+  --in: clamp(0, var(--p, 0) / 0.75, 1);
+  transform: translateY(calc((1 - var(--in)) * (92vh - 170px))) scale(calc(0.9 + var(--in) * 0.1));
+}
+.motion .failover { height: 340vh; }
+.motion .failover .stage { position: sticky; top: 0; height: 100vh; padding-block: 8vh 0; }
+.motion .map { height: 44vh; margin-block: 3vh; }
+.motion .captions { grid-template: "one" / 1fr; }
+.motion .captions li {
+  grid-area: one;
+  opacity: clamp(0, min((var(--p, 0) - var(--from)) * 14 + 1, (var(--to) - var(--p, 0)) * 14), 1);
+}
+.motion .captions li:nth-child(1) { --from: 0; --to: 0.34; }
+.motion .captions li:nth-child(2) { --from: 0.38; --to: 0.66; }
+.motion .captions li:nth-child(3) { --from: 0.7; --to: 2; }
