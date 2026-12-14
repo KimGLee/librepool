@@ -217,6 +217,32 @@ describe('codex precedence', () => {
     expect(layers[0]?.value).toBe('http://override:2/v1');
   });
 
+  it('ignores model_provider inside a [profiles.*] table', () => {
+    const home = tempHome();
+    writeCodexConfig(home, [
+      '[profiles.work]',
+      'model_provider = "librepool"',
+      '',
+      '[model_providers.librepool]',
+      'base_url = "http://localhost:3000/v1"',
+    ].join('\n'));
+    expect(codexLayers({}, home)).toEqual([]);
+  });
+
+  it('still reports a root-level model_provider before any table', () => {
+    const home = tempHome();
+    writeCodexConfig(home, [
+      'model_provider = "librepool"',
+      '',
+      '[profiles.work]',
+      'model_provider = "other"',
+      '',
+      '[model_providers.librepool]',
+      'base_url = "http://localhost:3000/v1"',
+    ].join('\n'));
+    expect(codexLayers({}, home)[0]?.value).toBe('http://localhost:3000/v1');
+  });
+
   it('records a selected provider that names no base_url instead of skipping it', () => {
     const home = tempHome();
     writeCodexConfig(home, 'model_provider = "librepool"\n');
