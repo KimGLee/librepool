@@ -272,7 +272,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em;
 .motion .rails { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; }
 .motion .rail { display: flex; gap: 0.9rem; justify-content: center; transform: translateX(calc((0.5 - var(--p, 0.5)) * 12vw)); }
 .motion .rail:nth-child(even) { transform: translateX(calc((var(--p, 0.5) - 0.5) * 12vw)); }
-.motion .rail li.echo { display: list-item; }
+/* A sliding row is one line, so it shows every name and its copy, also where a still page shows only a sample. */
+.motion .rail li { display: list-item; }
 
 /* Tour: each screen rises over the one before it, so two are never blended together. */
 .motion .tour { height: 340vh; }
