@@ -554,6 +554,7 @@
     "probeFailed": "A teszt nem sikerült: {reason}",
     "discoverTitle": "Modellek ezen a végponton",
     "discoverHint": "Válaszd ki a regisztrálandó modelleket. A már hozzáadottak zárolva maradnak.",
+    "discoverPaidWarning": "A lista fizetős modelleket is tartalmazhat. Csak azokat vegye fel, amelyeket a fiókja ingyen használhat.",
     "discoverEmpty": "Ez a végpont nem adott vissza modellt.",
     "discoverAlreadyAdded": "Hozzáadva",
     "discoverSelectAll": "Összes kijelölése",

@@ -554,6 +554,7 @@
     "probeFailed": "Testaus epäonnistui: {reason}",
     "discoverTitle": "Tämän päätepisteen mallit",
     "discoverHint": "Valitse rekisteröitävät mallit. Jo lisätyt pysyvät lukittuina.",
+    "discoverPaidWarning": "Luettelossa voi olla maksullisia malleja. Lisää vain ne, joita tilisi voi käyttää maksutta.",
     "discoverEmpty": "Tämä päätepiste ei palauttanut malleja.",
     "discoverAlreadyAdded": "Lisätty",
     "discoverSelectAll": "Valitse kaikki",

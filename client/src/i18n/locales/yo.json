@@ -554,6 +554,7 @@
     "probeFailed": "Ìdánwò kùnà: {reason}",
     "discoverTitle": "Àwọn àwòṣe lórí ibùdó yìí",
     "discoverHint": "Yan àwọn àwòṣe láti forúkọsílẹ̀. Àwọn tí o ti fikún ń wà ní títì.",
+    "discoverPaidWarning": "Àkójọ yìí lè ní àwọn àwòṣe tí a ń sanwó fún. Fi èyí tí àkáǹtì rẹ lè lò lọ́fẹ̀ẹ́ kún un nìkan.",
     "discoverEmpty": "Ibùdó yìí kò dá àwòṣe kankan padà.",
     "discoverAlreadyAdded": "Ti fikún",
     "discoverSelectAll": "Yan gbogbo rẹ̀",

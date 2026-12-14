@@ -554,6 +554,7 @@
     "probeFailed": "Nabigo ang pagsubok: {reason}",
     "discoverTitle": "Mga modelo sa endpoint na ito",
     "discoverHint": "Piliin ang mga modelong irerehistro. Ang mga naidagdag na ay naka-lock.",
+    "discoverPaidWarning": "Maaaring may mga bayad na modelo sa listahang ito. Idagdag lang ang magagamit ng account mo nang libre.",
     "discoverEmpty": "Walang ibinalik na modelo ang endpoint na ito.",
     "discoverAlreadyAdded": "Naidagdag",
     "discoverSelectAll": "Piliin lahat",

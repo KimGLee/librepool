@@ -554,6 +554,7 @@
     "probeFailed": "Échec du test : {reason}",
     "discoverTitle": "Modèles sur cet endpoint",
     "discoverHint": "Choisissez les modèles à enregistrer. Ceux déjà ajoutés restent verrouillés.",
+    "discoverPaidWarning": "Cette liste peut contenir des modèles payants. N’ajoutez que ceux que votre compte peut utiliser gratuitement.",
     "discoverEmpty": "Cet endpoint n'a renvoyé aucun modèle.",
     "discoverAlreadyAdded": "Ajouté",
     "discoverSelectAll": "Tout sélectionner",

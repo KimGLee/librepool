@@ -554,6 +554,7 @@
     "probeFailed": "Test mislukt: {reason}",
     "discoverTitle": "Modellen op dit endpoint",
     "discoverHint": "Kies de modellen om te registreren. Al toegevoegde blijven vergrendeld.",
+    "discoverPaidWarning": "De lijst kan betaalde modellen bevatten. Voeg alleen modellen toe die je account gratis kan gebruiken.",
     "discoverEmpty": "Dit endpoint gaf geen modellen terug.",
     "discoverAlreadyAdded": "Toegevoegd",
     "discoverSelectAll": "Alles selecteren",

@@ -554,6 +554,7 @@
     "probeFailed": "ਪਰਖ ਅਸਫਲ ਰਹੀ: {reason}",
     "discoverTitle": "ਇਸ ਐਂਡਪੌਇੰਟ ਦੇ ਮਾਡਲ",
     "discoverHint": "ਰਜਿਸਟਰ ਕਰਨ ਲਈ ਮਾਡਲ ਚੁਣੋ। ਪਹਿਲਾਂ ਜੋੜੇ ਮਾਡਲ ਲਾਕ ਰਹਿੰਦੇ ਹਨ।",
+    "discoverPaidWarning": "ਇਸ ਸੂਚੀ ਵਿੱਚ ਭੁਗਤਾਨ ਵਾਲੇ ਮਾਡਲ ਹੋ ਸਕਦੇ ਹਨ। ਸਿਰਫ਼ ਉਹੀ ਜੋੜੋ ਜੋ ਤੁਹਾਡਾ ਖਾਤਾ ਮੁਫ਼ਤ ਵਰਤ ਸਕਦਾ ਹੈ।",
     "discoverEmpty": "ਇਸ ਐਂਡਪੌਇੰਟ ਨੇ ਕੋਈ ਮਾਡਲ ਨਹੀਂ ਦਿੱਤਾ।",
     "discoverAlreadyAdded": "ਜੋੜਿਆ ਗਿਆ",
     "discoverSelectAll": "ਸਭ ਚੁਣੋ",

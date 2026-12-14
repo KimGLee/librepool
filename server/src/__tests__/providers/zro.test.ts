@@ -5,7 +5,7 @@ import { initDb, getDb } from '../../db/index.js';
 import { getProvider } from '../../providers/index.js';
 import { AUTH_JSON_PROVIDER_MAP, detectPlatform, parseKeysFromFile } from '../../lib/key-parser.js';
 import { BUILTIN_DISCOVERY_PLATFORMS } from '../../services/builtin-model-discovery.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
 const model = 'deepseek-v4.1-flash';
 const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
@@ -30,7 +30,7 @@ describe('Zro provider', () => {
   it('registers, imports keys and leaves model discovery to the signed catalog', () => {
     expect(getProvider('zro')).toBeInstanceOf(ZroProvider);
     expect(getDb().prepare("SELECT COUNT(*) n FROM models WHERE platform='zro'").get()).toEqual({ n: 0 });
-    expect(isBuiltinDiscoveryEligible(getDb(), 'zro')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'zro')).toBe(false);
     expect(BUILTIN_DISCOVERY_PLATFORMS).not.toContain('zro');
     // Keys start with the generic `sk-` (shared with OpenAI/MegaNova), so
     // there is no key-prefix detection; `ZRO_` matches the documented

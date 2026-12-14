@@ -7,7 +7,7 @@ import { freeTtsSpeech } from '../../services/media-freetts.js';
 import { runSpeech } from '../../services/media.js';
 import { inferPoolForPlatform } from '../../services/provider-quota.js';
 import { applyCatalog } from '../../services/catalog-sync.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 import { clearAllCooldowns, isOnCooldown } from '../../services/ratelimit.js';
 
 const fileId = '009e7e47-4b99-418a-b726-6da76acd7af9';
@@ -34,7 +34,7 @@ describe('FreeTTS personal BYOK speech', () => {
     const provider = getProvider('freetts')!;
     expect(provider).toBeInstanceOf(FreeTtsProvider);
     expect(provider.supportsChat).toBe(false); expect(provider.supportsKeyValidation).toBe(false);
-    expect(isBuiltinDiscoveryEligible(getDb(), 'freetts')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'freetts')).toBe(false);
     const fetch = vi.spyOn(global, 'fetch');
     await expect(provider.validateKey('not-a-real-key')).rejects.toThrow('first speech request');
     await expect(provider.chatCompletion('not-a-real-key', [], 'neural-tts')).rejects.toMatchObject({ status: 400 });

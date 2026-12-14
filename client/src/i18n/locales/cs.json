@@ -554,6 +554,7 @@
     "probeFailed": "Test se nezdařil: {reason}",
     "discoverTitle": "Modely na tomto endpointu",
     "discoverHint": "Vyberte modely k registraci. Již přidané zůstávají uzamčené.",
+    "discoverPaidWarning": "Seznam může obsahovat placené modely. Přidejte jen ty, které váš účet může používat zdarma.",
     "discoverEmpty": "Tento endpoint nevrátil žádné modely.",
     "discoverAlreadyAdded": "Přidáno",
     "discoverSelectAll": "Vybrat vše",

@@ -103,12 +103,19 @@ describe('built-in provider model discovery routes (#1348)', () => {
     expect(mock).not.toHaveBeenCalled();
   });
 
-  it('refuses a Premium-gated provider (catalog rows not yet free) without calling it', async () => {
-    const key = await addKey(app, 'radeon');
-    const mock = stubProvider(['x']);
-    const { status } = await post(app, DISCOVER, { keyId: key.id });
-    expect(status).toBe(400);
-    expect(mock).not.toHaveBeenCalled();
+  it('fetches the list of a provider outside the automatic allowlist, and registers only what is picked', async () => {
+    process.env.BUILTIN_MODEL_DISCOVERY = 'auto';
+    stubProvider(['a-model', 'b-model']);
+    const key = await addKey(app, 'routeway');
+    expect(key.notice).toMatch(/Use Fetch models/);
+    expect(key.notice).not.toMatch(/being fetched/);
+    expect(modelRows('routeway')).toEqual([]);
+
+    const listed = await post(app, DISCOVER, { keyId: key.id });
+    expect(listed.status).toBe(200);
+    expect(listed.body.total).toBe(2);
+    await post(app, REGISTER, { keyId: key.id, models: ['b-model'] });
+    expect(modelRows('routeway')).toEqual([{ model_id: 'b-model', source: 'discovered' }]);
   });
 
   it('registers picked chat models as discovered rows and reports non-chat ids', async () => {
@@ -153,11 +160,5 @@ describe('built-in provider model discovery routes (#1348)', () => {
     expect(key.notice).not.toMatch(/Premium/);
     await vi.waitFor(() => expect(modelRows('longcat')).toEqual([{ model_id: 'LongCat-Flash-Chat', source: 'discovered' }]));
     expect(String(mock.mock.calls[0]![0])).toBe('https://api.longcat.chat/openai/v1/models');
-  });
-
-  it('keeps the catalog notice for providers discovery does not cover', async () => {
-    const key = await addKey(app, 'routeway');
-    expect(key.notice).toMatch(/catalog/);
-    expect(key.notice).not.toMatch(/being fetched/);
   });
 });

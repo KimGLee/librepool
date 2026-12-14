@@ -5,7 +5,7 @@ import { initDb, getDb } from '../../db/index.js';
 import { getProvider } from '../../providers/index.js';
 import { AUTH_JSON_PROVIDER_MAP, detectPlatform, parseKeysFromFile } from '../../lib/key-parser.js';
 import { BUILTIN_DISCOVERY_PLATFORMS } from '../../services/builtin-model-discovery.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
 const model = 'hrllm';
 const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
@@ -30,7 +30,7 @@ describe('LLM.kiwi provider', () => {
   it('registers, imports keys and leaves model discovery to the signed catalog', () => {
     expect(getProvider('llmkiwi')).toBeInstanceOf(LlmkiwiProvider);
     expect(getDb().prepare("SELECT COUNT(*) n FROM models WHERE platform='llmkiwi'").get()).toEqual({ n: 0 });
-    expect(isBuiltinDiscoveryEligible(getDb(), 'llmkiwi')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'llmkiwi')).toBe(false);
     expect(BUILTIN_DISCOVERY_PLATFORMS).not.toContain('llmkiwi');
     expect(detectPlatform('LLM_KIWI_')).toBe('llmkiwi');
     expect(AUTH_JSON_PROVIDER_MAP.llmkiwi).toBe('llmkiwi');

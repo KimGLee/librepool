@@ -4,7 +4,7 @@ import { MoarkProvider, MOARK_FREE_MODELS } from '../../providers/moark.js';
 import { initDb, getDb } from '../../db/index.js';
 import { detectPlatform } from '../../lib/key-parser.js';
 import { BUILTIN_DISCOVERY_PLATFORMS } from '../../services/builtin-model-discovery.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
 // NOTE: register() in providers/index.ts is coordinator wiring (shared file,
 // not touched by this change), so these tests use `new MoarkProvider()`
@@ -37,7 +37,7 @@ describe('Moark (Gitee AI) provider', () => {
     expect(provider.platform).toBe('moark');
     expect(MOARK_FREE_MODELS).toEqual(['deepseek-v4-flash-0731']);
     expect(getDb().prepare("SELECT COUNT(*) n FROM models WHERE platform='moark'").get()).toEqual({ n: 0 });
-    expect(isBuiltinDiscoveryEligible(getDb(), 'moark')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'moark')).toBe(false);
     expect(BUILTIN_DISCOVERY_PLATFORMS).not.toContain('moark');
     // No key prefix is published — tokens are opaque, do not guess one.
     expect(detectPlatform('MOARK_')).toBeNull();

@@ -554,6 +554,7 @@
     "probeFailed": "ፍተሻው አልተሳካም፦ {reason}",
     "discoverTitle": "በዚህ መዳረሻ ላይ ያሉ ሞዴሎች",
     "discoverHint": "ለመመዝገብ ሞዴሎችን ይምረጡ። አስቀድመው የተጨመሩት ተቆልፈው ይቆያሉ።",
+    "discoverPaidWarning": "ይህ ዝርዝር የሚከፈልባቸው ሞዴሎችን ሊያካትት ይችላል። መለያዎ በነፃ ሊጠቀምባቸው የሚችላቸውን ብቻ ያክሉ።",
     "discoverEmpty": "ይህ መዳረሻ ምንም ሞዴል አልመለሰም።",
     "discoverAlreadyAdded": "ተጨምሯል",
     "discoverSelectAll": "ሁሉንም ምረጥ",

@@ -4,7 +4,7 @@ import { MixlayerProvider, isMixlayerFreeModelId, MIXLAYER_FREE_MODEL } from '..
 import { initDb, getDb } from '../../db/index.js';
 import { detectPlatform } from '../../lib/key-parser.js';
 import { BUILTIN_DISCOVERY_PLATFORMS } from '../../services/builtin-model-discovery.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
 // NOTE: register() in providers/index.ts is coordinator wiring (shared file,
 // not touched by this change), so these tests use `new MixlayerProvider()`
@@ -36,7 +36,7 @@ describe('Mixlayer provider', () => {
     expect(provider).toBeInstanceOf(MixlayerProvider);
     expect(provider.platform).toBe('mixlayer');
     expect(getDb().prepare("SELECT COUNT(*) n FROM models WHERE platform='mixlayer'").get()).toEqual({ n: 0 });
-    expect(isBuiltinDiscoveryEligible(getDb(), 'mixlayer')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'mixlayer')).toBe(false);
     expect(BUILTIN_DISCOVERY_PLATFORMS).not.toContain('mixlayer');
     // No key prefix is published — keys are opaque, do not guess one.
     expect(detectPlatform('MIXLAYER_')).toBeNull();

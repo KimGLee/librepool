@@ -554,6 +554,7 @@
     "probeFailed": "Testet misslyckades: {reason}",
     "discoverTitle": "Modeller på denna endpoint",
     "discoverHint": "Välj modellerna som ska registreras. Redan tillagda förblir låsta.",
+    "discoverPaidWarning": "Listan kan innehålla betalmodeller. Lägg bara till dem som ditt konto kan använda gratis.",
     "discoverEmpty": "Denna endpoint returnerade inga modeller.",
     "discoverAlreadyAdded": "Tillagd",
     "discoverSelectAll": "Markera alla",

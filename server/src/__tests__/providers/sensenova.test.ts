@@ -5,7 +5,7 @@ import { initDb, getDb } from '../../db/index.js';
 import { getProvider } from '../../providers/index.js';
 import { AUTH_JSON_PROVIDER_MAP, detectPlatform, parseKeysFromFile } from '../../lib/key-parser.js';
 import { BUILTIN_DISCOVERY_PLATFORMS } from '../../services/builtin-model-discovery.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
 const model = 'sensenova-6.8-flash-lite';
 const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
@@ -35,7 +35,7 @@ describe('SenseNova provider', () => {
   it('registers, imports keys and leaves model discovery to the signed catalog', () => {
     expect(getProvider('sensenova')).toBeInstanceOf(SenseNovaProvider);
     expect(getDb().prepare("SELECT COUNT(*) n FROM models WHERE platform='sensenova'").get()).toEqual({ n: 0 });
-    expect(isBuiltinDiscoveryEligible(getDb(), 'sensenova')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'sensenova')).toBe(false);
     expect(BUILTIN_DISCOVERY_PLATFORMS).not.toContain('sensenova');
     expect(detectPlatform('SENSENOVA_')).toBe('sensenova');
     expect(AUTH_JSON_PROVIDER_MAP.sensenova).toBe('sensenova');

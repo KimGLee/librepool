@@ -38,6 +38,7 @@ import {
   discoverBuiltinModels,
   ineligibleMessage,
   isBuiltinDiscoveryEligible,
+  isAutoDiscoveryEligible,
   registerDiscoveredModels,
   registeredModelIds,
   triggerBuiltinModelDiscovery,
@@ -360,7 +361,7 @@ function noModelsNotice(platform: string): string | undefined {
   // from its own /models, so the Premium and custom-provider advice below
   // would send the operator the wrong way.
   if (isBuiltinDiscoveryEligible(getDb(), platform)) {
-    return builtinDiscoveryMode() === 'auto'
+    return builtinDiscoveryMode() === 'auto' && isAutoDiscoveryEligible(getDb(), platform)
       ? `Key saved. The catalog does not list ${platform} models, so they are being fetched from ${platform}'s own model list. ` +
         `Use Fetch models on the key to review them or add more.`
       : `Key saved. The catalog does not list ${platform} models. Use Fetch models on the key to pick which ones to use.`;

@@ -6,7 +6,7 @@ import { getProvider } from '../../providers/index.js';
 import { runSpeech, runTranscription, MEDIA_PLATFORMS, TRANSCRIPTION_PLATFORMS } from '../../services/media.js';
 import { cartesiaTranscription, voiceGatewaySpeech, CARTESIA_VERSION } from '../../services/media-voice-gateways.js';
 import { inferPoolForPlatform } from '../../services/provider-quota.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 import { applyCatalog } from '../../services/catalog-sync.js';
 import { clearAllCooldowns, isOnCooldown } from '../../services/ratelimit.js';
 
@@ -38,7 +38,7 @@ describe('catalog-only native voice gateways', () => {
     await expect(provider.chatCompletion('test', [], 'any')).rejects.toMatchObject({ status: 400 });
     await expect(provider.streamChatCompletion('test', [], 'any').next()).rejects.toMatchObject({ status: 400 });
     expect(fetch).not.toHaveBeenCalled(); expect(MEDIA_PLATFORMS.has(platform)).toBe(true);
-    expect(isBuiltinDiscoveryEligible(getDb(), platform)).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), platform)).toBe(false);
     expect(getDb().prepare('SELECT COUNT(*) AS n FROM media_models WHERE platform=?').get(platform)).toEqual({ n: 0 });
     expect(inferPoolForPlatform(platform, 'first')).toBe(inferPoolForPlatform(platform, 'second'));
     const parsed = parseKeysFromFile(`${platform.toUpperCase()}_API_KEY=synthetic`, 'keys.env');

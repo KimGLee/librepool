@@ -554,6 +554,7 @@
     "probeFailed": "Testul a eșuat: {reason}",
     "discoverTitle": "Modele pe acest endpoint",
     "discoverHint": "Alege modelele de înregistrat. Cele deja adăugate rămân blocate.",
+    "discoverPaidWarning": "Lista poate include modele cu plată. Adăugați doar cele pe care contul dvs. le poate folosi gratuit.",
     "discoverEmpty": "Acest endpoint nu a returnat niciun model.",
     "discoverAlreadyAdded": "Adăugat",
     "discoverSelectAll": "Selectează tot",

@@ -554,6 +554,7 @@
     "probeFailed": "Ujian gagal: {reason}",
     "discoverTitle": "Model pada endpoint ini",
     "discoverHint": "Pilih model untuk didaftarkan. Yang sudah ditambah kekal terkunci.",
+    "discoverPaidWarning": "Senarai ini mungkin mengandungi model berbayar. Tambah hanya yang boleh digunakan akaun anda secara percuma.",
     "discoverEmpty": "Endpoint ini tidak mengembalikan sebarang model.",
     "discoverAlreadyAdded": "Ditambah",
     "discoverSelectAll": "Pilih semua",
