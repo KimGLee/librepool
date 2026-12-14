@@ -1,35 +1,25 @@
 <div align="center">
 
-# FreeLLMAPI
+# LibrePool
 
-**10,1 tỷ token mỗi tháng. 87 nhà cung cấp LLM miễn phí. 1.313 endpoint mô hình miễn phí. Một endpoint duy nhất tương thích OpenAI.**
+**Một endpoint tương thích OpenAI cho các gói miễn phí của mô hình AI. Có sẵn 108 mô hình từ 15 nhà cung cấp, hỗ trợ 129 nhà cung cấp.**
 
 Gộp các gói miễn phí từ hàng chục nhà cung cấp, cùng các endpoint chat, embedding, hình ảnh và âm thanh tương thích OpenAI do bạn tự cấu hình, phía sau một API `/v1` duy nhất. Khóa được lưu trữ mã hóa. Bộ định tuyến chọn mô hình khả dụng tốt nhất cho mỗi yêu cầu, tự chuyển sang nhà cung cấp tiếp theo khi một nhà cung cấp bị giới hạn tốc độ, và theo dõi mức sử dụng theo từng khóa để bạn luôn nằm dưới mọi giới hạn của gói miễn phí.
 
-[![CI](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml/badge.svg)](https://github.com/tashfeenahmed/freellmapi/actions/workflows/ci.yml)
-[![GitHub stars](https://img.shields.io/github/stars/tashfeenahmed/freellmapi?style=flat&logo=github&color=yellow)](https://github.com/tashfeenahmed/freellmapi/stargazers)
+[![CI](https://github.com/librepool/librepool/actions/workflows/ci.yml/badge.svg)](https://github.com/librepool/librepool/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/librepool/librepool?style=flat&logo=github&color=yellow)](https://github.com/librepool/librepool/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#đóng-góp)
-[![Docker image](https://img.shields.io/badge/ghcr.io-freellmapi-2496ED?logo=docker&logoColor=white)](https://github.com/tashfeenahmed/freellmapi/pkgs/container/freellmapi)
-[![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-blue)](https://deepwiki.com/tashfeenahmed/freellmapi)
-
-**[freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · duyệt toàn bộ catalog: 736 họ mô hình, 1.313 endpoint miễn phí
+[![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-blue)](https://deepwiki.com/librepool/librepool)
 
 [English](README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · **Tiếng Việt** · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
 
 <p align="center">
-  <a href="https://github.com/tashfeenahmed/freellmapi/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
-  <a href="https://apps.microsoft.com/detail/9PBN6G8K2B7F"><img src="repo-assets/badges/microsoft-store.svg" height="48" alt="Get it from Microsoft Store"></a>
+  <a href="https://github.com/librepool/librepool/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
   <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
-  <a href="https://play.google.com/store/apps/details?id=co.freellmapi.app"><img src="repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
-  <a href="https://apps.apple.com/app/id6804648934"><img src="repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
 </p>
 
-![Bảng điều khiển FreeLLMAPI — trang Models với ngân sách token hằng tháng](repo-assets/github-hero.png)
-
-
-Bộ định tuyến của bạn tự cập nhật catalog mô hình từ một nguồn cấp đã ký: mô hình miễn phí mới, thay đổi hạn mức và các bản sửa tương thích đều đến nơi mà không cần `git pull`. Bản cài đặt miễn phí nhận bản chụp hằng tháng, nên một mô hình sẽ đến tay chúng 30 ngày sau khi gia nhập nguồn cấp trực tiếp; bộ định tuyến premium nhận được ngay trong ngày.
-**[Dùng bản trực tiếp tại freellmapi.co](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=premium&utm_content=readme_top#pricing)** ($19/năm, hủy bất cứ lúc nào).
+![Bảng điều khiển LibrePool — trang Models với ngân sách token hằng tháng](repo-assets/github-hero.png)
 
 </div>
 
@@ -40,7 +30,6 @@ Bộ định tuyến của bạn tự cập nhật catalog mô hình từ một 
 - [Vì sao dự án này tồn tại](#vì-sao-dự-án-này-tồn-tại)
 - [Các nhà cung cấp được hỗ trợ](#các-nhà-cung-cấp-được-hỗ-trợ)
 - [CLI và agent lập trình tương thích](#cli-và-agent-lập-trình-tương-thích)
-- [So sánh với các giải pháp khác](#so-sánh-với-các-giải-pháp-khác)
 - [Tính năng](#tính-năng)
 - [Bắt đầu nhanh](#bắt-đầu-nhanh)
 - [Ứng dụng desktop](#ứng-dụng-desktop)
@@ -59,13 +48,11 @@ Bộ định tuyến của bạn tự cập nhật catalog mô hình từ một 
 
 ## Vì sao dự án này tồn tại
 
-Mọi phòng lab AI nghiêm túc hiện nay đều có một gói miễn phí: vài triệu token mỗi tháng, vài nghìn yêu cầu mỗi ngày. Đứng riêng lẻ, mỗi gói chỉ như món đồ chơi. Nhưng gộp tất cả lại, chúng cộng dồn thành khoảng **10,1 tỷ token mỗi tháng** năng lực suy luận thực sự dùng được, trải trên **736 họ mô hình / 1.313 endpoint nhà cung cấp**, từ nhỏ-và-nhanh đến khá mạnh.
+Nhiều nhà cung cấp AI có gói miễn phí. Từng gói thì nhỏ, gộp lại thì hữu ích, nhưng mỗi nhà cung cấp có SDK, giới hạn và lỗi riêng. LibrePool gom chúng sau một endpoint tương thích OpenAI chạy trên máy của bạn.
 
-Vấn đề là gộp chúng bằng tay rất cực: tám mươi bảy SDK khác nhau, tám mươi bảy giới hạn tốc độ khác nhau, tám mươi bảy nơi một yêu cầu có thể hỏng. FreeLLMAPI nén tất cả thành một endpoint tương thích OpenAI duy nhất. Chỉ cần trỏ bất kỳ thư viện client OpenAI nào vào máy chủ local của bạn, và nó sẽ định tuyến trong suốt qua mọi nhà cung cấp bạn đã thêm khóa.
+Bản cài mới có 108 mô hình từ 15 nhà cung cấp và bộ kết nối cho 129 nhà cung cấp. Các mô hình khác dự kiến được cập nhật qua nguồn catalog có chữ ký, hiện chưa được triển khai.
 
-Và bức tranh gói miễn phí thay đổi hằng tuần: nhà cung cấp ra mắt mô hình, khai tử chúng và thay đổi hạn mức mà không báo trước. FreeLLMAPI theo dõi tất cả thay bạn. Bộ định tuyến tự kéo một catalog mô hình đã ký từ [freellmapi.co](https://freellmapi.co), nên bản cài đặt của bạn luôn cập nhật mà không cần `git pull`. Xem [Premium (catalog trực tiếp)](#premium-catalog-trực-tiếp) để biết nó theo kịp nhanh đến đâu.
-
-![Gói miễn phí khi được gộp lại — ~10,1 tỷ token suy luận miễn phí mỗi tháng trên 87 nhà cung cấp](repo-assets/free-tier.png)
+LibrePool là bản fork của [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) do Tashfeen Ahmed phát triển.
 
 ## Các nhà cung cấp được hỗ trợ
 
@@ -99,7 +86,6 @@ Và bức tranh gói miễn phí thay đổi hằng tuần: nhà cung cấp ra m
 
 Cộng thêm một nhà cung cấp **tùy chỉnh** — trỏ các mô hình chat, embedding, hình ảnh hoặc âm thanh vào bất kỳ endpoint tương thích OpenAI nào (llama.cpp, LM Studio, vLLM, một Ollama local, hoặc một gateway từ xa) ngay từ trang Keys.
 
-Danh sách đầy đủ, luôn cập nhật, nằm tại **[freellmapi.co/models](https://freellmapi.co/models.html)** kèm giới hạn tốc độ, cửa sổ ngữ cảnh và ngân sách token miễn phí cho từng mô hình.
 
 ## CLI và agent lập trình tương thích
 
@@ -126,20 +112,13 @@ Danh sách đầy đủ, luôn cập nhật, nằm tại **[freellmapi.co/models
 Hầu hết các agent tự cấu hình chỉ bằng một lệnh duy nhất: lệnh này đọc catalog trực tiếp của bạn, sao lưu cấu hình hiện có và gộp vào đó:
 
 ```bash
-npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
+npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 ```
 
 **[Tất cả agent được hỗ trợ và lệnh thiết lập của chúng →](docs/en/clients/02-supported-agents.md)** · [Công thức theo từng công cụ, máy chủ MCP và token URL →](docs/en/clients/01-agent-clients.md)
 
-## So sánh với các giải pháp khác
-
-![Bảng so sánh tính năng với OpenRouter, LiteLLM và Portkey](repo-assets/comparison.png)
-
-Dựa trên tài liệu công khai, tháng 7/2026 — hoan nghênh mọi góp ý sửa sai.
-
 ## Tính năng
 
-![Tổng quan tính năng](repo-assets/features.png)
 
 - **Mọi bề mặt kiểu OpenAI** — `/v1/chat/completions`, `/v1/responses` (thứ Codex CLI cần), `/v1/completions` (tự hoàn thành ghost-text trong editor), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings` và `/v1/models` — cả streaming lẫn non-streaming, từ SDK chính thức hoặc bất kỳ client tương thích OpenAI nào. [Tài liệu API →](docs/en/api/01-rest-api.md)
 - **Anthropic Messages API** — `/v1/messages` nói đúng định dạng wire của Anthropic trên cùng một bộ định tuyến, nên **Claude Code** và các SDK Anthropic chính thức chạy được trên kho miễn phí của bạn. [Chi tiết →](docs/en/api/01-rest-api.md#anthropic--claude-clients)
@@ -150,12 +129,11 @@ Dựa trên tài liệu công khai, tháng 7/2026 — hoan nghênh mọi góp ý
 - **Định tuyến thông minh, sáu chiến lược** — điểm tốc độ/năng lực/độ tin cậy trực tiếp của từng mô hình xếp hạng chuỗi của bạn; cơ chế fallover tự động thử lại mô hình tiếp theo khi gặp 429/5xx, kèm thời gian chờ nguội và luân chuyển khóa. [Định tuyến chi tiết →](docs/en/architecture/00-high-level-index.md#how-it-works)
 - **Mô hình & hồ sơ hợp nhất** — cùng một mô hình trên nhiều nhà cung cấp được gộp thành một mục duy nhất với failover nghiêm ngặt trong nhóm; các hồ sơ chuỗi dự phòng có tên (một chuỗi cho lập trình, một chuỗi cho thị giác) chuyển đổi được từ bảng điều khiển hoặc theo từng yêu cầu qua `auto:<profile>`, và các chuỗi tùy chỉnh đổi tên tại chỗ được ngay trong trình quản lý chuỗi.
 - **Theo dõi tốc độ theo từng khóa** — bộ đếm RPM/RPD/TPM/TPD theo từng `(platform, model, key)` tự học các trần mà nhà cung cấp công bố, nên việc định tuyến luôn nằm dưới mọi giới hạn.
-- **Catalog mô hình tự cập nhật** — bộ định tuyến đồng bộ một catalog đã ký từ freellmapi.co hai lần mỗi ngày: mô hình mới, thay đổi hạn mức và bản sửa các điểm kỳ quặc của nhà cung cấp đều tự động đến nơi. Bản cài đặt miễn phí theo bản chụp hằng tháng, nơi mỗi mô hình gia nhập 30 ngày sau khi vào nguồn cấp trực tiếp; bộ định tuyến premium nhận ngay trong ngày. [Premium →](#premium-catalog-trực-tiếp)
 - **Phiên dính & bàn giao ngữ cảnh** — cuộc hội thoại ở yên trên một mô hình trong 30 phút; một ghi chú bàn giao gọn nhẹ tùy chọn giữ mạch hội thoại liền lạc khi buộc phải đổi mô hình giữa chừng. [Chi tiết →](docs/en/clients/01-agent-clients.md#context-handoff)
 - **Nén prompt (tùy chọn bật)** — một pipeline yêu cầu dùng chung, fail-open, có thể khử trùng lặp prompt, lọc đầu ra của công cụ, nén JSON lặp lại và cắt ngữ cảnh cũ trước khi tra cache và định tuyến. [Chi tiết →](docs/en/compression/01-compression-pipeline.md)
-- **Khóa mã hóa, một token duy nhất ra ngoài** — khóa nhà cung cấp được mã hóa AES-256-GCM trong SQLite và giải mã trong bộ nhớ theo từng yêu cầu; ứng dụng của bạn chỉ bao giờ thấy một bearer token hợp nhất duy nhất dạng `freellmapi-…`.
+- **Khóa mã hóa, một token duy nhất ra ngoài** — khóa nhà cung cấp được mã hóa AES-256-GCM trong SQLite và giải mã trong bộ nhớ theo từng yêu cầu; ứng dụng của bạn chỉ bao giờ thấy một bearer token hợp nhất duy nhất dạng `librepool-…`.
 - **Bảng điều khiển quản trị & phân tích** — giao diện React để quản lý khóa, sắp xếp lại chuỗi, chạy playground, và đọc số liệu phân tích p50/p95/TTFT trên các cửa sổ 24 giờ–90 ngày; có cổng đăng nhập, theme tối/sáng, [60 ngôn ngữ](#ngôn-ngữ).
-- **Máy chủ MCP sẵn sàng cho ChatGPT & tài liệu tương tác** — ChatGPT và các client MCP khác có thể gọi suy luận của FreeLLMAPI, liệt kê mô hình dùng được, kiểm tra sức khỏe/mức dùng/cache/metadata định tuyến của nhà cung cấp, và quản lý chiến lược định tuyến qua `/mcp`; một trình xem OpenAPI không phụ thuộc thư viện nằm tại `/v1/docs`. [ChatGPT và agent lập trình →](docs/en/clients/01-agent-clients.md#mcp-server)
+- **Máy chủ MCP sẵn sàng cho ChatGPT & tài liệu tương tác** — ChatGPT và các client MCP khác có thể gọi suy luận của LibrePool, liệt kê mô hình dùng được, kiểm tra sức khỏe/mức dùng/cache/metadata định tuyến của nhà cung cấp, và quản lý chiến lược định tuyến qua `/mcp`; một trình xem OpenAPI không phụ thuộc thư viện nằm tại `/v1/docs`. [ChatGPT và agent lập trình →](docs/en/clients/01-agent-clients.md#mcp-server)
 - **Tiện ích vận hành** — cache phản hồi tùy chọn bật, sao lưu DB mã hóa, kiểm tra sức khỏe khóa định kỳ, nhập/xuất khóa hàng loạt, cấu hình khởi động khai báo. [Cài đặt & triển khai →](docs/en/install/01-install.md)
 - **Chạy ở mọi nơi Node 20+ chạy** — Windows, macOS, máy chủ Linux, hoặc một SBC ARM nhỏ (kể cả Raspberry Pi). ~40 MB RSS khi nhàn rỗi phía sau PM2 / systemd / bất kỳ trình giám sát nào bạn thích.
 
@@ -163,44 +141,38 @@ Phạm vi được giữ hẹp có chủ đích — xem [những gì chưa đư�
 
 ## Bắt đầu nhanh
 
-**Một dòng lệnh** (cần Docker — thiết lập `~/freellmapi`, tạo khóa mã hóa, kéo image và khởi động container):
+Dựng và chạy từ mã nguồn bằng Docker (cần Git, Docker và OpenSSL):
 
 ```bash
-curl -fsSL https://freellmapi.co/install.sh | bash
+git clone https://github.com/librepool/librepool.git && cd librepool
+printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$(openssl rand -hex 32)" > .env
+docker compose up -d --build
 ```
 
-Muốn đọc trước khi pipe vào bash? [Script nằm ở đây](https://freellmapi.co/install.sh). Chạy lại nó là an toàn: `.env` của bạn (và khóa mã hóa) được giữ nguyên và container cập nhật lên `:latest`.
+Mở http://localhost:3001, tạo tài khoản, thêm khóa nhà cung cấp ở trang **Keys** và sao chép khóa API hợp nhất.
 
-Mở http://localhost:3001, thêm khóa nhà cung cấp của bạn ở trang **Keys**, sắp xếp lại **Fallback Chain** theo ý thích, và lấy khóa API hợp nhất của bạn ở phần đầu trang **Keys**. Khóa hợp nhất đó chính là thứ bạn trỏ OpenAI SDK của mình vào.
-
-Trên Windows, đường dễ nhất là ứng dụng desktop từ **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: nó đã được ký (nên Smart App Control cho phép chạy) và tự cập nhật. Bộ cài `.exe` trên [Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest) là cùng một ứng dụng, bản chưa ký (xem bên dưới). Trên Android, xem [hướng dẫn Termux](docs/en/install/02-android-termux.md) đang thử nghiệm.
-
-Mọi thứ còn lại — Docker Compose, phát triển local, cấu hình khởi động khai báo, bản build production, truy cập LAN và sao lưu — nằm trong **[docs/en/install/01-install.md](docs/en/install/01-install.md)**.
+Lệnh cho Windows, phát triển cục bộ, cấu hình và sao lưu: **[hướng dẫn cài đặt](docs/en/install/01-install.md)**.
 
 ## Ứng dụng desktop
 
-Một ứng dụng menu-bar nguyên bản nằm trong [`desktop/`](./desktop): toàn bộ bộ định tuyến + bảng điều khiển chạy local ngay từ khay hệ thống của bạn, với một popover kính hiển thị thống kê yêu cầu trực tiếp.
+![Ứng dụng desktop LibrePool](repo-assets/desktop.png)
 
-![Ứng dụng desktop FreeLLMAPI](repo-assets/desktop.png)
-
-**[Tải từ Releases](https://github.com/tashfeenahmed/freellmapi/releases/latest)** — file `.dmg` cho macOS và bộ cài `.exe` cho Windows được đính kèm trong mọi bản phát hành. Trên Windows, hãy ưu tiên bản **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: nó đã được ký nên Smart App Control không chặn, và Store giữ nó luôn cập nhật. Không cần tài khoản hay mật khẩu để thiết lập: thông tin xác thực duy nhất bạn cần là khóa API hợp nhất từ popover trên khay. Các bước build từ mã nguồn và nơi dữ liệu của bạn nằm: [docs/en/install/01-install.md#desktop-app](docs/en/install/01-install.md#desktop-app).
-
-Với macOS 12 Monterey trở lên, chọn **arm64 (Apple Silicon)** hoặc **x64 (Intel)**. Cả hai bản build Mac đều có kèm bản tải ZIP.
+Bộ cài desktop sẽ được đăng ở [Releases](https://github.com/librepool/librepool/releases). Trong lúc đó, hãy [dựng ứng dụng từ mã nguồn](docs/en/install/01-install.md#desktop-app).
 
 ## Dùng với các client tương thích OpenAI
 
-Bất cứ thứ gì trỏ được vào một base URL tương thích OpenAI đều dùng được: đặt nó thành `http://localhost:3001/v1` cùng khóa hợp nhất từ bảng điều khiển. Mọi trình tạo đều hỗ trợ `--dry-run`; `npx freellmapi launch` (Claude Code) và `launch-codex` (Codex) giữ thông tin xác thực hoàn toàn ngoài các file cấu hình. Bộ định tuyến đồng thời là một máy chủ MCP để các agent của bạn có thể nội soi ngay giữa phiên.
+Bất cứ thứ gì trỏ được vào một base URL tương thích OpenAI đều dùng được: đặt nó thành `http://localhost:3001/v1` cùng khóa hợp nhất từ bảng điều khiển. Mọi trình tạo đều hỗ trợ `--dry-run`; `npx librepool launch` (Claude Code) và `launch-codex` (Codex) giữ thông tin xác thực hoàn toàn ngoài các file cấu hình. Bộ định tuyến đồng thời là một máy chủ MCP để các agent của bạn có thể nội soi ngay giữa phiên.
 
 **ChatGPT** kết nối tới cùng bộ định tuyến local này qua một Secure MCP Tunnel riêng tư. Công cụ MCP
-`ask_freellmapi` định tuyến một tác vụ do ChatGPT yêu cầu qua `/v1/chat/completions` và
+`ask_librepool` định tuyến một tác vụ do ChatGPT yêu cầu qua `/v1/chat/completions` và
 trả về đáp án kèm metadata về mô hình đã phục vụ, fallback, cache, thực thi và token. Base
 URL và xác thực bearer nằm trong cấu hình tunnel-client; mô hình mặc định được đặt bằng
 `MCP_INFERENCE_DEFAULT_MODEL` (`auto` khi không đặt). Không khóa nào được phép nằm trong Git hay trong
 URL của MCP. **[Thiết lập ChatGPT →](docs/en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
 
-Khóa nhà cung cấp cũng quản lý được từ terminal, bằng token phiên của bảng điều khiển (`FREELLMAPI_DASHBOARD_TOKEN` hoặc `--token`): `npx freellmapi keys add|list|remove|test <platform>`, trong đó `keys test` kiểm tra lại các khóa đã lưu. Xem [cli/README.md](cli/README.md#provider-keys).
+Khóa nhà cung cấp cũng quản lý được từ terminal, bằng token phiên của bảng điều khiển (`LIBREPOOL_DASHBOARD_TOKEN` hoặc `--token`): `npx librepool keys add|list|remove|test <platform>`, trong đó `keys test` kiểm tra lại các khóa đã lưu. Xem [cli/README.md](cli/README.md#provider-keys).
 
-FreeLLMAPI được thiết kế local-first và đơn người dùng. Khóa nhà cung cấp của bạn ở yên trong cơ sở dữ liệu SQLite của bạn, mã hóa khi lưu trữ, và các yêu cầu đi từ máy của bạn tới các nhà cung cấp upstream bạn đã bật.
+LibrePool được thiết kế local-first và đơn người dùng. Khóa nhà cung cấp của bạn ở yên trong cơ sở dữ liệu SQLite của bạn, mã hóa khi lưu trữ, và các yêu cầu đi từ máy của bạn tới các nhà cung cấp upstream bạn đã bật.
 
 ## Ngôn ngữ
 
@@ -227,39 +199,7 @@ thêm một ngôn ngữ, hãy sao chép `en.json`, dịch các giá trị, và �
 
 ## Premium (catalog trực tiếp)
 
-Bộ định tuyến tự giữ catalog mô hình của nó luôn mới: nó kéo một catalog đã ký
-từ [freellmapi.co](https://freellmapi.co) hai lần mỗi ngày và áp dụng mô hình mới,
-thay đổi hạn mức, và các bản sửa điểm kỳ quặc của nhà cung cấp vào DB local của bạn. Các lựa chọn
-bật/tắt của riêng bạn và các nhà cung cấp tùy chỉnh không bao giờ bị đụng tới, và mọi
-bản tải xuống đều được kiểm chứng với một khóa Ed25519 đã ghim trước khi áp dụng.
-
-Catalog hiện theo dõi **87 nhà cung cấp**, **736 họ mô hình**, **1.313
-endpoint nhà cung cấp/mô hình miễn phí** (1.137 chat, 29 hình ảnh, 41 âm thanh, 68 embeddings,
-19 chuyển ghi, 6 video, 13 quyết định), và khoảng **10,1 tỷ token mỗi
-tháng** năng lực gói miễn phí được liệt kê. Duyệt toàn bộ tại
-**[freellmapi.co/models](https://freellmapi.co/models.html)**.
-
-Bản cài đặt miễn phí kéo cùng catalog đã ký đó, nhưng từ bản chụp hằng tháng: một
-mô hình gia nhập nó 30 ngày sau khi vào nguồn cấp trực tiếp, nên bản build miễn phí
-hiện chậm hơn khoảng 303 mô hình. Không có gì hết hạn và không có gì bị
-cắt xén — nó chỉ đến muộn hơn.
-
-Premium giữ catalog đã ký đó luôn trực tiếp trên mọi bộ định tuyến bạn chạy. Khi một nhà cung cấp
-ra mắt một mô hình miễn phí mạnh, âm thầm siết hạn mức, hoặc phá vỡ một định dạng wire,
-các bộ định tuyến dùng nguồn cấp trực tiếp sẽ nhận bản cập nhật ngay trong ngày chúng tôi phát hành.
-
-**[Dùng bản trực tiếp tại freellmapi.co →](https://freellmapi.co/?utm_source=github&utm_medium=readme&utm_campaign=premium&utm_content=readme_bottom#pricing)**
-
-- $19/năm hoặc $49 một lần, trọn đời. Thanh toán qua Stripe; hủy bất cứ lúc nào, tự phục vụ.
-- Một khóa `fla_` bao phủ mọi bộ định tuyến bạn chạy: desktop, homelab, Raspberry Pi.
-- Kích hoạt trong bảng điều khiển tại mục **Premium**; hủy hoặc quản lý thanh toán
-  tự phục vụ tại [freellmapi.co/manage](https://freellmapi.co/manage).
-- Bản thân bộ định tuyến vẫn mang giấy phép MIT và hoàn toàn miễn phí, mãi mãi. Premium chỉ là
-  nguồn cấp trực tiếp, và nó là thứ tài trợ cho việc kiểm thử mô hình hằng ngày cùng công tác bảo trì catalog
-  giúp catalog luôn hoạt động.
-
-Máy chủ catalog không bao giờ thấy prompt, completion hay khóa nhà cung cấp của bạn — bộ
-định tuyến vẫn hoàn toàn tự host theo cả hai cách.
+Premium chưa được cung cấp. Bộ định tuyến miễn phí, giấy phép MIT. Nguồn catalog chưa hoạt động nên danh sách mô hình đi kèm ứng dụng và thay đổi khi bạn cập nhật ứng dụng.
 
 ## Sử dụng API
 
@@ -268,7 +208,7 @@ from openai import OpenAI
 
 client = OpenAI(
     base_url="http://localhost:3001/v1",
-    api_key="freellmapi-your-unified-key",
+    api_key="librepool-your-unified-key",
 )
 
 response = client.chat.completions.with_raw_response.create(
@@ -318,7 +258,7 @@ Một yêu cầu vào, mô hình miễn phí tốt nhất ra: bộ định tuy�
 
 **Tôi có cần mật khẩu không?** Không cần với ứng dụng desktop — bảng điều khiển tự đăng nhập bằng một tài khoản local ẩn, nên không có gì phải thiết lập và không có gì để quên. Mở nó từ biểu tượng trên khay → **Open Dashboard**, hoặc trong bất kỳ trình duyệt nào trên cùng máy tính (ví dụ http://127.0.0.1:31415); cả hai đều tự đăng nhập. Một thiết bị khác truy cập ứng dụng qua LAN vẫn sẽ thấy biểu mẫu đăng nhập. Bản cài đặt máy chủ (Docker, một dòng lệnh, `npm run dev`) thì có tài khoản email + mật khẩu.
 
-**Tôi quên mật khẩu trên một bản cài đặt máy chủ.** Nhấn **Forgot password?** ở trang đăng nhập. Không có email nào để gửi liên kết tới, nên mã dùng một lần được in ra log của máy chủ — đọc nó bằng `docker compose logs -f freellmapi` (hoặc trong terminal đang chạy máy chủ, hoặc trong file log của desktop), rồi nhập vào biểu mẫu đặt lại. Mã có hiệu lực 15 phút.
+**Tôi quên mật khẩu trên một bản cài đặt máy chủ.** Nhấn **Forgot password?** ở trang đăng nhập. Không có email nào để gửi liên kết tới, nên mã dùng một lần được in ra log của máy chủ — đọc nó bằng `docker compose logs -f librepool` (hoặc trong terminal đang chạy máy chủ, hoặc trong file log của desktop), rồi nhập vào biểu mẫu đặt lại. Mã có hiệu lực 15 phút.
 
 **Log nằm ở đâu?** Trong log container đối với Docker, trong terminal đối với bản chạy từ mã nguồn, và trong `<data dir>/logs/freeapi.log` đối với ứng dụng desktop — tới được từ mục **Open Logs Folder** trong menu khay.
 
@@ -526,7 +466,7 @@ Cảm ơn [@mamehi](https://github.com/mamehi) đã dịch [README sang tiếng 
 
 ## Tuyên bố miễn trừ trách nhiệm
 
-**Dự án này dành cho thử nghiệm và học tập cá nhân, không dành cho production.** Các gói miễn phí tồn tại để nhà phát triển dựng prototype trên chúng; chúng không phải một nền tảng suy luận ổn định, được hỗ trợ, và không nên được đối xử như vậy. Nếu bạn xây thứ gì thật trên FreeLLMAPI, hãy đổi sang một API trả phí trước khi phát hành. Quan hệ của bạn với mỗi nhà cung cấp upstream được điều chỉnh bởi các điều khoản bạn đã chấp nhận khi tạo tài khoản — những điều khoản đó vẫn áp dụng khi lưu lượng được proxy qua dự án này, và bạn chịu trách nhiệm tuân thủ chúng.
+**Dự án này dành cho thử nghiệm và học tập cá nhân, không dành cho production.** Các gói miễn phí tồn tại để nhà phát triển dựng prototype trên chúng; chúng không phải một nền tảng suy luận ổn định, được hỗ trợ, và không nên được đối xử như vậy. Nếu bạn xây thứ gì thật trên LibrePool, hãy đổi sang một API trả phí trước khi phát hành. Quan hệ của bạn với mỗi nhà cung cấp upstream được điều chỉnh bởi các điều khoản bạn đã chấp nhận khi tạo tài khoản — những điều khoản đó vẫn áp dụng khi lưu lượng được proxy qua dự án này, và bạn chịu trách nhiệm tuân thủ chúng.
 
 Cách ToS của từng nhà cung cấp nhìn nhận một proxy cá nhân, đơn người dùng — được rà soát theo từng nhà cung cấp vào tháng 5/2026 — nằm trong [docs/en/architecture/00-high-level-index.md#terms-of-service-review](docs/en/architecture/00-high-level-index.md#terms-of-service-review).
 

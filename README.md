@@ -2,34 +2,25 @@
 
 # LibrePool
 
-**10.1 billion tokens per month.  87 free LLM providers. 1,313 free model endpoints. One OpenAI-compatible endpoint.**
+**One OpenAI-compatible endpoint for free AI model tiers. 108 models from 15 providers ready out of the box, with support for 129 providers.**
 
 Aggregate free tiers from dozens of providers, plus custom OpenAI-compatible chat, embedding, image, and audio endpoints, behind a single `/v1` API. Keys are stored encrypted. A router picks the best available model for each request, falls over to the next provider when one is rate-limited, and tracks per-key usage so you stay under every free-tier cap.
 
-[![CI](https://github.com/librepool/freellmapi/actions/workflows/ci.yml/badge.svg)](https://github.com/librepool/freellmapi/actions/workflows/ci.yml)
-[![GitHub stars](https://img.shields.io/github/stars/librepool/freellmapi?style=flat&logo=github&color=yellow)](https://github.com/librepool/freellmapi/stargazers)
+[![CI](https://github.com/librepool/librepool/actions/workflows/ci.yml/badge.svg)](https://github.com/librepool/librepool/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/librepool/librepool?style=flat&logo=github&color=yellow)](https://github.com/librepool/librepool/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
-[![Docker image](https://img.shields.io/badge/ghcr.io-freellmapi-2496ED?logo=docker&logoColor=white)](https://github.com/librepool/freellmapi/pkgs/container/freellmapi)
-[![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-blue)](https://deepwiki.com/librepool/freellmapi)
-
-**[librepool.com](https://librepool.com/?utm_source=github&utm_medium=readme&utm_campaign=repository&utm_content=readme_top)** · browse the full catalog: 736 model families, 1,313 free endpoints
+[![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-Ask-blue)](https://deepwiki.com/librepool/librepool)
 
 **English** · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
 
 <p align="center">
-  <a href="https://github.com/librepool/freellmapi/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
-  <a href="https://github.com/librepool/freellmapi/releases/latest"><img src="repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
+  <a href="https://github.com/librepool/librepool/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
+  <a href="https://github.com/librepool/librepool/releases/latest"><img src="repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
   <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
-  <a href="https://play.google.com/store/apps/details?id=co.librepool.app"><img src="repo-assets/badges/play-store.svg" height="48" alt="Get it on Google Play"></a>
-  <a href="https://apps.apple.com/app/id6804648934"><img src="repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
 </p>
 
 ![LibrePool dashboard — Models page with the monthly token budget](repo-assets/github-hero.png)
-
-
-Your router updates its own model catalog from a signed feed: new free models, quota changes, and compatibility fixes land without a `git pull`. Free installs get the monthly snapshot, so a model reaches them 15 days after it joins the live feed; premium routers get it the same day.
-**[Go live at librepool.com](https://librepool.com/?utm_source=github&utm_medium=readme&utm_campaign=premium&utm_content=readme_top#pricing)** ($19/yr, cancel anytime).
 
 </div>
 
@@ -40,7 +31,6 @@ Your router updates its own model catalog from a signed feed: new free models, q
 - [Why this exists](#why-this-exists)
 - [Supported providers](#supported-providers)
 - [Compatible CLIs & coding agents](#compatible-clis--coding-agents)
-- [How it compares](#how-it-compares)
 - [Features](#features)
 - [Quick start](#quick-start)
 - [Desktop app](#desktop-app)
@@ -59,13 +49,11 @@ Your router updates its own model catalog from a signed feed: new free models, q
 
 ## Why this exists
 
-Every serious AI lab now offers a free tier, a few million tokens a month, a few thousand requests a day. On its own each tier is a toy. Stacked together, they add up to roughly **10.1 billion tokens per month** of working inference capacity, across **736 model families / 1,313 provider endpoints** from small-and-fast to reasonably capable.
+Many AI providers offer a free tier. Each one is small on its own; together they are useful, but every provider has its own SDK, limits and failures. LibrePool puts them behind one OpenAI-compatible endpoint that runs on your machine.
 
-The problem is that stacking them by hand is painful: eighty-seven different SDKs, eighty-seven different rate limits, eighty-seven places a request can fail. LibrePool collapses that into one OpenAI-compatible endpoint. Point any OpenAI client library at your local server, and it routes transparently across whichever providers you've added keys for.
+A fresh install includes 108 models from 15 providers and has adapters for 129. More models are meant to arrive through a signed catalog feed, which is not hosted yet.
 
-And the free-tier landscape shifts weekly: providers launch models, retire them, and change quotas without notice. LibrePool tracks all of that for you. The router pulls a signed model catalog from [librepool.com](https://librepool.com) on its own, so your install keeps up without a `git pull`. See [Premium (live catalog)](#premium-live-catalog) for how fast it keeps up.
-
-![The free tier, stacked — ~10.1B tokens of free inference per month across 87 providers](repo-assets/free-tier.png)
+LibrePool is a fork of [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) by Tashfeen Ahmed.
 
 ## Supported providers
 
@@ -99,7 +87,6 @@ And the free-tier landscape shifts weekly: providers launch models, retire them,
 
 Plus a **custom** provider — point chat, embedding, image, or audio models at any OpenAI-compatible endpoint (llama.cpp, LM Studio, vLLM, a local Ollama, or a remote gateway) from the Keys page.
 
-The full, always-current list lives at **[librepool.com/models](https://librepool.com/models.html)** with per-model rate limits, context windows, and free-token budgets. [@ignamiranda](https://github.com/ignamiranda) audited vision and tool support, and [@Zcross091](https://github.com/Zcross091) contributed the [three-state catalog export proposal](https://github.com/tashfeenahmed/freellmapi/pull/2329).
 
 ## Compatible CLIs & coding agents
 
@@ -131,18 +118,11 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 
 **[All supported agents and their setup commands →](docs/en/clients/02-supported-agents.md)** · [Per-tool recipes, MCP server and URL tokens →](docs/en/clients/01-agent-clients.md)
 
-## How it compares
-
-![Feature comparison against OpenRouter, LiteLLM, and Portkey](repo-assets/comparison.png)
-
-Based on public documentation, July 2026 — corrections welcome.
-
 ## Features
 
-![Feature overview](repo-assets/features.png)
 
 - **Every OpenAI-style surface** — `/v1/chat/completions`, `/v1/responses` (what Codex CLI needs), `/v1/completions` (editor ghost-text autocomplete), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings`, and `/v1/models` — streaming and non-streaming, from the official SDKs or any OpenAI-compatible client. [API reference →](docs/en/api/01-rest-api.md)
-- **Anthropic Messages API** — `/v1/messages` speaks Anthropic's wire format over the same router, so **Claude Code** and the official Anthropic SDKs run against your free pool. [Details →](docs/en/api/01-rest-api.md#anthropic--claude-clients) Claude model names are routing aliases, not proof that Anthropic-hosted Claude generated the reply. By default, a free model from your pool writes the answer unless you pin a family to a provider that serves a real Claude model. The Anthropic response `model` field reports the model selected for the successful route. `X-Routed-Via` adds the provider/model pair. [@Claven07](https://github.com/Claven07) contributed [served-model reporting](https://github.com/tashfeenahmed/freellmapi/pull/2320) following [@hamzamas002022-wq’s report](https://github.com/tashfeenahmed/freellmapi/issues/2257).
+- **Anthropic Messages API** — `/v1/messages` speaks Anthropic's wire format over the same router, so **Claude Code** and the official Anthropic SDKs run against your free pool. [Details →](docs/en/api/01-rest-api.md#anthropic--claude-clients) Claude model names are routing aliases, not proof that Anthropic-hosted Claude generated the reply. By default, a free model from your pool writes the answer unless you pin a family to a provider that serves a real Claude model. The Anthropic response `model` field reports the model selected for the successful route. `X-Routed-Via` adds the provider/model pair. [@Claven07](https://github.com/Claven07) contributed [served-model reporting](https://github.com/librepool/librepool/pull/2320) following [@hamzamas002022-wq’s report](https://github.com/librepool/librepool/issues/2257).
 - **Native Gemini + Ollama surfaces** — Gemini CLI can use `/v1beta` (`generateContent`, streaming, token counting, models), while opt-in Ollama emulation serves NDJSON chat/generate, tags, metadata, and embeddings for Zed, JetBrains, and other local-model clients.
 - **Fusion (multi-model synthesis)** — request the virtual `fusion` model and the router fans your prompt out to a panel of diverse free models in parallel, then a judge model synthesizes one answer from the drafts. [Details →](docs/en/api/01-rest-api.md#fusion-multi-model-synthesis)
 - **Image, video & speech generation** — `/v1/images/generations`, `/v1/videos/generations`, and `/v1/audio/speech` route across the providers that serve media models; images and speech also accept custom OpenAI-compatible media endpoints. Video jobs are normalized across synchronous and queued providers and return a completed MP4.
@@ -150,7 +130,6 @@ Based on public documentation, July 2026 — corrections welcome.
 - **Smart routing, seven strategies** — live per-model speed/capability/reliability scores rank your chain; automatic fallover retries the next model on 429/5xx with cooldowns and key rotation. [Routing in detail →](docs/en/architecture/00-high-level-index.md#how-it-works)
 - **Unified models & profiles** — the same model on several providers collapses into one entry with strict in-group failover; named fallback-chain profiles (a coding chain, a vision chain) switch from the dashboard or per request via `auto:<profile>`, and custom chains can be renamed in place from the chain manager.
 - **Per-key rate tracking** — RPM/RPD/TPM/TPD counters per `(platform, model, key)` that learn providers' reported ceilings, so routing always stays under every cap.
-- **Self-updating model catalog** — the router syncs a signed catalog from librepool.com twice a day: new models, quota changes, and provider quirk fixes land automatically. Free installs track the monthly snapshot, which each model joins 15 days after it lands in the live feed; premium routers get it same-day. [Premium →](#premium-live-catalog)
 - **Sticky sessions & context handoff** — conversations stay on one model for 30 minutes; an optional compact handoff note keeps the thread coherent when a mid-chat switch does happen. [Details →](docs/en/clients/01-agent-clients.md#context-handoff)
 - **Prompt compression (opt-in)** — a shared, fail-open request pipeline can deduplicate prompts, filter tool output, compact repeated JSON, and trim stale context before cache lookup and routing. [Details →](docs/en/compression/01-compression-pipeline.md)
 - **Encrypted keys, one token out** — provider keys are AES-256-GCM encrypted in SQLite and decrypted in-memory per request; your apps only ever see a single unified `librepool-…` bearer token.
@@ -163,31 +142,23 @@ The scope is deliberately narrow — see [what's not supported yet](docs/en/arch
 
 ## Quick start
 
-**One-liner** (Docker required — sets up `~/librepool`, generates an encryption key, pulls the image, and starts the container):
+Build and run it from source with Docker (needs Git, Docker and OpenSSL):
 
 ```bash
-curl -fsSL https://librepool.com/install.sh | bash
+git clone https://github.com/librepool/librepool.git && cd librepool
+printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$(openssl rand -hex 32)" > .env
+docker compose up -d --build
 ```
 
-Prefer to read before you pipe to bash? [The script is here](https://librepool.com/install.sh). Re-running it is safe: your `.env` (and encryption key) is preserved and the container updates to `:latest`.
+Open http://localhost:3001, create your account, add provider keys on the **Keys** page and copy your unified API key.
 
-Open http://localhost:3001, add your provider keys on the **Keys** page, reorder the **Fallback Chain** to taste, and grab your unified API key from the **Keys** page header. That unified key is what you point your OpenAI SDK at.
-
-The first visit creates the dashboard account. The default install publishes the port only on this machine (`127.0.0.1`), so a browser on this machine creates the account with no code. If the port is open to your LAN (`HOST_BIND=0.0.0.0`), you use plain `docker run`, or a reverse proxy is in front, the form asks for a one-time setup code. The server prints it to its log at startup: read it with `docker compose logs librepool`. An earlier install keeps its old `docker-compose.yml` and asks for the code until that file is updated.
-
-On Windows, the easiest path is the desktop **[`.exe` installer from Releases](https://github.com/librepool/freellmapi/releases/latest)** (below). On Android, see the experimental [Termux guide](docs/en/install/02-android-termux.md).
-
-Everything else — Docker Compose, local development, declarative startup config, production builds, LAN access, and backups — is in **[docs/en/install/01-install.md](docs/en/install/01-install.md)**.
+Windows commands, local development, configuration and backups: **[install guide](docs/en/install/01-install.md)**.
 
 ## Desktop app
 
-A native menu-bar app lives in [`desktop/`](./desktop): the entire router + dashboard running locally from your tray, with a glass popover showing live request stats.
-
 ![LibrePool desktop app](repo-assets/desktop.png)
 
-**[Download from Releases](https://github.com/librepool/freellmapi/releases/latest)** — the macOS `.dmg` and the Windows `.exe` installer are attached to every release. No account or password to set up: the only credential you need is the unified API key from the tray popover. Build-from-source steps and where your data lives: [docs/en/install/01-install.md#desktop-app](docs/en/install/01-install.md#desktop-app).
-
-For macOS 12 Monterey or later, choose **arm64 (Apple Silicon)** or **x64 (Intel)**. Both Mac builds also include a ZIP download.
+Desktop installers will be published on [Releases](https://github.com/librepool/librepool/releases). Until then, [build the app from source](docs/en/install/01-install.md#desktop-app).
 
 ## Works with OpenAI-compatible clients
 
@@ -230,39 +201,7 @@ welcome.
 
 ## Premium (live catalog)
 
-The router keeps its model catalog fresh on its own: it pulls a signed catalog
-from [librepool.com](https://librepool.com) twice a day and applies new models,
-quota changes, and provider quirk fixes to your local DB. Your own
-enable/disable choices and custom providers are never touched, and every
-download is verified against a pinned Ed25519 key before it is applied.
-
-The catalog currently tracks **87 providers**, **736 model families**, **1,313
-free provider/model endpoints** (1,137 chat, 29 image, 41 audio, 68 embeddings,
-19 transcription, 6 video, 13 decision), and roughly **10.1 billion tokens per
-month** of listed free-tier capacity. Browse the full set at
-**[librepool.com/models](https://librepool.com/models.html)**.
-
-Free installs pull the same signed catalog, but from the monthly snapshot: a
-model joins it 15 days after it lands in the live feed, so the free build
-currently sits about 303 models behind. Nothing expires and nothing is
-crippled — it just arrives later.
-
-Premium keeps that signed catalog live on every router you run. When a provider
-launches a strong free model, quietly tightens a quota, or breaks a wire format,
-live-feed routers receive the update the same day we ship it.
-
-**[Go live at librepool.com →](https://librepool.com/?utm_source=github&utm_medium=readme&utm_campaign=premium&utm_content=readme_bottom#pricing)**
-
-- $19/year or $49 once, lifetime. Stripe checkout; cancel anytime, self-serve.
-- One `fla_` key covers every router you run: desktop, homelab, Raspberry Pi.
-- Activate in the dashboard under **Premium**; cancel or manage billing
-  self-serve at [librepool.com/manage](https://librepool.com/manage).
-- The router itself stays MIT-licensed and fully free, forever. Premium is only
-  the live feed, and it's what funds the daily model testing and catalog
-  maintenance that keeps the catalog working.
-
-The catalog server never sees your prompts, completions, or provider keys — the
-router stays fully self-hosted either way.
+Premium is not available yet. The router is free and MIT-licensed. The hosted catalog feed is not running, so the model list comes with the app and changes when you update it.
 
 ## Using the API
 
@@ -283,7 +222,7 @@ print(completion.choices[0].message.content)
 print("Routed via:", response.headers.get("x-routed-via"))
 ```
 
-Streaming, the `auto:*` routing strategies, tool calling, vision input, Gemini Google Search grounding, embeddings, and the Anthropic Messages surface — with curl and Python examples for each — are all in **[docs/en/api/01-rest-api.md](docs/en/api/01-rest-api.md)**. Every response carries an `X-Routed-Via: <platform>/<model>` header so you can see which provider actually served it. [@Zcross091](https://github.com/Zcross091) contributed the [1min.ai follow-up fix](https://github.com/tashfeenahmed/freellmapi/pull/2330) reported by [@missh4undler](https://github.com/tashfeenahmed/freellmapi/issues/2315).
+Streaming, the `auto:*` routing strategies, tool calling, vision input, Gemini Google Search grounding, embeddings, and the Anthropic Messages surface — with curl and Python examples for each — are all in **[docs/en/api/01-rest-api.md](docs/en/api/01-rest-api.md)**. Every response carries an `X-Routed-Via: <platform>/<model>` header so you can see which provider actually served it. [@Zcross091](https://github.com/Zcross091) contributed the [1min.ai follow-up fix](https://github.com/librepool/librepool/pull/2330) reported by [@missh4undler](https://github.com/librepool/librepool/issues/2315).
 
 ## Screenshots
 
@@ -315,7 +254,7 @@ Request volume, success rate, tokens in and out, average latency, and per-provid
 
 ![One request in, the best free model out — the fallback chain with live scores, cooldowns, and quota tracking](repo-assets/router-flow.png)
 
-One request in, the best free model out: the router picks the highest-priority model with a healthy key that's under all its rate limits, decrypts the key in memory, and calls the provider — on a 429/5xx it cools that key down and retries the next model in your chain. The component walkthrough, routing internals, and operational details live in **[docs/en/architecture/00-high-level-index.md](docs/en/architecture/00-high-level-index.md)**. [@rome-xi](https://github.com/rome-xi) fixed [cross-model cooldowns](https://github.com/tashfeenahmed/freellmapi/pull/2310) after [@gladorya’s report](https://github.com/tashfeenahmed/freellmapi/issues/2309).
+One request in, the best free model out: the router picks the highest-priority model with a healthy key that's under all its rate limits, decrypts the key in memory, and calls the provider — on a 429/5xx it cools that key down and retries the next model in your chain. The component walkthrough, routing internals, and operational details live in **[docs/en/architecture/00-high-level-index.md](docs/en/architecture/00-high-level-index.md)**. [@rome-xi](https://github.com/rome-xi) fixed [cross-model cooldowns](https://github.com/librepool/librepool/pull/2310) after [@gladorya’s report](https://github.com/librepool/librepool/issues/2309).
 
 ## FAQ
 
@@ -575,5 +514,5 @@ How each provider's ToS views a personal, single-user proxy — reviewed provide
 
 ## License
 
-[MIT](./LICENSE) — Copyright (c) 2026 Tashfeen Ahmed for the original FreeLLMAPI work;
+[MIT](./LICENSE) — Copyright (c) 2026 Tashfeen Ahmed for the original LibrePool work;
 LibrePool modifications copyright (c) 2026 LibrePool contributors.

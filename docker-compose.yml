@@ -1,6 +1,6 @@
 services:
   librepool:
-    image: ghcr.io/librepool/freellmapi:latest
+    image: ghcr.io/librepool/librepool:latest
     build:
       context: .
       dockerfile: Dockerfile
