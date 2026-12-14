@@ -19,12 +19,16 @@ function start() {
   const moving = document.querySelectorAll('[data-scene], [data-drift]');
   const count = document.querySelector('[data-count]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const hero = document.querySelector('.hero');
+  const intro = document.querySelector('.hero-copy');
   let queued = false;
 
   function update() {
     queued = false;
     const motion = motionAllowed({ width: innerWidth, height: innerHeight, reduce: reduce.matches });
     root.classList.toggle('motion', motion);
+    // Where the hero copy ends, so the screenshot can start just under it on any screen.
+    hero.style.setProperty('--copy', `${intro.offsetTop + intro.offsetHeight}px`);
     for (const block of moving) {
       // Without motion the property is removed, so CSS falls back to the finished state.
       if (!motion) block.style.removeProperty('--p');
@@ -49,6 +53,11 @@ function start() {
   addEventListener('resize', queue);
   reduce.addEventListener('change', queue);
   update();
+
+  // Tabbing back to the faded hero copy brings the hero back into view.
+  intro.addEventListener('focusin', () => {
+    if (hero.style.getPropertyValue('--p') > 0.1) scrollTo(0, 0);
+  });
 
   const seen = new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -75,19 +84,20 @@ function start() {
     try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch { /* not remembered */ }
   });
 
-  const copy = document.querySelector('[data-copy]');
-  const commands = document.querySelector('[data-commands]');
-  copy.hidden = false;
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(commands.textContent.trim());
-      copy.textContent = 'Copied';
-    } catch {
-      getSelection().selectAllChildren(commands);
-      copy.textContent = 'Could not copy. Text selected.';
-    }
-    setTimeout(() => { copy.textContent = 'Copy commands'; }, 2500);
-  });
+  for (const copy of document.querySelectorAll('[data-copy]')) {
+    const commands = copy.closest('.install').querySelector('[data-commands]');
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(commands.textContent.trim());
+        copy.textContent = 'Copied';
+      } catch {
+        getSelection().selectAllChildren(commands);
+        copy.textContent = 'Could not copy. Text selected.';
+      }
+      setTimeout(() => { copy.textContent = 'Copy commands'; }, 2500);
+    });
+  }
 }
 
 if (typeof document !== 'undefined') start();

@@ -13,8 +13,9 @@
   <header class="top">
     <a class="brand" href="./">LibrePool</a>
     <nav>
+      <a href="#start">Install</a>
       <button type="button" data-theme-toggle hidden>Light mode</button>
-      <a href="https://github.com/librepool/librepool">GitHub</a>
+      <a class="nav-github" href="https://github.com/librepool/librepool">GitHub</a>
     </nav>
   </header>
 
@@ -28,17 +29,20 @@
             <pre tabindex="0"><code data-commands>git clone https://github.com/librepool/librepool.git &amp;&amp; cd librepool
 printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$(openssl rand -hex 32)" &gt; .env
 docker compose up -d --build</code></pre>
-            <button type="button" data-copy hidden>Copy commands</button>
+            <p class="buttons"><button type="button" data-copy hidden aria-live="polite">Copy commands</button><a class="button" href="https://github.com/librepool/librepool">View on GitHub</a></p>
           </div>
         </div>
-        <img class="hero-shot" src="img/models.webp" width="2880" height="1800" alt="The LibrePool dashboard listing models and their monthly token budget">
+        <picture>
+          <source media="(max-width: 600px)" srcset="img/models-narrow.webp" width="840" height="1040">
+          <img class="hero-shot" src="img/hero.webp" width="2880" height="1800" alt="The LibrePool dashboard listing models and their monthly token budget">
+        </picture>
       </div>
     </section>
 
     <section class="failover" data-scene aria-labelledby="failover-title">
       <div class="stage">
         <h2 id="failover-title">A rate limit is not the end of the request.</h2>
-        <div class="map" role="img" aria-label="Your app sends a request to LibrePool. Provider A answers 429, so LibrePool sends it to Provider B, which answers.">
+        <div class="map" role="img" aria-label="Your app sends a request to LibrePool. Provider A answers 429, so LibrePool sends it to Provider B, which answers, and the answer comes back to your app.">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path class="line" d="M12 50H45"/>
             <path class="line line-a" d="M45 50L85 18"/>
@@ -67,9 +71,9 @@ docker compose up -d --build</code></pre>
         <p class="lede">A fresh install has 108 models from 15 providers ready. Add your own free keys to use them.</p>
       </div>
       <div class="rails" aria-label="Some of the supported providers">
-        <ul class="rail"><li>Groq</li><li>Mistral</li><li>Cohere</li><li>Zhipu AI</li><li>SiliconFlow</li><li>LLM7</li><li>Reka</li><li>LongCat</li><li>Volcengine Ark</li><li>SEA-LION</li><li>Puter</li><li>Arli AI</li></ul>
-        <ul class="rail"><li>Google AI Studio</li><li>OpenRouter</li><li>Cloudflare Workers AI</li><li>Ollama Cloud</li><li>ModelScope</li><li>OVH AI Endpoints</li><li>Routeway</li><li>iFlytek Spark</li><li>Requesty</li><li>IBM watsonx.ai</li><li>BlazeAPI</li><li>Tavily</li></ul>
-        <ul class="rail"><li>Cerebras</li><li>NVIDIA NIM</li><li>HuggingFace Router</li><li>Pollinations</li><li>Kilo Gateway</li><li>Agnes AI</li><li>AI Horde</li><li>Baidu Qianfan</li><li>Aion Labs</li><li>Meta Model API</li><li>Nous Portal</li><li>Exa</li></ul>
+        <ul class="rail"><li>Groq</li><li>Mistral</li><li>Cohere</li><li>Zhipu AI</li><li>SiliconFlow</li><li>LLM7</li><li>Reka</li><li>LongCat</li><li>Volcengine Ark</li><li>SEA-LION</li><li>Puter</li><li>Arli AI</li><li class="echo" aria-hidden="true">Groq</li><li class="echo" aria-hidden="true">Mistral</li><li class="echo" aria-hidden="true">Cohere</li><li class="echo" aria-hidden="true">Zhipu AI</li><li class="echo" aria-hidden="true">SiliconFlow</li><li class="echo" aria-hidden="true">LLM7</li><li class="echo" aria-hidden="true">Reka</li><li class="echo" aria-hidden="true">LongCat</li><li class="echo" aria-hidden="true">Volcengine Ark</li><li class="echo" aria-hidden="true">SEA-LION</li><li class="echo" aria-hidden="true">Puter</li><li class="echo" aria-hidden="true">Arli AI</li></ul>
+        <ul class="rail"><li>Google AI Studio</li><li>OpenRouter</li><li>Cloudflare Workers AI</li><li>Ollama Cloud</li><li>ModelScope</li><li>OVH AI Endpoints</li><li>Routeway</li><li>iFlytek Spark</li><li>Requesty</li><li>IBM watsonx.ai</li><li>BlazeAPI</li><li>Tavily</li><li class="echo" aria-hidden="true">Google AI Studio</li><li class="echo" aria-hidden="true">OpenRouter</li><li class="echo" aria-hidden="true">Cloudflare Workers AI</li><li class="echo" aria-hidden="true">Ollama Cloud</li><li class="echo" aria-hidden="true">ModelScope</li><li class="echo" aria-hidden="true">OVH AI Endpoints</li><li class="echo" aria-hidden="true">Routeway</li><li class="echo" aria-hidden="true">iFlytek Spark</li><li class="echo" aria-hidden="true">Requesty</li><li class="echo" aria-hidden="true">IBM watsonx.ai</li><li class="echo" aria-hidden="true">BlazeAPI</li><li class="echo" aria-hidden="true">Tavily</li></ul>
+        <ul class="rail"><li>Cerebras</li><li>NVIDIA NIM</li><li>HuggingFace Router</li><li>Pollinations</li><li>Kilo Gateway</li><li>Agnes AI</li><li>AI Horde</li><li>Baidu Qianfan</li><li>Aion Labs</li><li>Meta Model API</li><li>Nous Portal</li><li>Exa</li><li class="echo" aria-hidden="true">Cerebras</li><li class="echo" aria-hidden="true">NVIDIA NIM</li><li class="echo" aria-hidden="true">HuggingFace Router</li><li class="echo" aria-hidden="true">Pollinations</li><li class="echo" aria-hidden="true">Kilo Gateway</li><li class="echo" aria-hidden="true">Agnes AI</li><li class="echo" aria-hidden="true">AI Horde</li><li class="echo" aria-hidden="true">Baidu Qianfan</li><li class="echo" aria-hidden="true">Aion Labs</li><li class="echo" aria-hidden="true">Meta Model API</li><li class="echo" aria-hidden="true">Nous Portal</li><li class="echo" aria-hidden="true">Exa</li></ul>
       </div>
     </section>
 
@@ -77,9 +81,9 @@ docker compose up -d --build</code></pre>
       <div class="stage">
         <h2 id="tour-title">See what your free quota is doing.</h2>
         <div class="screens">
-          <figure><img src="img/keys.webp" alt="The Keys page listing seven connected providers" width="2880" height="1800" loading="lazy"><figcaption>Add a key for each provider you have signed up to.</figcaption></figure>
-          <figure><img src="img/models.webp" alt="The Models page with the monthly token budget and routing strategy" width="2880" height="1800" loading="lazy"><figcaption>Watch the token budget and choose how requests are routed.</figcaption></figure>
-          <figure><img src="img/playground.webp" alt="The Playground with model and sampling settings" width="2880" height="1800" loading="lazy"><figcaption>Try any model in the Playground before you wire up your app.</figcaption></figure>
+          <figure><picture><source media="(max-width: 600px)" srcset="img/keys-narrow.webp" width="840" height="1040"><img src="img/keys.webp" alt="The Keys page listing seven connected providers" width="2880" height="1800" loading="lazy"></picture><figcaption>Add a key for each provider you have signed up to.</figcaption></figure>
+          <figure><picture><source media="(max-width: 600px)" srcset="img/models-narrow.webp" width="840" height="1040"><img src="img/models.webp" alt="The Models page with the monthly token budget and routing strategy" width="2880" height="1800" loading="lazy"></picture><figcaption>Watch the token budget and choose how requests are routed.</figcaption></figure>
+          <figure><picture><source media="(max-width: 600px)" srcset="img/playground-narrow.webp" width="840" height="1040"><img src="img/playground.webp" alt="The Playground with model and sampling settings" width="2880" height="1800" loading="lazy"></picture><figcaption>Try any model in the Playground before you wire up your app.</figcaption></figure>
         </div>
       </div>
     </section>
@@ -133,8 +137,13 @@ docker compose up -d --build</code></pre>
         <ol class="steps">
           <li data-reveal>
             <h3>Start it</h3>
-            <p>Run the three commands at the top of this page. You need Git, Docker and OpenSSL.</p>
-            <pre tabindex="0"><code>docker compose up -d --build</code></pre>
+            <p>You need Git, Docker and OpenSSL.</p>
+            <div class="install">
+              <pre tabindex="0"><code data-commands>git clone https://github.com/librepool/librepool.git &amp;&amp; cd librepool
+printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$(openssl rand -hex 32)" &gt; .env
+docker compose up -d --build</code></pre>
+              <button type="button" data-copy hidden aria-live="polite">Copy commands</button>
+            </div>
           </li>
           <li data-reveal>
             <h3>Add a key</h3>
@@ -144,7 +153,9 @@ docker compose up -d --build</code></pre>
           <li data-reveal>
             <h3>Point your app at it</h3>
             <p>Use your unified key with any OpenAI client.</p>
-            <pre tabindex="0"><code>OpenAI(
+            <pre tabindex="0"><code>from openai import OpenAI
+
+OpenAI(
   base_url="http://localhost:3001/v1",
   api_key="librepool-your-unified-key",
 ).chat.completions.create(model="auto", ...)</code></pre>
@@ -160,7 +171,7 @@ docker compose up -d --build</code></pre>
           <li><img src="img/tools/claude-code.png" alt="" width="44" height="44" loading="lazy">Claude Code</li>
           <li><img src="img/tools/codex.png" alt="" width="44" height="44" loading="lazy">Codex CLI</li>
           <li><img src="img/tools/gemini-cli.png" alt="" width="44" height="44" loading="lazy">Gemini CLI</li>
-          <li><img src="img/tools/cursor.png" alt="" width="44" height="44" loading="lazy">Cursor</li>
+          <li><img src="img/tools/cursor.png" alt="" width="44" height="44" loading="lazy">Cursor*</li>
           <li><img src="img/tools/cline.png" alt="" width="44" height="44" loading="lazy">Cline</li>
           <li><img src="img/tools/roo-code.png" alt="" width="44" height="44" loading="lazy">Roo Code</li>
           <li><img src="img/tools/opencode.png" alt="" width="44" height="44" loading="lazy">OpenCode</li>
@@ -173,6 +184,7 @@ docker compose up -d --build</code></pre>
           <li><img src="img/tools/zed.png" alt="" width="44" height="44" loading="lazy">Zed</li>
           <li><img src="img/tools/jetbrains.png" alt="" width="44" height="44" loading="lazy">JetBrains AI</li>
         </ul>
+        <p class="note">* Cursor needs a public HTTPS address, so it cannot use localhost.</p>
       </div>
     </section>
 

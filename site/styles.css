@@ -8,6 +8,7 @@
   --signal-ink: #1c1400;
   --blocked: #ff7a7a;
   --through: #52d6c4;
+  --focus: var(--signal);
   color-scheme: dark;
 }
 :root.light {
@@ -18,6 +19,7 @@
   --route: #b9c3e4;
   --blocked: #b3261e;
   --through: #0b6e62;
+  --focus: #8a5600;
   color-scheme: light;
 }
 *, *::before { box-sizing: border-box; margin: 0; padding: 0; }
@@ -42,7 +44,7 @@ button {
   cursor: pointer;
 }
 button[hidden] { display: none; }
-:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 .top, .stage, .hero-copy { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
 .top { display: flex; justify-content: space-between; align-items: center; padding-block: 1.1rem; }
@@ -62,6 +64,8 @@ button[hidden] { display: none; }
   font: 0.875rem/1.9 ui-monospace, "SF Mono", Menlo, monospace;
 }
 .install button { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); font-weight: 650; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.buttons .button { font-size: 0.95rem; padding: 0.4rem 1rem; }
 .hero-shot { display: block; width: 100%; height: auto; margin-top: 3rem; border-radius: 16px; border: 2px solid var(--route); }
 
 .failover .stage { padding-block: clamp(4rem, 10vh, 7rem); }
@@ -89,14 +93,16 @@ button[hidden] { display: none; }
 .b { left: 85%; top: 82%; }
 .badge { font-size: 0.95rem; margin-top: -3.2rem; }
 .limit { left: 85%; top: 18%; color: var(--blocked); opacity: clamp(0, (var(--p, 1) - 0.4) * 20, 1); }
-.answer { left: 85%; top: 82%; color: var(--through); opacity: clamp(0, (var(--p, 1) - 0.84) * 20, 1); }
+.answer { left: 12%; top: 50%; color: var(--through); opacity: clamp(0, (var(--p, 1) - 0.95) * 20, 1); }
 
-/* The request rides four legs: to the pool, out to A, back, out to B. Each --sN runs 0..1 in its own slice of --p. */
+/* The request rides six legs: to the pool, out to A, back, out to B, back, home. Each --sN runs 0..1 in its own slice of --p. */
 .request {
-  --s1: clamp(0, (var(--p, 1) - 0.06) / 0.2, 1);
-  --s2: clamp(0, (var(--p, 1) - 0.28) / 0.14, 1);
-  --s3: clamp(0, (var(--p, 1) - 0.5) / 0.12, 1);
-  --s4: clamp(0, (var(--p, 1) - 0.66) / 0.18, 1);
+  --s1: clamp(0, (var(--p, 1) - 0.05) / 0.18, 1);
+  --s2: clamp(0, (var(--p, 1) - 0.25) / 0.13, 1);
+  --s3: clamp(0, (var(--p, 1) - 0.46) / 0.1, 1);
+  --s4: clamp(0, (var(--p, 1) - 0.59) / 0.14, 1);
+  --s5: clamp(0, (var(--p, 1) - 0.77) / 0.09, 1);
+  --s6: clamp(0, (var(--p, 1) - 0.86) / 0.09, 1);
   position: absolute;
   left: -10px;
   top: -10px;
@@ -106,8 +112,8 @@ button[hidden] { display: none; }
   background: var(--signal);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--signal) 30%, transparent);
   translate:
-    calc(12cqw + 33cqw * var(--s1) + 40cqw * (var(--s2) - var(--s3) + var(--s4)))
-    calc(50cqh - 32cqh * (var(--s2) - var(--s3)) + 32cqh * var(--s4));
+    calc(12cqw + 33cqw * (var(--s1) - var(--s6)) + 40cqw * (var(--s2) - var(--s3) + var(--s4) - var(--s5)))
+    calc(50cqh - 32cqh * (var(--s2) - var(--s3)) + 32cqh * (var(--s4) - var(--s5)));
 }
 .captions { list-style: none; display: grid; gap: 0.5rem; color: var(--muted); font-size: 1.25rem; max-width: 46ch; }
 
@@ -115,7 +121,8 @@ button[hidden] { display: none; }
   .stop { font-size: 0.8rem; }
   .badge { font-size: 0.75rem; }
   .app { left: 14%; }
-  .a, .b, .limit, .answer { left: 82%; }
+  .a, .b, .limit { left: 82%; }
+  .answer { left: 14%; }
 }
 
 .wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
@@ -128,8 +135,11 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em;
 .providers { overflow: clip; }
 .count { margin-bottom: 1.5rem; font: 800 clamp(8rem, 30vw, 24rem) / 0.9 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; letter-spacing: -0.05em; color: var(--signal); font-variant-numeric: tabular-nums; }
 :root.light .count { color: #a86500; }
-.rails { margin-top: 3.5rem; display: grid; gap: 0.9rem; }
-.rail { list-style: none; display: flex; flex-wrap: wrap; gap: 0.9rem; justify-content: center; }
+:root.light .meter { background: #e6eaf7; }
+:root.light .meter i { background: #a86500; }
+.rails { margin-top: 3.5rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.9rem; padding-inline: 1.25rem; }
+.rail { display: contents; list-style: none; }
+.rail li.echo { display: none; }
 .rail li { border: 2px solid var(--route); border-radius: 999px; padding: 0.45rem 1.15rem; white-space: nowrap; }
 
 /* Dashboard tour. */
@@ -166,16 +176,17 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em;
 .art-sticky .art { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
 .art .bubble.reply { align-self: flex-end; border-color: var(--through); }
 
-.steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 3rem; }
+.steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 4.5rem; }
 .steps li { counter-increment: step; border-top: 8px solid var(--route); padding-top: 2rem; position: relative; }
 .steps li::before { content: counter(step); position: absolute; top: -26px; left: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); border: 5px solid var(--signal); font-weight: 750; }
 .steps p { color: var(--muted); margin-bottom: 1rem; }
-.steps pre { overflow-x: auto; background: var(--surface); border-radius: 14px; padding: 0.9rem 1rem; font-size: 0.85rem; line-height: 1.8; }
+.steps pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border-radius: 14px; padding: 0.9rem 1rem; font-size: 0.85rem; line-height: 1.8; }
 
-.grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.9rem; margin-top: 3rem; }
-.grid li { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; background: var(--surface); border-radius: 18px; padding: 1.25rem 0.5rem; font-size: 0.95rem; font-weight: 600; }
+.grid { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.9rem; margin-top: 3rem; }
+.grid li { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; background: var(--surface); border-radius: 18px; padding: 1.25rem 0.5rem; font-size: 0.95rem; font-weight: 600; }
 .grid img { border-radius: 10px; background: #fff; padding: 4px; }
 
+.note { margin-top: 1rem; color: var(--muted); font-size: 0.95rem; }
 .closing { text-align: center; }
 .closing h2 { margin-inline: auto; }
 .actions { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 2.25rem; }
@@ -188,29 +199,42 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em;
   .card.wide { grid-column: auto; }
   .steps { gap: 2.5rem; }
   .rail li:nth-child(n + 5) { display: none; } /* a sample is enough on a phone */
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .install pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .top nav { gap: 0.75rem; }
+  .top nav button { white-space: nowrap; padding-inline: 0.7rem; }
+  .nav-github { display: none; } /* the hero has its own GitHub button */
 }
 
 /* Motion: only when the script says there is room and permission. */
 .motion .hero { height: 300vh; }
 .motion .hero .stage { position: sticky; top: 0; width: 100%; height: 100vh; padding: 0; overflow: clip; }
+/* The copy leaves upwards as fast as the screenshot arrives, so the two never overlap. */
 .motion .hero-copy {
   width: min(1120px, 100% - 2.5rem);
-  padding-top: 7vh;
+  padding-top: 4vh;
   transform-origin: left top;
-  opacity: clamp(0, 1 - var(--p, 0) * 3.4, 1);
-  transform: translateY(calc(var(--p, 0) * -14vh)) scale(calc(1 - var(--p, 0) * 0.2));
+  opacity: clamp(0, 1 - var(--p, 0) * 4, 1);
+  transform: translateY(calc(var(--p, 0) * var(--copy, 70vh) * -2.3)) scale(calc(1 - var(--p, 0) * 0.2));
 }
-/* The screenshot rises from the bottom edge, fills the screen, then keeps coming until you are reading it. */
+.motion h1 { font-size: min(clamp(2.6rem, 7.5vw, 6rem), 12vh); }
+/* The screenshot starts just under the copy, centres itself, then keeps coming until you are reading it.
+   script sets --copy to where the hero copy ends. */
 .motion .hero-shot {
   --in: clamp(0, var(--p, 0) / 0.45, 1);
   --zoom: clamp(0, (var(--p, 0) - 0.5) / 0.42, 1);
+  --width: min(1600px, 92vw, 150vh);
+  --top: max(2vh, (100vh - var(--width) * 0.625) / 2);
   position: absolute;
-  top: 2vh;
+  top: var(--top);
   left: 50%;
   margin: 0;
-  width: min(1320px, 92vw, 150vh);
+  width: var(--width);
   transform-origin: 50% 28%;
-  transform: translate(-50%, calc((1 - var(--in)) * (98vh - 170px))) scale(calc(0.9 + var(--in) * 0.1 + var(--zoom) * 0.45));
+  transform: translate(-50%, calc((1 - var(--in)) * (var(--copy, 70vh) + 2rem - var(--top)))) scale(calc(0.9 + var(--in) * 0.1 + var(--zoom) * 0.33));
 }
 .motion .failover { height: 340vh; }
 .motion .failover .stage { position: sticky; top: 0; height: 100vh; padding-block: 8vh 0; }
@@ -225,23 +249,26 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em;
 .motion .captions li:nth-child(3) { --from: 0.7; --to: 2; }
 
 /* Providers: alternate rows slide opposite ways with the scroll. */
-.motion .rail { flex-wrap: nowrap; transform: translateX(calc((0.5 - var(--p, 0.5)) * 55vw)); }
-.motion .rail:nth-child(even) { transform: translateX(calc((var(--p, 0.5) - 0.5) * 55vw)); }
+.motion .rails { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; }
+.motion .rail { display: flex; gap: 0.9rem; justify-content: center; transform: translateX(calc((0.5 - var(--p, 0.5)) * 12vw)); }
+.motion .rail:nth-child(even) { transform: translateX(calc((var(--p, 0.5) - 0.5) * 12vw)); }
+.motion .rail li.echo { display: list-item; }
 
-/* Tour: one window stays put while its screens trade places. */
+/* Tour: each screen rises over the one before it, so two are never blended together. */
 .motion .tour { height: 340vh; }
-.motion .tour .stage { position: sticky; top: 0; height: 100vh; padding-block: 4vh 0; }
-.motion .tour h2 { max-width: none; text-align: center; }
-.motion .screens { grid-template: "one" / 1fr; justify-items: center; margin-top: 3vh; gap: 0; }
+.motion .tour .stage { position: sticky; top: 0; width: 100%; height: 100vh; padding-block: 4vh 0; overflow: clip; }
+.motion .tour h2 { max-width: none; text-align: center; margin-inline: 1.25rem; }
+.motion .screens { grid-template: "one" / minmax(0, 1fr); justify-items: center; margin-top: 3vh; gap: 0; }
 .motion .screens figure {
   grid-area: one;
-  width: min(94vw, 114vh);
-  opacity: clamp(0, min((var(--p, 0) - var(--from)) * 12 + 1, (var(--to) - var(--p, 0)) * 12 + 1), 1);
-  transform: scale(calc(0.94 + clamp(0, var(--p, 0) - var(--from), 0.3) * 0.2));
+  width: min(92vw, 114vh);
+  background: var(--bg);
+  padding-bottom: 4rem;
+  transform: translateY(calc((1 - clamp(0, (var(--p, 0) - var(--from)) / 0.14, 1)) * 100vh));
 }
-.motion .screens figure:nth-child(1) { --from: 0; --to: 0.3; }
-.motion .screens figure:nth-child(2) { --from: 0.39; --to: 0.63; }
-.motion .screens figure:nth-child(3) { --from: 0.72; --to: 2; }
+.motion .screens figure:nth-child(1) { --from: -1; }
+.motion .screens figure:nth-child(2) { --from: 0.22; }
+.motion .screens figure:nth-child(3) { --from: 0.6; }
 
 /* Cards, steps and tools arrive once; each card then acts out its feature once. */
 .motion [data-reveal] { transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }

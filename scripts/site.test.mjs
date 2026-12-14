@@ -44,7 +44,7 @@ test('numbers on the page match the README', () => {
 });
 
 test('every local image exists and stays under 400 KB', () => {
-  const images = [...readFileSync(new URL('index.html', site), 'utf8').matchAll(/src="(img\/[^"]+)"/g)].map(m => m[1]);
+  const images = [...readFileSync(new URL('index.html', site), 'utf8').matchAll(/(?:src|srcset)="(img\/[^"]+)"/g)].map(m => m[1]);
   assert.ok(images.length >= 10, `only ${images.length} images`);
   for (const image of images) assert.ok(statSync(new URL(image, site)).size < 400_000, image);
 });
@@ -54,4 +54,16 @@ test('the page works under the Content-Security-Policy it is served with', () =>
   const page = readFileSync(new URL('index.html', site), 'utf8');
   assert.doesNotMatch(page, /\sstyle=|<style|\son\w+=/, 'inline styles and handlers are blocked');
   assert.doesNotMatch(page, /<script(?![^>]*\ssrc=)/, 'inline scripts are blocked');
+});
+
+test('quick start repeats every hero command, so step 1 works on its own', () => {
+  const page = readFileSync(new URL('index.html', site), 'utf8');
+  const [hero, step] = [...page.matchAll(/<code data-commands>([\s\S]*?)<\/code>/g)].map(m => m[1].trim());
+  assert.ok(step, 'step 1 has no copyable commands');
+  assert.equal(step, hero);
+});
+
+test('phones get their own readable screenshots', () => {
+  const page = readFileSync(new URL('index.html', site), 'utf8');
+  assert.equal([...page.matchAll(/<source media="\(max-width: 600px\)" srcset="img\//g)].length, 4);
 });
