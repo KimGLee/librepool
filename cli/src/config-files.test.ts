@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parse } from 'jsonc-parser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 import { applyGeneratedFile, applyGeneratedFiles, renderFile } from './config-files.js';
 
 const temporary: string[] = [];
@@ -219,6 +220,64 @@ describe('safe config writes', () => {
     expect(rendered).toContain('  - name: Existing');
     expect(rendered).toContain('    model: current');
     expect(rendered).not.toContain('    model: old');
+  });
+
+  const continueFile = {
+    path: '/unused',
+    format: 'yaml' as const,
+    content: [
+      '# librepool:start',
+      'name: LibrePool',
+      'version: 1.0.0',
+      'schema: v1',
+      'models:',
+      '  - name: LibrePool',
+      '    provider: openai',
+      '    model: coder',
+      '    apiKey: ${{ secrets.LIBREPOOL_API_KEY }}',
+      '# librepool:end',
+      '',
+    ].join('\n'),
+  };
+
+  it.each(['[]', '[ ] # none yet', '~'])('fills a Continue model list written as `%s`', (empty) => {
+    const existing = `name: Personal\nversion: 2.0.0\nschema: v1\nmodels: ${empty}\nrules:\n  - Keep this rule\n`;
+    const first = renderFile(continueFile, existing);
+    const config = parseYaml(first);
+    expect(config.models.map((model: { name: string }) => model.name)).toEqual(['LibrePool']);
+    expect(config.rules).toEqual(['Keep this rule']);
+    expect(renderFile(continueFile, first)).toBe(first);
+  });
+
+  it('matches the indentation of a Continue model list written at column 0', () => {
+    const existing = [
+      'name: Personal',
+      'version: 2.0.0',
+      'schema: v1',
+      'models:',
+      '- name: Existing',
+      '  provider: ollama',
+      '  roles:',
+      '  - chat',
+      '- name: LibrePool',
+      '  provider: openai',
+      '  model: old',
+      'rules:',
+      '- Keep this rule',
+      '',
+    ].join('\n');
+    const first = renderFile(continueFile, existing);
+    const config = parseYaml(first);
+    expect(config.models).toHaveLength(2);
+    expect(config.models[0]).toEqual({ name: 'Existing', provider: 'ollama', roles: ['chat'] });
+    expect(config.models[1]).toMatchObject({ name: 'LibrePool', model: 'coder' });
+    expect(config.rules).toEqual(['Keep this rule']);
+    expect(renderFile(continueFile, first)).toBe(first);
+  });
+
+  it('refuses to write a Continue config the merge would break', () => {
+    const existing = 'name: Personal\nmodels: [{ name: Existing }]\n';
+    expect(() => renderFile(continueFile, existing)).toThrow(/cannot be merged safely/);
   });
 
   it('replaces generated YAML scalar keys without creating duplicates', () => {

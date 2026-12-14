@@ -192,25 +192,33 @@ function mergeContinueYaml(existing: string, generated: string): string {
     return `${prefix}${existing.trimEnd()}${separator}models:\n${modelLines.join('\n')}\n`;
   }
 
+  // An empty list written on the `models:` line takes no block entries after it.
+  lines[modelsIndex] = lines[modelsIndex]
+    .replace(/^models:[ \t]*(?:\[[ \t]*\]|~|null)(?=[ \t]*(?:#|$))/, 'models:');
   let modelsEnd = modelsIndex + 1;
   while (modelsEnd < lines.length && !topLevelYamlKey(lines[modelsEnd])) modelsEnd += 1;
+  // Our entry has to sit at the user's indentation, or the list no longer parses.
+  const indent = lines.slice(modelsIndex + 1, modelsEnd)
+    .map(line => line.match(/^([ \t]*)-(?:\s|$)/)?.[1])
+    .find(found => found !== undefined) ?? '  ';
+  const entryLines = modelLines.map(line => line.replace(/^ {2}/, indent));
+  const nextEntry = new RegExp(`^${indent}-\\s`);
+  const ownEntry = new RegExp(`^${indent}-\\s+name:\\s+["']?LibrePool["']?\\s*$`);
   const entryStart = lines.findIndex(
-    (line, index) => index > modelsIndex
-      && index < modelsEnd
-      && /^\s{2}-\s+name:\s+["']?LibrePool["']?\s*$/.test(line),
+    (line, index) => index > modelsIndex && index < modelsEnd && ownEntry.test(line),
   );
   if (entryStart >= 0) {
     let entryEnd = entryStart + 1;
     while (
       entryEnd < modelsEnd
-      && !/^\s{2}-\s+/.test(lines[entryEnd])
+      && !nextEntry.test(lines[entryEnd])
       && !topLevelYamlKey(lines[entryEnd])
     ) {
       entryEnd += 1;
     }
-    lines.splice(entryStart, entryEnd - entryStart, ...modelLines);
+    lines.splice(entryStart, entryEnd - entryStart, ...entryLines);
   } else {
-    lines.splice(modelsEnd, 0, ...modelLines);
+    lines.splice(modelsEnd, 0, ...entryLines);
   }
   if (missingHeader.length) lines = [...missingHeader, ...lines];
   return `${lines.join('\n').replace(/\n+$/, '')}\n`;
@@ -219,7 +227,12 @@ function mergeContinueYaml(existing: string, generated: string): string {
 function mergeYaml(existing: string, generated: string): string {
   if (/^name: LibrePool$/m.test(generated) && /^models:$/m.test(generated)) {
     const withoutOldBlock = existing.replace(markerPattern(), '').trimEnd();
-    return mergeContinueYaml(withoutOldBlock, generated);
+    const merged = mergeContinueYaml(withoutOldBlock, generated);
+    // A layout the line merge does not understand must keep the user's file, not break it.
+    if (parseDocument(merged).errors.length) {
+      throw new Error('Existing Continue config cannot be merged safely');
+    }
+    return merged;
   }
   if (!existing.trim()) return generated;
   if (/^# librepool:start$/m.test(existing)) return mergeMarked(existing, generated);
