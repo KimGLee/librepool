@@ -17,8 +17,6 @@
 この翻訳は英語版より遅れることがあります。最新の内容は英語の README を参照してください。
 
 <p align="center">
-  <a href="https://github.com/librepool/librepool/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="macOS 版をダウンロード"></a>
-  <a href="https://github.com/librepool/librepool/releases/latest"><img src="repo-assets/badges/windows.svg" height="48" alt="Windows 版をダウンロード"></a>
   <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker.svg" height="48" alt="Docker でセルフホスト"></a>
 </p>
 

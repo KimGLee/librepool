@@ -15,8 +15,6 @@ Aggregate free tiers from dozens of providers, plus custom OpenAI-compatible cha
 **English** · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · [Português (Brasil)](README.pt-BR.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
 
 <p align="center">
-  <a href="https://github.com/librepool/librepool/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
-  <a href="https://github.com/librepool/librepool/releases/latest"><img src="repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
   <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
 </p>
 
@@ -122,7 +120,7 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 
 
 - **Every OpenAI-style surface** — `/v1/chat/completions`, `/v1/responses` (what Codex CLI needs), `/v1/completions` (editor ghost-text autocomplete), `/v1/images/generations`, `/v1/videos/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/embeddings`, and `/v1/models` — streaming and non-streaming, from the official SDKs or any OpenAI-compatible client. [API reference →](docs/en/api/01-rest-api.md)
-- **Anthropic Messages API** — `/v1/messages` speaks Anthropic's wire format over the same router, so **Claude Code** and the official Anthropic SDKs run against your free pool. [Details →](docs/en/api/01-rest-api.md#anthropic--claude-clients) Claude model names are routing aliases, not proof that Anthropic-hosted Claude generated the reply. By default, a free model from your pool writes the answer unless you pin a family to a provider that serves a real Claude model. The Anthropic response `model` field reports the model selected for the successful route. `X-Routed-Via` adds the provider/model pair. [@Claven07](https://github.com/Claven07) contributed [served-model reporting](https://github.com/librepool/librepool/pull/2320) following [@hamzamas002022-wq’s report](https://github.com/librepool/librepool/issues/2257).
+- **Anthropic Messages API** — `/v1/messages` speaks Anthropic's wire format over the same router, so **Claude Code** and the official Anthropic SDKs run against your free pool. [Details →](docs/en/api/01-rest-api.md#anthropic--claude-clients) Claude model names are routing aliases, not proof that Anthropic-hosted Claude generated the reply. By default, a free model from your pool writes the answer unless you pin a family to a provider that serves a real Claude model. The Anthropic response `model` field reports the model selected for the successful route. `X-Routed-Via` adds the provider/model pair. [@Claven07](https://github.com/Claven07) contributed [served-model reporting](https://github.com/tashfeenahmed/freellmapi/pull/2320) following [@hamzamas002022-wq’s report](https://github.com/tashfeenahmed/freellmapi/issues/2257).
 - **Native Gemini + Ollama surfaces** — Gemini CLI can use `/v1beta` (`generateContent`, streaming, token counting, models), while opt-in Ollama emulation serves NDJSON chat/generate, tags, metadata, and embeddings for Zed, JetBrains, and other local-model clients.
 - **Fusion (multi-model synthesis)** — request the virtual `fusion` model and the router fans your prompt out to a panel of diverse free models in parallel, then a judge model synthesizes one answer from the drafts. [Details →](docs/en/api/01-rest-api.md#fusion-multi-model-synthesis)
 - **Image, video & speech generation** — `/v1/images/generations`, `/v1/videos/generations`, and `/v1/audio/speech` route across the providers that serve media models; images and speech also accept custom OpenAI-compatible media endpoints. Video jobs are normalized across synchronous and queued providers and return a completed MP4.
@@ -222,7 +220,7 @@ print(completion.choices[0].message.content)
 print("Routed via:", response.headers.get("x-routed-via"))
 ```
 
-Streaming, the `auto:*` routing strategies, tool calling, vision input, Gemini Google Search grounding, embeddings, and the Anthropic Messages surface — with curl and Python examples for each — are all in **[docs/en/api/01-rest-api.md](docs/en/api/01-rest-api.md)**. Every response carries an `X-Routed-Via: <platform>/<model>` header so you can see which provider actually served it. [@Zcross091](https://github.com/Zcross091) contributed the [1min.ai follow-up fix](https://github.com/librepool/librepool/pull/2330) reported by [@missh4undler](https://github.com/librepool/librepool/issues/2315).
+Streaming, the `auto:*` routing strategies, tool calling, vision input, Gemini Google Search grounding, embeddings, and the Anthropic Messages surface — with curl and Python examples for each — are all in **[docs/en/api/01-rest-api.md](docs/en/api/01-rest-api.md)**. Every response carries an `X-Routed-Via: <platform>/<model>` header so you can see which provider actually served it. [@Zcross091](https://github.com/Zcross091) contributed the [1min.ai follow-up fix](https://github.com/tashfeenahmed/freellmapi/pull/2330) reported by [@missh4undler](https://github.com/tashfeenahmed/freellmapi/issues/2315).
 
 ## Screenshots
 
@@ -254,7 +252,7 @@ Request volume, success rate, tokens in and out, average latency, and per-provid
 
 ![One request in, the best free model out — the fallback chain with live scores, cooldowns, and quota tracking](repo-assets/router-flow.png)
 
-One request in, the best free model out: the router picks the highest-priority model with a healthy key that's under all its rate limits, decrypts the key in memory, and calls the provider — on a 429/5xx it cools that key down and retries the next model in your chain. The component walkthrough, routing internals, and operational details live in **[docs/en/architecture/00-high-level-index.md](docs/en/architecture/00-high-level-index.md)**. [@rome-xi](https://github.com/rome-xi) fixed [cross-model cooldowns](https://github.com/librepool/librepool/pull/2310) after [@gladorya’s report](https://github.com/librepool/librepool/issues/2309).
+One request in, the best free model out: the router picks the highest-priority model with a healthy key that's under all its rate limits, decrypts the key in memory, and calls the provider — on a 429/5xx it cools that key down and retries the next model in your chain. The component walkthrough, routing internals, and operational details live in **[docs/en/architecture/00-high-level-index.md](docs/en/architecture/00-high-level-index.md)**. [@rome-xi](https://github.com/rome-xi) fixed [cross-model cooldowns](https://github.com/tashfeenahmed/freellmapi/pull/2310) after [@gladorya’s report](https://github.com/tashfeenahmed/freellmapi/issues/2309).
 
 ## FAQ
 

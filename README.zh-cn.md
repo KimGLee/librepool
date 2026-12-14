@@ -296,4 +296,4 @@ print("Routed via:", resp.headers.get("x-routed-via"))
 
 ---
 
-<sub>本页最初的中文翻译由 [@Robs87](https://github.com/Robs87) 在 [#244](https://github.com/librepool/librepool/pull/244) 中贡献，本版本已针对当前 README 重新翻译。</sub>
+<sub>本页最初的中文翻译由 [@Robs87](https://github.com/Robs87) 在 [#244](https://github.com/tashfeenahmed/freellmapi/pull/244) 中贡献，本版本已针对当前 README 重新翻译。</sub>

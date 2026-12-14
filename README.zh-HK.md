@@ -17,8 +17,6 @@
 呢個翻譯可能會落後，最新內容以英文 README 為準。
 
 <p align="center">
-  <a href="https://github.com/librepool/librepool/releases/latest"><img src="repo-assets/badges/macos.svg" height="48" alt="Download for macOS"></a>
-  <a href="https://github.com/librepool/librepool/releases/latest"><img src="repo-assets/badges/windows.svg" height="48" alt="Download for Windows"></a>
   <a href="docs/en/install/01-install.md#docker-compose"><img src="repo-assets/badges/docker.svg" height="48" alt="Self-host with Docker"></a>
 </p>
 
@@ -126,7 +124,7 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 
 
 - **OpenAI 全部介面** —— `/v1/chat/completions`、`/v1/responses`（Codex CLI 要用）、`/v1/completions`（編輯器嘅幽靈文字自動完成）、`/v1/images/generations`、`/v1/videos/generations`、`/v1/audio/speech`、`/v1/audio/transcriptions`、`/v1/embeddings` 同 `/v1/models`，串流同非串流都得，無論係官方 SDK 定任何 OpenAI 兼容客戶端都可以用。[API 參考 →](docs/en/api/01-rest-api.md)
-- **Anthropic Messages API** —— `/v1/messages` 喺同一套路由之上用 Anthropic 嘅協定，所以 **Claude Code** 同官方 Anthropic SDK 可以直接跑喺你嘅免費池。[詳情 →](docs/en/api/01-rest-api.md#anthropic--claude-clients) Claude 模型名只係路由別名，並唔代表回覆係由 Anthropic 託管嘅 Claude 生成。預設情況下，係由你免費池入面嘅免費模型寫答案，除非你將某個系列固定去一個提供真正 Claude 模型嘅供應商。Anthropic 回應入面嘅 `model` 欄位會顯示成功路由所揀嘅模型。`X-Routed-Via` 會再加上供應商／模型配對。[@Claven07](https://github.com/Claven07) 貢獻咗[實際服務模型回報](https://github.com/librepool/librepool/pull/2320)，起因係 [@hamzamas002022-wq 嘅回報](https://github.com/librepool/librepool/issues/2257)。
+- **Anthropic Messages API** —— `/v1/messages` 喺同一套路由之上用 Anthropic 嘅協定，所以 **Claude Code** 同官方 Anthropic SDK 可以直接跑喺你嘅免費池。[詳情 →](docs/en/api/01-rest-api.md#anthropic--claude-clients) Claude 模型名只係路由別名，並唔代表回覆係由 Anthropic 託管嘅 Claude 生成。預設情況下，係由你免費池入面嘅免費模型寫答案，除非你將某個系列固定去一個提供真正 Claude 模型嘅供應商。Anthropic 回應入面嘅 `model` 欄位會顯示成功路由所揀嘅模型。`X-Routed-Via` 會再加上供應商／模型配對。[@Claven07](https://github.com/Claven07) 貢獻咗[實際服務模型回報](https://github.com/tashfeenahmed/freellmapi/pull/2320)，起因係 [@hamzamas002022-wq 嘅回報](https://github.com/tashfeenahmed/freellmapi/issues/2257)。
 - **原生 Gemini 同 Ollama 介面** —— Gemini CLI 可以用 `/v1beta`（`generateContent`、串流、token 計數、模型清單）；可選嘅 Ollama 模擬則為 Zed、JetBrains 同其他本地模型客戶端提供 NDJSON 嘅 chat/generate、標籤、元資料同嵌入。
 - **Fusion（多模型合成）** —— 請求虛擬模型 `fusion`，路由器會將你嘅提示詞並行派俾一組風格各異嘅免費模型，再由一個評審模型由啲草稿入面合成一個答案。[詳情 →](docs/en/api/01-rest-api.md#fusion-multi-model-synthesis)
 - **圖像、影片同語音生成** —— `/v1/images/generations`、`/v1/videos/generations` 同 `/v1/audio/speech` 會喺提供媒體模型嘅供應商之間路由；圖像同語音亦接受自訂嘅 OpenAI 兼容媒體端點。影片任務會統一同步同排隊式供應商，並交付一個完成嘅 MP4。
@@ -209,7 +207,7 @@ print(completion.choices[0].message.content)
 print("Routed via:", response.headers.get("x-routed-via"))
 ```
 
-串流、`auto:*` 路由策略、工具呼叫、視覺輸入、Gemini 嘅 Google Search grounding、嵌入，以及 Anthropic Messages 介面 —— 連同各自嘅 curl 同 Python 例子 —— 全部都喺 **[docs/en/api/01-rest-api.md](docs/en/api/01-rest-api.md)**。每個回應都會帶一個 `X-Routed-Via: <platform>/<model>` 標頭，等你睇到實際係邊家供應商處理。[@Zcross091](https://github.com/Zcross091) 貢獻咗 [1min.ai 後續修正](https://github.com/librepool/librepool/pull/2330)，由 [@missh4undler](https://github.com/librepool/librepool/issues/2315) 回報。
+串流、`auto:*` 路由策略、工具呼叫、視覺輸入、Gemini 嘅 Google Search grounding、嵌入，以及 Anthropic Messages 介面 —— 連同各自嘅 curl 同 Python 例子 —— 全部都喺 **[docs/en/api/01-rest-api.md](docs/en/api/01-rest-api.md)**。每個回應都會帶一個 `X-Routed-Via: <platform>/<model>` 標頭，等你睇到實際係邊家供應商處理。[@Zcross091](https://github.com/Zcross091) 貢獻咗 [1min.ai 後續修正](https://github.com/tashfeenahmed/freellmapi/pull/2330)，由 [@missh4undler](https://github.com/tashfeenahmed/freellmapi/issues/2315) 回報。
 
 ## 截圖
 
@@ -241,7 +239,7 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 ![一個請求入，最啱嘅免費模型出 —— 附即時評分、冷卻同額度追蹤嘅回退鏈](repo-assets/router-flow.png)
 
-一個請求入，最啱嘅免費模型出：路由器會揀出優先級最高、密鑰健康而且未超出任何限流嘅模型，喺記憶體入面解密密鑰，再呼叫供應商 —— 遇到 429/5xx 就會令嗰個密鑰進入冷卻，然後重試你條鏈上嘅下一個模型。組件導覽、路由內部實現同營運細節都喺 **[docs/en/architecture/00-high-level-index.md](docs/en/architecture/00-high-level-index.md)**。[@rome-xi](https://github.com/rome-xi) 修正咗[跨模型冷卻](https://github.com/librepool/librepool/pull/2310)，起因係 [@gladorya 嘅回報](https://github.com/librepool/librepool/issues/2309)。
+一個請求入，最啱嘅免費模型出：路由器會揀出優先級最高、密鑰健康而且未超出任何限流嘅模型，喺記憶體入面解密密鑰，再呼叫供應商 —— 遇到 429/5xx 就會令嗰個密鑰進入冷卻，然後重試你條鏈上嘅下一個模型。組件導覽、路由內部實現同營運細節都喺 **[docs/en/architecture/00-high-level-index.md](docs/en/architecture/00-high-level-index.md)**。[@rome-xi](https://github.com/rome-xi) 修正咗[跨模型冷卻](https://github.com/tashfeenahmed/freellmapi/pull/2310)，起因係 [@gladorya 嘅回報](https://github.com/tashfeenahmed/freellmapi/issues/2309)。
 
 ## 常見問題
 
@@ -273,7 +271,7 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 ### 貢獻者
 
-[@jcole666](https://github.com/jcole666) 喺 [@gladorya 測試過四個 Brave 方案](https://github.com/librepool/librepool/issues/2324)之後，貢獻咗 [Brave Search 密鑰驗證](https://github.com/librepool/librepool/pull/2331)。
+[@jcole666](https://github.com/jcole666) 喺 [@gladorya 測試過四個 Brave 方案](https://github.com/tashfeenahmed/freellmapi/issues/2324)之後，貢獻咗 [Brave Search 密鑰驗證](https://github.com/tashfeenahmed/freellmapi/pull/2331)。
 
 貢獻者頭像牆維護喺[英文 README](README.md#contributors) 入面。佢差唔多每次合併都會變，所以淨係保留一份，唔喺各語言版本重複。
 
