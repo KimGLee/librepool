@@ -4,9 +4,14 @@
 // install went ahead anyway. A quit after a failed Restart-button backup also
 // installed, because before-quit skips the backup once the phase is 'error'.
 // Neither path may install without a backup.
+//
+// On macOS the quit-time install cannot be called off once Squirrel.Mac holds
+// the update, so there only the Restart button installs (#12).
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { nativeStrings, NATIVE_LOCALES } from '../i18n.js';
 
-const { events, appEvents, autoUpdater } = vi.hoisted(() => {
+const { events, appEvents, autoUpdater, notices } = vi.hoisted(() => {
+  const notices: Array<{ body: string }> = [];
   const events = new Map<string, (...args: unknown[]) => void>();
   const appEvents = new Map<string, (...args: unknown[]) => void>();
   const autoUpdater = {
@@ -18,7 +23,7 @@ const { events, appEvents, autoUpdater } = vi.hoisted(() => {
     downloadUpdate: vi.fn(),
     quitAndInstall: vi.fn(),
   };
-  return { events, appEvents, autoUpdater };
+  return { events, appEvents, autoUpdater, notices };
 });
 
 vi.mock('electron', () => ({
@@ -31,7 +36,11 @@ vi.mock('electron', () => ({
   },
   BrowserWindow: { fromWebContents: vi.fn(() => null), getAllWindows: vi.fn(() => []) },
   dialog: { showMessageBox: vi.fn(async () => ({ response: 0 })) },
-  Notification: class { static isSupported() { return false; } show() {} },
+  Notification: class {
+    static isSupported() { return true; }
+    constructor(options: { body: string }) { notices.push(options); }
+    show() {}
+  },
   shell: { openExternal: vi.fn(async () => {}) },
 }));
 
@@ -56,19 +65,35 @@ function downloadAndQuit(): void {
   appEvents.get('before-quit')?.();
 }
 
+const hostPlatform = process.platform;
+const setPlatform = (value: NodeJS.Platform) => Object.defineProperty(process, 'platform', { value });
+const nextTick = () => new Promise(resolve => setImmediate(resolve));
+
+beforeEach(() => {
+  // A dev build only gets an updater when a test feed is configured.
+  process.env.LIBREPOOL_UPDATE_FEED = 'http://127.0.0.1:8099/';
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+});
+afterEach(async () => {
+  // Let a Restart's deferred quitAndInstall land in the test that asked for it.
+  await nextTick();
+  setPlatform(hostPlatform);
+  delete process.env.LIBREPOOL_UPDATE_FEED;
+  events.clear();
+  appEvents.clear();
+  notices.length = 0;
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+});
+
 describe('the quit-time install needs the same backup as the Restart button (#2387)', () => {
-  beforeEach(() => {
-    // A dev build only gets an updater when a test feed is configured.
-    process.env.LIBREPOOL_UPDATE_FEED = 'http://127.0.0.1:8099/';
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(console, 'log').mockImplementation(() => {});
-  });
-  afterEach(() => {
-    delete process.env.LIBREPOOL_UPDATE_FEED;
-    events.clear();
-    appEvents.clear();
-    vi.restoreAllMocks();
-    vi.clearAllMocks();
+  beforeEach(() => setPlatform('win32'));
+
+  it('says in its notice that the update also installs on quit', async () => {
+    await start(() => 'librepool-backup.db');
+    events.get('update-downloaded')?.({ version: '9.9.9' });
+    expect(notices.at(-1)?.body).toBe(nativeStrings('en').updateReadyBody);
   });
 
   it('turns the quit-time install off when the backup throws', async () => {
@@ -107,5 +132,56 @@ describe('the quit-time install needs the same backup as the Restart button (#23
     appEvents.get('before-quit')?.();
     expect(backup).toHaveBeenCalledTimes(1);
     expect(autoUpdater.autoInstallOnAppQuit).toBe(true);
+  });
+});
+
+describe('on macOS only the Restart button installs (#12)', () => {
+  beforeEach(() => setPlatform('darwin'));
+
+  it('never hands the update to the quit-time install, so takes no backup on quit', async () => {
+    const backup = vi.fn(() => 'librepool-backup.db');
+    await start(backup);
+    downloadAndQuit();
+    expect(autoUpdater.autoInstallOnAppQuit).toBe(false);
+    expect(backup).not.toHaveBeenCalled();
+  });
+
+  it('does not promise an install on quit', async () => {
+    await start(() => 'librepool-backup.db');
+    events.get('update-downloaded')?.({ version: '9.9.9' });
+    expect(notices.at(-1)?.body).toBe('Restart LibrePool to finish updating.');
+  });
+
+  it('backs up and installs once, however often Restart is pressed', async () => {
+    const backup = vi.fn(() => 'librepool-backup.db');
+    const updater = await start(backup);
+    events.get('update-downloaded')?.({ version: '9.9.9' });
+    await updater.installUpdate();
+    await updater.installUpdate();
+    await nextTick();
+    expect(backup).toHaveBeenCalledTimes(1);
+    expect(autoUpdater.quitAndInstall).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets Restart work again for an update fetched after a failed install', async () => {
+    const updater = await start(() => 'librepool-backup.db');
+    events.get('update-downloaded')?.({ version: '9.9.9' });
+    await updater.installUpdate();
+    await nextTick();
+    events.get('error')?.(new Error('code signature did not pass validation'));
+    expect(updater.getUpdateState()).toMatchObject({ phase: 'error', during: 'install' });
+    events.get('update-downloaded')?.({ version: '9.9.10' });
+    await updater.installUpdate();
+    await nextTick();
+    expect(autoUpdater.quitAndInstall).toHaveBeenCalledTimes(2);
+  });
+
+  it('has a restart-only notice in every language', () => {
+    for (const locale of NATIVE_LOCALES) {
+      const { updateReadyBody, updateReadyBodyRestartOnly } = nativeStrings(locale);
+      expect(updateReadyBodyRestartOnly, locale).toBeTruthy();
+      expect(updateReadyBody.startsWith(`${updateReadyBodyRestartOnly}`), locale).toBe(true);
+      expect(updateReadyBody, locale).not.toBe(updateReadyBodyRestartOnly);
+    }
   });
 });
