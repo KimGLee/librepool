@@ -61,6 +61,7 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateFailed: "Update failed",
     updateReadyTitle: "LibrePool v{version} is ready to install",
     updateReadyBody: "Restart LibrePool to finish updating. It also installs the next time you quit.",
+    updateReadyBodyRestartOnly: "To finish updating, use “Restart to Update”. Quitting alone does not install it.",
     restartToUpdate: "Restart Now",
   },
   'zh-CN': {
@@ -100,6 +101,7 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateFailed: "更新失败",
     updateReadyTitle: "LibrePool v{version} 已可安装",
     updateReadyBody: "重启 LibrePool 以完成更新。下次退出时也会自动安装。",
+    updateReadyBodyRestartOnly: "要完成更新，请使用“重启以更新”。仅退出应用不会安装更新。",
     restartToUpdate: "立即重启",
   },
   fr: {
@@ -139,6 +141,7 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateFailed: "Échec de la mise à jour",
     updateReadyTitle: "LibrePool v{version} est prête à être installée",
     updateReadyBody: "Redémarrez LibrePool pour terminer la mise à jour. Elle s’installe aussi à la prochaine fermeture.",
+    updateReadyBodyRestartOnly: "Pour terminer la mise à jour, utilisez « Redémarrer pour mettre à jour ». Quitter l’application ne l’installe pas.",
     restartToUpdate: "Redémarrer maintenant",
   },
   es: {
@@ -178,6 +181,7 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateFailed: "La actualización falló",
     updateReadyTitle: "LibrePool v{version} está lista para instalarse",
     updateReadyBody: "Reinicia LibrePool para terminar de actualizar. También se instala la próxima vez que salgas.",
+    updateReadyBodyRestartOnly: "Para terminar de actualizar, usa «Reiniciar para actualizar». Con solo salir no se instala.",
     restartToUpdate: "Reiniciar ahora",
   },
   'pt-BR': {
@@ -217,6 +221,7 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateFailed: "Falha na atualização",
     updateReadyTitle: "LibrePool v{version} está pronto para instalar",
     updateReadyBody: "Reinicie o LibrePool para concluir a atualização. Ela também é instalada na próxima vez que você sair.",
+    updateReadyBodyRestartOnly: "Para concluir a atualização, use “Reiniciar para atualizar”. Apenas sair não a instala.",
     restartToUpdate: "Reiniciar agora",
   },
   it: {
@@ -256,6 +261,7 @@ const STRINGS: Record<NativeLocale, Strings> = {
     updateFailed: "Aggiornamento non riuscito",
     updateReadyTitle: "LibrePool v{version} è pronto per l’installazione",
     updateReadyBody: "Riavvia LibrePool per completare l’aggiornamento. Viene installato anche alla prossima chiusura.",
+    updateReadyBodyRestartOnly: "Per completare l’aggiornamento, usa «Riavvia per aggiornare». La sola chiusura non lo installa.",
     restartToUpdate: "Riavvia ora",
   },
 };

@@ -77,6 +77,9 @@ let stage: 'check' | 'download' | 'install' = 'check';
 // Set once the pre-install backup for the downloaded update has been written,
 // so the Restart button and the quit that follows don't write it twice.
 let backedUp = false;
+// Set once Restart has handed over to electron-updater. On macOS Squirrel.Mac
+// still has to fetch the update then, so the app stays open a little longer.
+let installing = false;
 // What useAppProxy last handed the session, so an unchanged setting is not
 // re-applied (setProxy also drops the session's open connections).
 let appliedProxy: string | null = null;
@@ -116,6 +119,11 @@ function message(err: unknown): string {
   return text.split('\n')[0].slice(0, 300);
 }
 
+// Only promise an install on quit where one will happen.
+function readyBody(locale: NativeLocale): string {
+  return dt(locale, autoUpdater.autoInstallOnAppQuit ? 'updateReadyBody' : 'updateReadyBodyRestartOnly');
+}
+
 export function initUpdater(options: UpdaterHooks): void {
   hooks = options;
   const unsupported = updateSupport({
@@ -140,8 +148,11 @@ export function initUpdater(options: UpdaterHooks): void {
   autoUpdater.logger = console;
   autoUpdater.autoDownload = false;
   // A downloaded update installs on the next ordinary quit as well, so an
-  // update the user never got round to restarting for still lands.
-  autoUpdater.autoInstallOnAppQuit = true;
+  // update the user never got round to restarting for still lands. Not on
+  // macOS: with this on, Squirrel.Mac takes the update as soon as it is
+  // downloaded and installs it whatever happens later, so a failed backup
+  // could not stop it. There only the Restart button installs.
+  autoUpdater.autoInstallOnAppQuit = process.platform !== 'darwin';
 
   autoUpdater.on('checking-for-update', () => setState({ phase: 'checking' }));
   autoUpdater.on('update-not-available', () => setState({ phase: 'current', checkedAt: new Date().toISOString() }));
@@ -154,12 +165,13 @@ export function initUpdater(options: UpdaterHooks): void {
     setState({ phase: 'downloading', version: state.version, percent: Math.floor(progress.percent) });
   });
   autoUpdater.on('update-downloaded', (info) => {
+    installing = false;
     setState({ phase: 'ready', version: info.version });
     if (Notification.isSupported()) {
       const locale = options.getLocale();
       new Notification({
         title: dt(locale, 'updateReadyTitle', { version: info.version }),
-        body: dt(locale, 'updateReadyBody'),
+        body: readyBody(locale),
       }).show();
     }
   });
@@ -175,12 +187,12 @@ export function initUpdater(options: UpdaterHooks): void {
   // A downloaded update also installs on an ordinary quit (autoInstallOnAppQuit);
   // that path must get the same backup the Restart button takes.
   app.on('before-quit', () => {
-    if (state.phase !== 'ready' || backedUp) return;
+    if (!autoUpdater.autoInstallOnAppQuit || state.phase !== 'ready' || backedUp) return;
     try {
       backup();
     } catch (err) {
       // Same rule as installUpdate(). electron-updater re-reads this flag in its
-      // 'quit' handler (Windows and Linux; Squirrel.Mac already has the update).
+      // 'quit' handler. macOS never gets here: the flag starts off there.
       autoUpdater.autoInstallOnAppQuit = false;
       console.warn('[updater] backup before the quit-time install failed; quit-time install turned off:', err);
     }
@@ -248,7 +260,7 @@ function backup(): void {
 
 /** Back the database up, then quit, install and relaunch. */
 export async function installUpdate(): Promise<UpdateState> {
-  if (state.phase !== 'ready') return state;
+  if (state.phase !== 'ready' || installing) return state;
   stage = 'install';
   try {
     backup();
@@ -259,6 +271,7 @@ export async function installUpdate(): Promise<UpdateState> {
     setState({ phase: 'error', during: 'install', message: `Backup before update failed: ${message(err)}` });
     return state;
   }
+  installing = true;
   // Let the IPC reply reach the renderer before the process starts to quit.
   setImmediate(() => autoUpdater.quitAndInstall(false, true));
   return state;
@@ -302,7 +315,7 @@ async function offerRestart(locale: NativeLocale, version: string): Promise<void
   const { response } = await dialog.showMessageBox({
     type: 'info',
     message: dt(locale, 'updateReadyTitle', { version }),
-    detail: dt(locale, 'updateReadyBody'),
+    detail: readyBody(locale),
     buttons: [dt(locale, 'restartToUpdate'), dt(locale, 'later')],
     defaultId: 0,
     cancelId: 1,
