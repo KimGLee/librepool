@@ -91,19 +91,11 @@ jobs:
           npm run build -w cli
           npm run test -w cli
 
+      # Installs what users will download, then runs and starts it. Packing also
+      # builds dist/app, so the server is on disk when the package is staged.
       - name: Smoke-test the packed tarball
         if: steps.version.outputs.should-publish == 'true'
-        run: |
-          set -euo pipefail
-          # Install what subscribers will actually download — catches a `files`
-          # array that omits a runtime import, which `npm test` cannot see.
-          TARBALL=$(cd cli && npm pack --silent --pack-destination "$RUNNER_TEMP")
-          WORKDIR="$RUNNER_TEMP/smoke"
-          mkdir -p "$WORKDIR" && cd "$WORKDIR"
-          npm init -y >/dev/null
-          npm install "$RUNNER_TEMP/$TARBALL" >/dev/null
-          npx librepool --help
-          npx librepool list >/dev/null
+        run: npm run test:cli-package
 
       # No NODE_AUTH_TOKEN: the OIDC credential comes from id-token: write.
       # Provenance is attached automatically under trusted publishing.

@@ -13,6 +13,7 @@ import { credentialSyncNote, nodeSqliteOpener, opencodeDbPath, syncOpencodeCrede
 import { parseContextWindow, resolveLaunchModel, type ResolvedModel } from './models.js';
 import { DOCTOR_TOOLS, diagnose, exitCodeFor, formatReport, type ToolReport } from './doctor.js';
 import { keysHelp, runKeys, type KeyCommandOptions } from './keys.js';
+import { startServer } from './start.js';
 import type { CatalogModel, ContextWindowChoice, GenerateContext } from './types.js';
 
 // Deprecated FreeLLMAPI-era names, accepted for one release (new LIBREPOOL_*
@@ -347,6 +348,8 @@ function help(): string {
     '  launch-codex      Run Codex CLI with provider overrides and injected credentials',
     '                    (both launch commands pass other arguments to the agent;',
     '                    put them after -- to pass a flag this CLI also uses, e.g. --model)',
+    '  start             Run LibrePool on this computer: API and dashboard on port 3001',
+    '                    (data in ~/.librepool; set PORT or HOST to listen elsewhere)',
     '  list              List supported coding agents',
     '  keys              Add, list, remove, or test provider keys (keys --help)',
     '',
@@ -602,6 +605,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     if (command === 'setup-claude') process.stderr.write(CLAUDE_ROUTING_NOTE);
     return 0;
   }
+  if (command === 'start') return startServer();
   if (command === 'doctor') return runDoctor(options);
   if (command === 'launch') return launchClaude(options);
   if (command === 'launch-codex') return launchCodex(options);

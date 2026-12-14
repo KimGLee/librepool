@@ -48,3 +48,9 @@ jobs:
 
       - name: Build workspaces
         run: npm run build
+
+      # Packs the CLI, installs the tarball and starts it, so a server change that
+      # breaks `librepool start` shows up here. `start` needs Node 22 or newer.
+      - name: Start the packed CLI
+        if: matrix.node-version != '20'
+        run: npm run test:cli-package

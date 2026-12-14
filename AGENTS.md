@@ -27,6 +27,7 @@ npm run dev                        # server :3001, dashboard :5173
 npm test                           # bootstrap, hook, server, cli, client (includes check:i18n)
 npm test -w server -- <name>       # one server test file; same with -w cli, -w client
 npm run test:migrations
+npm run test:cli-package           # pack the CLI, install it and start it (CI runs this)
 npm run lint                       # server and cli only
 npm run build
 ```

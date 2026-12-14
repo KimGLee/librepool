@@ -11,10 +11,26 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <your-key>
 No install step, no account. The unified API key comes from your LibrePool
 dashboard (or the tray popover in the desktop app).
 
+## Run LibrePool
+
+```bash
+npx librepool@latest start
+```
+
+Starts the API and dashboard on <http://127.0.0.1:3001>, without Docker or a
+desktop app. Open that address in a browser on the same computer to create your
+account and add provider keys. Press Ctrl+C to stop, and run the same command
+again to start it, with a newer release if there is one.
+
+Your database and the key that encrypts it are in `~/.librepool`, so back up the
+folder as a whole. Set `PORT` or `HOST` to listen elsewhere, and
+`LIBREPOOL_DB_PATH` to keep the database somewhere else.
+
 ## Commands
 
 | Command | Tool |
 | --- | --- |
+| `start` | Run the LibrePool API and dashboard on this computer |
 | `setup-claude` | Claude Code |
 | `setup-codex` | Codex CLI |
 | `setup-cline` | Cline |
@@ -119,8 +135,10 @@ them into the child process environment for that run only.
 
 ## Requirements
 
-Node.js >= 20.18. A running LibrePool gateway
-([install guide](https://github.com/librepool/freellmapi/blob/main/docs/en/install/01-install.md)).
+Node.js >= 20.18. `start` needs Node.js 22 or newer, on 64-bit (x64 or arm64)
+macOS, Windows or Linux. The other commands talk to a running LibrePool
+gateway: `start`, or one from the
+[install guide](https://github.com/librepool/freellmapi/blob/main/docs/en/install/01-install.md).
 
 ## Links
 
