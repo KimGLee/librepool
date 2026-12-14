@@ -4,6 +4,7 @@ import path from 'path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'url';
 import { runMigrationsSync } from './migrate/runner.js';
+import { applyModelPricing } from './model-pricing.js';
 import { initEncryptionKey, isEncryptionKeyInitialized, probeStoredSecrets } from '../lib/crypto.js';
 import { restrictAllToOwner, restrictDirToOwner } from '../lib/file-permissions.js';
 import { nodeSqliteFactory } from './node-sqlite.js';
@@ -89,7 +90,17 @@ export function connectDb(
   }
 
   db = factory(resolvedPath);
-  if (!isMemory) db.pragma('journal_mode = WAL');
+  if (!isMemory) {
+    const walResult = db.pragma('journal_mode = WAL') as unknown;
+    const journalMode = Array.isArray(walResult)
+      ? (walResult[0] as { journal_mode?: unknown } | undefined)?.journal_mode
+      : walResult;
+    // Safe with WAL (no corruption risk; only the last commits can be lost on
+    // power failure) and avoids an fsync per commit on the hot path. Skipped
+    // when WAL did not take effect (some network mounts), where NORMAL with a
+    // rollback journal carries a small corruption risk.
+    if (String(journalMode).toLowerCase() === 'wal') db.pragma('synchronous = NORMAL');
+  }
   db.pragma('foreign_keys = ON');
   // The dashboard and the proxy hot path write concurrently; without a busy
   // timeout the loser of a write race gets SQLITE_BUSY immediately and the
@@ -209,6 +220,9 @@ export function initDb(
   opts?: { ensureDir?: boolean; factory?: DbFactory },
 ): Db {
   const db = connectDb(dbPath, opts);
+  // No tables yet means this is a brand-new install (#1870: no-key providers
+  // are switched on by default for new installs only).
+  const freshDatabase = !db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='migrations'").get();
 
   if (process.env.NODE_ENV !== 'development') {
     runMigrationsSync(db, 'up');
@@ -227,7 +241,18 @@ export function initDb(
     }
   }
 
+  // Re-apply the paid-equivalent price map (analytics "Est. savings") on every
+  // boot, so a release that changes the map reaches existing installs. The
+  // legacy baseline migration applies it once; without this, later map changes
+  // never landed (#2243). It only writes rows the map lists, and nothing else
+  // writes these columns (no dashboard edit, no catalog-sync field).
+  applyModelPricing(db);
+
   if (!isEncryptionKeyInitialized()) initEncryptionKey(db);
+  // Recorded once; later boots keep the first answer. Read by
+  // services/keyless-defaults.ts ('pending' = new install, not yet applied).
+  db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)')
+    .run('keyless_defaults', freshDatabase ? 'pending' : 'skip');
 
   keyStoreDecryptable = probeStoredSecrets(db);
   if (keyStoreDecryptable === false) {

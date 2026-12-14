@@ -22,6 +22,8 @@ export type { UpdateState };
 const { autoUpdater } = electronUpdater;
 
 const RELEASES_URL = 'https://github.com/librepool/freellmapi/releases/latest';
+// The Store's own page for this app: Store installs get their updates there.
+const STORE_URL = 'ms-windows-store://pdp/?productid=9PBN6G8K2B7F';
 const BACKGROUND_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const FIRST_BACKGROUND_CHECK_MS = 60 * 1000;
 
@@ -123,6 +125,8 @@ export function initUpdater(options: UpdaterHooks): void {
     appImage: process.env.APPIMAGE,
     feed: process.env.LIBREPOOL_UPDATE_FEED,
     productName: app.getName(),
+    // Electron sets this when the app runs from an MSIX/AppX package.
+    windowsStore: process.windowsStore === true,
   });
   if (unsupported) {
     state = unsupported;
@@ -199,7 +203,15 @@ export function checkForUpdates(): Promise<UpdateState> {
   // an unreachable feed used to leave this pending forever (#1666).
   inFlight ??= withCheckTimeout(useAppProxy(), 'applying the update proxy')
     .then(() => withCheckTimeout(autoUpdater.checkForUpdates(), 'checking for updates'))
-    .then(() => state)
+    .then(() => {
+      // Every surface shows 'idle' and 'checking' as a spinner, so a settled
+      // check must not leave the state there (#2168). electron-updater resolves
+      // with null and no event at all when it counts itself inactive.
+      if (state.phase === 'idle' || state.phase === 'checking') {
+        setState({ phase: 'error', during: 'check', message: 'The update check ended without an answer' });
+      }
+      return state;
+    })
     .catch((err) => {
       setState({ phase: 'error', during: 'check', message: message(err) });
       return state;
@@ -251,7 +263,7 @@ export async function installUpdate(): Promise<UpdateState> {
 export async function checkFromTray(): Promise<void> {
   const locale = hooks?.getLocale() ?? 'en';
   if (state.phase === 'unsupported') {
-    await shell.openExternal(RELEASES_URL);
+    await shell.openExternal(state.reason === 'store' ? STORE_URL : RELEASES_URL);
     return;
   }
   if (state.phase === 'ready') {

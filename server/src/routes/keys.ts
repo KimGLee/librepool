@@ -1,3 +1,6 @@
+import { specialistKeyError } from '../providers/cloudinary-nyckel.js';
+import { speechFlowCredentials } from '../providers/speechflow.js';
+import { jamaiHeaders } from '../providers/jamai.js';
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
@@ -10,9 +13,17 @@ import { getSyncState } from '../services/catalog-sync.js';
 import { encrypt, decrypt, maskKey } from '../lib/crypto.js';
 import { parseKeysFromFile, stripJsoncComments, stripTrailingCommas } from '../lib/key-parser.js';
 import { assessProviderUrl } from '../lib/url-guard.js';
-import { verifyCredentials } from '../services/auth.js';
+import { budgetInputSchema } from '../lib/budget-input.js';
+import {
+  verifyCredentials,
+  recordReauthFailure,
+  clearReauthFailures,
+  isSessionRecentlyReauthenticated,
+  type SessionUser,
+} from '../services/auth.js';
 import { getActiveCooldownsForKeys, clearCooldownsForKey, clearApinexCheckinCooldownsForKey } from '../services/ratelimit.js';
 import { getMonthlyBudgetCaps, getMonthlyUsage, nextMonthResetAt } from '../services/key-budget.js';
+import { visibleHealthError } from '../services/health.js';
 import { resolveCustomEndpointKey, customEndpointKeyIds, siblingEndpointKeyId, endpointHasCredential, normalizeGroupLabel, setCustomEndpointGroup } from '../services/custom-endpoint.js';
 import { registerCustomModels, registerCustomChatModels } from '../services/custom-model-register.js';
 import { registerCustomMediaModel } from '../services/custom-media-register.js';
@@ -35,6 +46,8 @@ import type { Db } from '../db/types.js';
 import type { Platform } from '@librepool/shared/types.js';
 import { parseModelScope } from '../lib/model-scope.js';
 import { KEY_PROXY_URL_ERROR, KEY_PROXY_URL_MAX, decryptProxyUrl, encryptProxyUrl, isValidKeyProxyUrl, maskProxyUrl } from '../lib/key-proxy.js';
+import { isLoopbackRequest } from '../lib/loopback.js';
+import { availableKeylessProviders, dismissAvailableKeylessProviders, enableAvailableKeylessProviders } from '../services/keyless-defaults.js';
 
 export const keysRouter = Router();
 
@@ -46,7 +59,9 @@ export const keysRouter = Router();
 // cannot create a key (#1565, #1768). The API still serves existing keys.
 // Waterfall: users report being unable to create new keys (#1768). A working
 // public site/models endpoint does not establish that key creation works.
-const UNLISTED_PLATFORMS = new Set<string>(['aclide', 'waterfall']);
+// AINative Studio: no free tier — its pricing page lists paid plans only
+// (#2019). Existing keys keep working.
+const UNLISTED_PLATFORMS = new Set<string>(['aclide', 'waterfall', 'ainative']);
 
 // Active providers — must match providers/index.ts registrations + shared/types.ts Platform.
 // Moonshot and MiniMax direct integrations were dropped in V4. HuggingFace
@@ -81,9 +96,27 @@ const PLATFORMS = [
   'tokenharbor',
   'zro',
   'nabh',
+  'zro',
   'novai',
+  'apify',
+  'hfspaces',
   'varosity',
+  'speechflow',
+  'cloudinary',
+  'nyckel',
+  'sttai',
+  'meldport',
+  'rime',
+  'typecast',
+  'cartesia',
+  'silvr',
+  'freetts',
   'freeinference',
+  'meganova',
+  'munito',
+  'kado',
+  'voidai',
+  'roboflow',
   'freemodel',
   'beatapi',
   'apinex',
@@ -91,13 +124,17 @@ const PLATFORMS = [
   'iteracompute',
   'serpsearch',
   'brave',
+  'outcrawl',
+  'tinyfish',
   'halx',
   'aisense',
+  'classifierdev',
+  'nutrient', 'tanod',
   'freeai',
   'google', 'groq', 'cerebras', 'sail', 'electronhub', 'experiential', 'router9', 'septor', 'clod', 'speechify', 'blaze', 'lucidity', 'airforce', 'dreamprompting', 'waterfall', 'logfare', 'bai', 'radeon', 'nvidia', 'mistral',
   'openrouter', 'cohere', 'tavily', 'exa', 'firecrawl', 'linkup', 'parallel', 'keenable', 'cloudflare', 'zhipu', 'ollama',
   'kilo', 'pollinations', 'llm7', 'huggingface', 'opencode', 'ovh', 'agnes', 'reka', 'siliconflow',
-  'routeway', 'bazaarlink', 'ainative', 'aion', 'anyapi', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'modelscope',
+  'routeway', 'bazaarlink', 'ainative', 'aion', 'anyapi', 'powertokens', 'cheapllm', 'tokenreply', 'puter', 'llmkiwi', 'requesty', 'navy', 'nara', 'sealion', 'orcarouter', 'unorouter', 'xkiro', 'modelscope',
   'qianfan', 'volcengine', 'longcat', 'xfyun', 'aihorde', 'crowllm', 'sandbase', 'meta', 'clawrouter', '9router', 'runcomputer', 'munito', 'kado', 'freepi', 'custom',
 ] as const;
 
@@ -366,10 +403,22 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
   `).all() as Array<{ platform: string; total_keys: number; enabled_keys: number }>;
   const countsByPlatform = new Map(countRows.map(r => [r.platform, r]));
 
+  const modelRows = db.prepare(`
+    SELECT
+      platform,
+      COUNT(*) AS model_count,
+      MIN(intelligence_rank) AS best_rank
+    FROM models
+    WHERE enabled = 1
+    GROUP BY platform
+  `).all() as Array<{ platform: string; model_count: number; best_rank: number }>;
+  const modelsByPlatform = new Map(modelRows.map(r => [r.platform, r]));
+
   const providers = getAllProviders()
     .filter(p => p.platform !== 'custom')
     .map(p => {
       const counts = countsByPlatform.get(p.platform);
+      const modelStats = modelsByPlatform.get(p.platform);
       const keyCount = counts?.total_keys ?? 0;
       return {
         platform: p.platform,
@@ -377,10 +426,13 @@ keysRouter.get('/providers', (_req: Request, res: Response) => {
         // 'search' keys serve /v1/search and the agents' web_search tools,
         // never chat (#1174); the dashboard groups them separately.
         kind: isSearchPlatform(p.platform) ? 'search' as const : 'chat' as const,
+        supportsChat: p.supportsChat !== false,
         keyless: p.keyless,
         configured: keyCount > 0,
         keyCount,
         enabledKeyCount: counts?.enabled_keys ?? 0,
+        modelCount: modelStats?.model_count ?? 0,
+        bestRank: modelStats?.best_rank ?? null,
       };
     })
     .filter(p => p.configured || !UNLISTED_PLATFORMS.has(p.platform))
@@ -484,12 +536,17 @@ keysRouter.get('/', (_req: Request, res: Response) => {
     // month" instead of only the cap (OpenRouter's GET /api/v1/key returns
     // limit_remaining for the same reason).
     const monthlyUsage = getMonthlyUsage(Number(row.id));
+    const provider = resolveProvider(row.platform);
+    const apiUrl = row.platform === 'custom'
+      ? (row.base_url ?? null)
+      : (provider?.getApiBaseUrl(realKey) ?? null);
     return {
       id: row.id,
       platform: row.platform,
       label: row.label,
       maskedKey,
       baseUrl: row.base_url ?? null,
+      apiUrl,
       // Optional custom-endpoint group label (#1176); null = legacy single
       // "Custom" group.
       groupLabel: row.group_label ?? null,
@@ -514,6 +571,11 @@ keysRouter.get('/', (_req: Request, res: Response) => {
       // unexplained "unchecked". modelsAvailable says whether this install has
       // any of the provider's models to serve that first request with.
       autoHealthCheck: resolveProvider(row.platform)?.supportsKeyValidation !== false,
+      // #1545: why it is never checked, so the dashboard can explain it in
+      // neutral copy ("can't check without spending quota") instead of red.
+      ...(resolveProvider(row.platform)?.keyCheckUnavailableReason
+        ? { keyCheckUnavailable: resolveProvider(row.platform)!.keyCheckUnavailableReason! }
+        : {}),
       // Search keys serve engines, not models, so they never count as missing models.
       ...(resolveProvider(row.platform)?.supportsKeyValidation === false && !isSearchPlatform(row.platform)
         ? { modelsAvailable: modelCountFor(row.platform) }
@@ -526,7 +588,13 @@ keysRouter.get('/', (_req: Request, res: Response) => {
       // request) — distinct from lastCheckedAt, which a transport error also
       // refreshes.
       lastHealthyAt: row.last_healthy_at ?? null,
-      lastHealthError: row.last_health_error ?? null,
+      // #1516 (display-only): what the healthy verdict rests on — a /models
+      // probe ('models_only') or a served request ('inference_verified').
+      // Null = never verified. Exposed so the dashboard can say which it is;
+      // it changes no routing.
+      verificationBasis: row.verification_basis ?? null,
+      // #1545: never a stale probe error for a provider that is not probed.
+      lastHealthError: visibleHealthError(row.platform, row.base_url, row.last_health_error),
       // The model_id list this key is limited to; null = serves everything (#657).
       modelScope: scope ? [...scope] : null,
       // The per-key proxy override with its password masked (#590). '' = no
@@ -591,16 +659,11 @@ keysRouter.delete('/:id/cooldowns/checkin', (req: Request, res: Response) => {
   res.json({ cleared: clearApinexCheckinCooldownsForKey(id) });
 });
 
-// Is the caller connecting from this machine? Read from the real socket peer
-// address, NOT req.ip or X-Forwarded-For: those are caller-controlled, so
-// trusting them here would let a remote caller claim to be local.
-function isLoopbackRemote(req: Request): boolean {
-  let addr = req.socket?.remoteAddress ?? '';
-  // Node reports IPv4 loopback over a dual-stack socket as "::ffff:127.0.0.1".
-  if (addr.startsWith('::ffff:')) addr = addr.slice(7);
-  if (addr === '::1') return true;
-  return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(addr);
-}
+// Is the caller connecting from this machine? The socket peer decides, and a
+// same-host reverse proxy's own X-Forwarded-For hop can withdraw locality but
+// never grant it (lib/loopback.ts, #1884). Reading the socket alone made every
+// request through such a proxy look local.
+const isLoopbackRemote = (req: Request): boolean => isLoopbackRequest(req);
 
 // #786: the desktop build has no user-set password (its machine user's password
 // is random and never shown), so re-verification would lock desktop users out of
@@ -613,20 +676,52 @@ function skipsReauth(req: Request): boolean {
   return process.env.LIBREPOOL_DESKTOP === '1' && isLoopbackRemote(req);
 }
 
+// Re-verify the dashboard password for a plaintext-key endpoint (export,
+// reveal). Wrong guesses count toward the shared strike limit, so a stolen
+// session cannot be used to test passwords until one works (#1885): the third
+// wrong password signs the session out. Returns true when the request may go on;
+// otherwise the response has been sent.
+function passesReauth(req: Request, res: Response, action: string): boolean {
+  if (skipsReauth(req)) return true;
+  const user = (req as any).user as SessionUser;
+  // #2008: OIDC sessions can step-up re-authenticate with the IdP (prompt=login,
+  // max_age=60) for a 5-minute window instead of re-entering a local password.
+  if (isSessionRecentlyReauthenticated(user)) return true;
+  if (!user.hasLocalPassword && user.authSource === 'oidc') {
+    res.status(403).json({
+      error: {
+        message: `SSO re-verification required to ${action}`,
+        type: 'oidc_reauth_required',
+      },
+    });
+    return false;
+  }
+  const password = req.headers['x-reauth-password'] as string | undefined;
+  if (!password) {
+    res.status(403).json({ error: { message: `Password verification required to ${action}`, type: 'authentication_error' } });
+    return false;
+  }
+  if (!verifyCredentials(user.email, password)) {
+    const token = req.headers.authorization?.replace(/^Bearer\s+/i, '')
+      ?? (req.headers['x-dashboard-token'] as string | undefined);
+    if (recordReauthFailure(user.userId, token)) {
+      res.status(401).json({ error: { message: 'Too many incorrect attempts. You have been signed out.', type: 'authentication_error' } });
+    } else {
+      res.status(403).json({ error: { message: `Password verification required to ${action}`, type: 'authentication_error' } });
+    }
+    return false;
+  }
+  clearReauthFailures(user.userId);
+  return true;
+}
+
 // Export keys — returns plaintext keys in the requested format.
 // GET /api/keys/export?format=json|env|csv&healthy=true
 // The response is the raw file download (Content-Type varies by format).
 // Password re-verification via x-reauth-password header is required, except for
 // a local request on the desktop build (see skipsReauth).
 keysRouter.get('/export', (req: Request, res: Response) => {
-  const user = (req as any).user;
-  if (!skipsReauth(req)) {
-    const password = req.headers['x-reauth-password'] as string | undefined;
-    if (!password || !verifyCredentials(user.email, password)) {
-      res.status(403).json({ error: { message: 'Password verification required to export keys', type: 'authentication_error' } });
-      return;
-    }
-  }
+  if (!passesReauth(req, res, 'export keys')) return;
   const db = getDb();
   const format = (req.query.format as string) ?? 'json';
   const healthyOnly = req.query.healthy === 'true';
@@ -743,14 +838,7 @@ keysRouter.get('/export', (req: Request, res: Response) => {
 // local request on the desktop build, which has no password to re-enter (see
 // skipsReauth; a LAN client of that same desktop server still needs one).
 keysRouter.post('/:id/reveal', (req: Request, res: Response) => {
-  const user = (req as any).user;
-  if (!skipsReauth(req)) {
-    const password = req.headers['x-reauth-password'] as string | undefined;
-    if (!password || !verifyCredentials(user.email, password)) {
-      res.status(403).json({ error: { message: 'Password verification required to reveal a key', type: 'authentication_error' } });
-      return;
-    }
-  }
+  if (!passesReauth(req, res, 'reveal a key')) return;
 
   const id = parseInt(req.params.id as string, 10);
   if (isNaN(id)) {
@@ -772,11 +860,25 @@ keysRouter.post('/:id/reveal', (req: Request, res: Response) => {
   }
 });
 
+// #1870: no-key providers this install's catalog offers but it has not added.
+keysRouter.get('/keyless-available', (_req: Request, res: Response) => {
+  res.json({ providers: availableKeylessProviders() });
+});
+
+keysRouter.post('/keyless-available/enable', (_req: Request, res: Response) => {
+  res.json({ enabled: enableAvailableKeylessProviders() });
+});
+
+keysRouter.post('/keyless-available/dismiss', (_req: Request, res: Response) => {
+  dismissAvailableKeylessProviders();
+  res.json({ ok: true });
+});
+
 // Add a key
 keysRouter.post('/', (req: Request, res: Response) => {
   const parsed = addKeySchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: { message: parsed.error.errors.map(e => e.message).join(', ') } });
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
 
@@ -785,6 +887,12 @@ keysRouter.post('/', (req: Request, res: Response) => {
   const isKeyless = resolveProvider(platform)?.keyless === true;
   const rawKey = parsed.data.key?.trim() ?? '';
 
+  const formatError = specialistKeyError(platform, rawKey);
+  if (formatError) { res.status(400).json({ error: { message: formatError } }); return; }
+  if (platform === 'speechflow' && !speechFlowCredentials(rawKey)) {
+    res.status(400).json({ error: { message: 'SpeechFlow requires keyId:keySecret' } });
+    return;
+  }
   if (!isKeyless && !rawKey) {
     res.status(400).json({ error: { message: 'key is required' } });
     return;
@@ -895,6 +1003,8 @@ const modelEntrySchema = z.union([
     displayName: z.string().optional(),
     supportsTools: z.boolean().optional(),
     supportsVision: z.boolean().optional(),
+    monthlyTokenBudget: budgetInputSchema.optional(),
+    tpdLimit: z.number().int().positive().nullable().optional(),
     // #1506: a kind forwarded from discovery metadata (the endpoint's own
     // `type`/metadata) so an id with no media keyword still routes to the
     // table that can serve it. Absent, the handler falls back to the
@@ -918,6 +1028,8 @@ const customProviderSchema = z.object({
   // (object form) overrides them for that one model.
   supportsTools: z.boolean().optional(),
   supportsVision: z.boolean().optional(),
+  monthlyTokenBudget: budgetInputSchema.optional(),
+  tpdLimit: z.number().int().positive().nullable().optional(),
   // Endpoint group (#1176). Absent keeps the endpoint's current group; '' moves
   // it back to the single "Custom" group.
   groupLabel: z.string().trim().max(80).optional(),
@@ -1056,6 +1168,10 @@ async function registerImportedModels(
         dimensions,
         maxInputTokens: null,
         quotaLabel: 'custom endpoint',
+        // No rate-limit windows here on purpose: a bulk key import has no
+        // per-model limit input, and omitting them leaves whatever an operator
+        // configured through POST /api/embeddings/custom intact instead of
+        // silently resetting it to unlimited.
       });
       registered++;
     } catch (err: any) {
@@ -1071,7 +1187,7 @@ async function registerImportedModels(
 // too when LIBREPOOL_BLOCK_PRIVATE_PROVIDER_URLS is set. Re-checked at request
 // time in proxyFetch for URLs already in the DB.
 async function rejectUnsafeBaseUrl(baseUrl: string, res: Response): Promise<boolean> {
-  const verdict = await assessProviderUrl(baseUrl);
+  const verdict = await assessProviderUrl(baseUrl, { allowUnresolved: true });
   if (verdict.allowed) return false;
   res.status(400).json({ error: { message: `baseUrl rejected: ${verdict.reason}` } });
   return true;
@@ -1096,7 +1212,7 @@ const discoverModelsSchema = z.object({
 keysRouter.post('/custom/discover-models', async (req: Request, res: Response) => {
   const parsed = discoverModelsSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: { message: parsed.error.errors.map(e => e.message).join(', ') } });
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
 
@@ -1227,7 +1343,7 @@ const registerDiscoveredSchema = z.object({
 keysRouter.post('/discovered-models', (req: Request, res: Response) => {
   const parsed = registerDiscoveredSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: { message: parsed.error.errors.map(e => e.message).join(', ') } });
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
   const key = builtinKeyRow(parsed.data.keyId);
@@ -1264,7 +1380,7 @@ keysRouter.post('/discovered-models', (req: Request, res: Response) => {
 keysRouter.post('/custom/probe', async (req: Request, res: Response) => {
   const parsed = discoverModelsSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: { message: parsed.error.errors.map(e => e.message).join(', ') } });
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
 
@@ -1357,7 +1473,7 @@ keysRouter.post('/custom/probe', async (req: Request, res: Response) => {
 keysRouter.post('/custom', async (req: Request, res: Response) => {
   const parsed = customProviderSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: { message: parsed.error.errors.map(e => e.message).join(', ') } });
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
 
@@ -1384,9 +1500,11 @@ keysRouter.post('/custom', async (req: Request, res: Response) => {
   // whatever name it already has on re-registration (see the upsert below).
   const topTools = parsed.data.supportsTools;
   const topVision = parsed.data.supportsVision;
-  const entries: { modelId: string; displayName: string | null; supportsTools?: boolean; supportsVision?: boolean; kind?: DiscoveredModelKind }[] = [];
+  const topMonthlyTokenBudget = parsed.data.monthlyTokenBudget?.trim() || undefined;
+  const topTpdLimit = parsed.data.tpdLimit;
+  const entries: { modelId: string; displayName: string | null; supportsTools?: boolean; supportsVision?: boolean; monthlyTokenBudget?: string; tpdLimit?: number | null; kind?: DiscoveredModelKind }[] = [];
   const seen = new Set<string>();
-  const addEntry = (rawId: string, rawDisplay?: string, tools?: boolean, vision?: boolean, kind?: DiscoveredModelKind) => {
+  const addEntry = (rawId: string, rawDisplay?: string, tools?: boolean, vision?: boolean, kind?: DiscoveredModelKind, monthlyTokenBudget?: string, tpdLimit?: number | null) => {
     const modelId = rawId.trim();
     if (!modelId || seen.has(modelId)) return;
     seen.add(modelId);
@@ -1395,13 +1513,15 @@ keysRouter.post('/custom', async (req: Request, res: Response) => {
       displayName: rawDisplay?.trim() || null,
       supportsTools: tools ?? topTools,
       supportsVision: vision ?? topVision,
+      monthlyTokenBudget: monthlyTokenBudget?.trim() || topMonthlyTokenBudget,
+      tpdLimit: tpdLimit !== undefined ? tpdLimit : topTpdLimit,
       kind,
     });
   };
   if (parsed.data.model?.trim()) addEntry(parsed.data.model, parsed.data.displayName);
   for (const m of parsed.data.models ?? []) {
     if (typeof m === 'string') addEntry(m);
-    else addEntry(m.model, m.displayName, m.supportsTools, m.supportsVision, m.kind);
+    else addEntry(m.model, m.displayName, m.supportsTools, m.supportsVision, m.kind, m.monthlyTokenBudget, m.tpdLimit);
   }
   // A lone model submitted through the plural `models` also carries its name in
   // the top-level `displayName` — that is exactly what the dashboard's custom
@@ -1591,7 +1711,7 @@ keysRouter.post('/import', (req: Request, res: Response, next: NextFunction) => 
           // just as capable of naming a cloud metadata address.
           let verdict = urlVerdicts.get(baseUrl);
           if (!verdict) {
-            verdict = await assessProviderUrl(baseUrl);
+            verdict = await assessProviderUrl(baseUrl, { allowUnresolved: true });
             urlVerdicts.set(baseUrl, verdict);
           }
           if (!verdict.allowed) {
@@ -1706,7 +1826,7 @@ keysRouter.post('/preview', (req: Request, res: Response, next: NextFunction) =>
 keysRouter.post('/import-selected', async (req: Request, res: Response) => {
   const parsed = z.object({ keys: z.array(importKeySchema).max(100) }).safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: { message: parsed.error.errors.map(e => e.message).join(', ') } });
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
 
@@ -1744,7 +1864,7 @@ keysRouter.post('/import-selected', async (req: Request, res: Response) => {
       // manual add form can (#440), so it gets the same guard.
       let verdict = urlVerdicts.get(baseUrl);
       if (!verdict) {
-        verdict = await assessProviderUrl(baseUrl);
+        verdict = await assessProviderUrl(baseUrl, { allowUnresolved: true });
         urlVerdicts.set(baseUrl, verdict);
       }
       if (!verdict.allowed) {
@@ -1905,6 +2025,24 @@ keysRouter.patch('/platform/:platform', (req: Request, res: Response) => {
   res.json({ success: true, enabled, updatedKeys: result.changes });
 });
 
+/**
+ * The JamAI credential a PATCH should store (#2384). JamAI keys are stored as
+ * `proj_…:jamai_pat_…`, but the dashboard's edit dialog has one field and sends
+ * only the PAT; storing that alone left a key that could no longer
+ * authenticate. A bare PAT (no colon: a project id never holds one) therefore
+ * keeps the stored project id. A value that still does not form a complete
+ * credential is refused rather than stored broken.
+ */
+function mergeJamaiKey(key: string, storedKey: string | null): string | null {
+  const complete = (value: string): boolean => {
+    try { jamaiHeaders(value); return true; } catch { return false; }
+  };
+  if (complete(key)) return key;
+  if (key.includes(':') || !storedKey || !complete(storedKey)) return null;
+  const candidate = `${storedKey.slice(0, storedKey.indexOf(':'))}:${key}`;
+  return complete(candidate) ? candidate : null;
+}
+
 // Update key (toggle enable/disable or edit label)
 keysRouter.patch('/:id', (req: Request, res: Response) => {
   const id = parseInt(req.params.id as string, 10);
@@ -1915,7 +2053,7 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
 
   const parsed = updateKeySchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: { message: parsed.error.errors.map(e => e.message).join(', ') } });
+    res.status(400).json({ error: { message: parsed.error.issues.map(e => e.message).join(', ') } });
     return;
   }
 
@@ -1923,6 +2061,7 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
   const updates: string[] = [];
   const values: (string | number | null)[] = [];
   let changedKey: string | undefined;
+  let finalKey: string | undefined;
 
   if (key !== undefined) {
     const db = getDb();
@@ -1935,6 +2074,12 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
     // Key-optional platforms (Kilo, OVH, AI Horde) accept a real key here like
     // any other provider: it replaces the anonymous sentinel (#1331).
 
+    const formatError = specialistKeyError(stored.platform, key);
+    if (formatError) { res.status(400).json({ error: { message: formatError } }); return; }
+    if (stored.platform === 'speechflow' && !speechFlowCredentials(key)) {
+      res.status(400).json({ error: { message: 'SpeechFlow requires keyId:keySecret' } });
+      return;
+    }
     if (stored.platform === 'cloudflare') {
       const separator = key.indexOf(':');
       if (separator < 1 || !key.slice(0, separator).trim() || !key.slice(separator + 1).trim()) {
@@ -1943,12 +2088,23 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
       }
     }
 
+    let storedKey: string | null = null;
     try {
-      if (decrypt(stored.encrypted_key, stored.iv, stored.auth_tag) !== key) changedKey = key;
+      storedKey = decrypt(stored.encrypted_key, stored.iv, stored.auth_tag);
     } catch {
       // An undecryptable old credential is still replaceable.
-      changedKey = key;
     }
+
+    finalKey = key;
+    if (stored.platform === 'jamai') {
+      const merged = mergeJamaiKey(key, storedKey);
+      if (merged === null) {
+        res.status(400).json({ error: { message: 'JamAI key must be "project_id:PAT" (proj_…:jamai_pat_…), or a PAT alone to keep the saved project ID' } });
+        return;
+      }
+      finalKey = merged;
+    }
+    if (storedKey !== finalKey) changedKey = finalKey;
   }
 
   if (enabled !== undefined) {
@@ -2028,7 +2184,7 @@ keysRouter.patch('/:id', (req: Request, res: Response) => {
   if (enabled !== undefined) response.enabled = enabled;
   if (label !== undefined) response.label = label;
   if (proxyUrl !== undefined) response.maskedProxyUrl = maskProxyUrl(proxyUrl);
-  if (key !== undefined) response.maskedKey = maskKey(key);
+  if (finalKey !== undefined) response.maskedKey = maskKey(finalKey);
   if (modelScope !== undefined) response.modelScope = scopeIds.length > 0 ? scopeIds : null;
   if (groupLabel !== undefined) response.groupLabel = normalizeGroupLabel(groupLabel);
   res.json(response);
