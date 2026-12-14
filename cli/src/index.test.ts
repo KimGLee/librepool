@@ -367,6 +367,41 @@ describe('CLI arguments and launchers', () => {
     }
   });
 
+  it('writes the real context window for a pinned-but-unavailable model (#44)', async () => {
+    // The full catalog knows pinned-model's window (32000); the available
+    // roster omits it (out of quota). setup passes only `available` as
+    // `models`, so primaryModel falls back to {id} and contextWindow()
+    // invents 128000. The pinned entry must be appended (available:false)
+    // so the real figure is written.
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'librepool-cli-'));
+    temporary.push(home);
+    for (const name of ['HOME', 'USERPROFILE']) vi.stubEnv(name, home);
+    for (const name of ['XDG_CONFIG_HOME', 'XDG_DATA_HOME']) vi.stubEnv(name, '');
+    const previousFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = async (input: any) => {
+      const url = String(input);
+      calls += 1;
+      const full = !url.includes('available=true');
+      const data = full
+        ? [{ id: 'auto' }, { id: 'pinned-model', available: false, context_window: 32000 }]
+        : [{ id: 'auto' }, { id: 'other-model', available: true, context_window: 131072 }];
+      return new Response(JSON.stringify({ data }), { headers: { 'Content-Type': 'application/json' } });
+    };
+    const writes: string[] = [];
+    const out = process.stdout.write.bind(process.stdout);
+    process.stdout.write = ((chunk: any) => { writes.push(String(chunk)); return true; }) as any;
+    try {
+      await main(['setup-codex', '--url', 'http://127.0.0.1:3001', '--api-key', 'test-key', '--model', 'pinned-model', '--dry-run']);
+    } finally {
+      process.stdout.write = out;
+      globalThis.fetch = previousFetch;
+      vi.unstubAllEnvs();
+    }
+    expect(calls).toBeGreaterThan(0);
+    expect(writes.join('')).toContain('model_context_window = 32000');
+  });
+
   it.skipIf(!sqlite)('keeps the default OpenCode key in its database when setting up a named profile', async () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'librepool-oc-'));
     temporary.push(home);
