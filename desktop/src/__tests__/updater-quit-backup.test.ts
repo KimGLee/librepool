@@ -146,10 +146,12 @@ describe('on macOS only the Restart button installs (#12)', () => {
     expect(backup).not.toHaveBeenCalled();
   });
 
-  it('does not promise an install on quit', async () => {
+  it('points to Restart to Update and says quitting is not enough', async () => {
     await start(() => 'librepool-backup.db');
     events.get('update-downloaded')?.({ version: '9.9.9' });
-    expect(notices.at(-1)?.body).toBe('Restart LibrePool to finish updating.');
+    expect(notices.at(-1)?.body).toBe(
+      'To finish updating, use “Restart to Update”. Quitting alone does not install it.',
+    );
   });
 
   it('backs up and installs once, however often Restart is pressed', async () => {
@@ -176,12 +178,12 @@ describe('on macOS only the Restart button installs (#12)', () => {
     expect(autoUpdater.quitAndInstall).toHaveBeenCalledTimes(2);
   });
 
-  it('has a restart-only notice in every language', () => {
+  it('names the menu item as each language spells it', () => {
     for (const locale of NATIVE_LOCALES) {
-      const { updateReadyBody, updateReadyBodyRestartOnly } = nativeStrings(locale);
-      expect(updateReadyBodyRestartOnly, locale).toBeTruthy();
-      expect(updateReadyBody.startsWith(`${updateReadyBodyRestartOnly}`), locale).toBe(true);
-      expect(updateReadyBody, locale).not.toBe(updateReadyBodyRestartOnly);
+      const { restartToUpdateTray, updateReadyBodyRestartOnly } = nativeStrings(locale);
+      const menuItem = restartToUpdateTray.replace(/\s*\(v\{version\}\)$/, '');
+      expect(menuItem, locale).not.toContain('{');
+      expect(updateReadyBodyRestartOnly, locale).toContain(menuItem);
     }
   });
 });
