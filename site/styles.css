@@ -281,7 +281,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em;
 .motion .screens { grid-template: "one" / minmax(0, 1fr); justify-items: center; margin-top: 3vh; gap: 0; }
 .motion .screens figure {
   grid-area: one;
-  width: min(92vw, 114vh);
+  /* Wider than the 1120px column, it stops 210px short of each edge: its background would cut the route lines off. */
+  width: min(92vw, 114vh, max(1120px, 100vw - 420px));
   background: var(--bg);
   padding-bottom: 4rem;
   transform: translateY(calc((1 - clamp(0, (var(--p, 0) - var(--from)) / 0.14, 1)) * 100vh));
