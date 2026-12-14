@@ -480,6 +480,84 @@ describe('Ollama emulation', () => {
     }
   });
 
+  it('routes auto:<profile> only to that profile through /api/chat', async () => {
+    // auto:<profile> must resolve the named chain (resolveRoutingChain), not
+    // plain auto. Seed a profile holding only the cerebras model; groq ranks
+    // first in the default chain, so plain auto would pick groq (#18).
+    const db = getDb();
+    const addModel = (platform: string, modelId: string) => {
+      const info = db.prepare(`
+        INSERT INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, size_label,
+                            rpm_limit, rpd_limit, tpm_limit, tpd_limit, monthly_token_budget, context_window, enabled, supports_vision)
+        VALUES (?, ?, 'Auto Profile Model', 5, 5, 'Large', 100, NULL, NULL, NULL, '~10M', 131072, 1, 0)
+      `).run(platform, modelId);
+      const id = Number(info.lastInsertRowid);
+      db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, 1, 1)').run(id);
+      return id;
+    };
+    const addKey = (platform: string) => {
+      const { encrypted, iv, authTag } = encrypt(`ollama-auto-${platform}`);
+      db.prepare(`
+        INSERT INTO api_keys (platform, label, encrypted_key, iv, auth_tag, status, enabled)
+        VALUES (?, ?, ?, ?, ?, 'healthy', 1)
+      `).run(platform, `${platform}-auto-key`, encrypted, iv, authTag);
+    };
+    const groqId = addModel('groq', 'oll-auto-groq');
+    const cerebrasId = addModel('cerebras', 'oll-auto-cerebras');
+    addKey('groq');
+    addKey('cerebras');
+    const profile = db.prepare("INSERT INTO profiles (name) VALUES ('autoprof')").run();
+    const profileId = Number(profile.lastInsertRowid);
+    db.prepare('INSERT INTO profile_models (profile_id, model_db_id, priority) VALUES (?, ?, 1)').run(profileId, cerebrasId);
+    setSetting('ollama_emulation', 'open-loopback');
+    const origFetch = global.fetch;
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init: any) => {
+      const u = String(url);
+      if (u.includes('api.groq.com')) {
+        return Response.json({ id: 'x', object: 'chat.completion', created: 1, model: 'oll-auto-groq', choices: [{ index: 0, message: { role: 'assistant', content: 'from groq' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
+      }
+      if (u.includes('api.cerebras.ai')) {
+        return Response.json({ id: 'x', object: 'chat.completion', created: 1, model: 'oll-auto-cerebras', choices: [{ index: 0, message: { role: 'assistant', content: 'from cerebras' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
+      }
+      return origFetch(url, init);
+    });
+    try {
+      const resp = await request(app, 'POST', '/api/chat', {
+        model: 'auto:autoprof', stream: false,
+        messages: [{ role: 'user', content: 'hi' }],
+      });
+      expect(resp.status).toBe(200);
+      expect(resp.body.message.content).toBe('from cerebras');
+    } finally {
+      db.prepare('DELETE FROM profile_models WHERE profile_id = ?').run(profileId);
+      db.prepare('DELETE FROM profiles WHERE id = ?').run(profileId);
+      db.prepare('DELETE FROM fallback_config WHERE model_db_id IN (?, ?)').run(groqId, cerebrasId);
+      db.prepare('DELETE FROM models WHERE id IN (?, ?)').run(groqId, cerebrasId);
+    }
+  });
+
+  it('rejects auto:<unknown-profile> with 400 and keeps plain auto routing', async () => {
+    setSetting('ollama_emulation', 'open-loopback');
+    const origFetch = global.fetch;
+    vi.spyOn(global, 'fetch').mockImplementation(async (url: any, init: any) => {
+      if (String(url).includes('api.groq.com')) {
+        return Response.json({ id: 'x', object: 'chat.completion', created: 1, model: 'x', choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
+      }
+      return origFetch(url, init);
+    });
+    const bad = await request(app, 'POST', '/api/chat', {
+      model: 'auto:nope', stream: false,
+      messages: [{ role: 'user', content: 'hi' }],
+    });
+    expect(bad.status).toBe(400);
+
+    const plain = await request(app, 'POST', '/api/chat', {
+      model: 'auto', stream: false,
+      messages: [{ role: 'user', content: 'hi' }],
+    });
+    expect(plain.status).toBe(200);
+  });
+
   it('requires the unified bearer key in key-required mode', async () => {
     setSetting('ollama_emulation', 'key-required');
     expect((await request(app, 'GET', '/api/tags')).status).toBe(401);
