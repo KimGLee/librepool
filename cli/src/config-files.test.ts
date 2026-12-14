@@ -364,6 +364,50 @@ describe('safe config writes', () => {
     expect(first.match(/^\[model_providers\.librepool\]$/gm)).toHaveLength(1);
   });
 
+  it('keeps what a user added to the LibrePool provider table when setup runs again', () => {
+    const existing = [
+      'model = "old"',
+      '',
+      '[model_providers.librepool]',
+      'name = "Old"',
+      '"base_url" = "https://old.invalid/v1"',
+      '# my gateway',
+      'model_catalog_url = "x"',
+      'query_params = [',
+      '  "a",',
+      ']',
+      '',
+      '# my servers',
+      '[mcp_servers.personal]',
+      'command = "keep-me"',
+      '',
+    ].join('\n');
+    const file = {
+      path: '/unused',
+      format: 'toml' as const,
+      content: [
+        '# librepool:start',
+        '[model_providers.librepool]',
+        'name = "LibrePool"',
+        'base_url = "http://localhost:3000/v1"',
+        '',
+        '[profiles.work]',
+        'model_provider = "librepool"',
+        '# librepool:end',
+        '',
+      ].join('\n'),
+    };
+    const first = renderFile(file, existing);
+    const table = first.split('[model_providers.librepool]\n')[1].split('\n[')[0];
+    expect(table).toContain('# my gateway\nmodel_catalog_url = "x"\nquery_params = [\n  "a",\n]');
+    expect(table).toContain('base_url = "http://localhost:3000/v1"');
+    expect(first).not.toContain('old.invalid');
+    expect(first).not.toContain('name = "Old"');
+    expect(first).toContain('[mcp_servers.personal]\ncommand = "keep-me"');
+    expect(first).toContain('# my servers');
+    expect(renderFile(file, first)).toBe(first);
+  });
+
   it('keeps generated root TOML keys in the root region when the file ends in a table', () => {
     const existing = [
       '# personal config',

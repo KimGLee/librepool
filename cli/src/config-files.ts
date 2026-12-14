@@ -227,6 +227,10 @@ function mergeYaml(existing: string, generated: string): string {
   return mergeMarked(withoutConflicts, generated);
 }
 
+// Codex users add keys to this table (headers, query parameters), so a re-run
+// keeps them. Every other generated table is replaced whole.
+const USER_EXTENDED_TABLE = 'model_providers.librepool';
+
 function tomlTableHeader(line: string): string | undefined {
   return line.match(/^\[([^\]]+)\]$/)?.[1];
 }
@@ -292,6 +296,24 @@ function splitTomlSections(generated: string): TomlSections {
   };
 }
 
+// The first segment of the key a line assigns, whether bare, quoted or dotted.
+function tomlLineKey(line: string): string | undefined {
+  const found = line.match(/^\s*(?:"([^"]*)"|'([^']*)'|([A-Za-z0-9_-]+))\s*[.=]/);
+  return found ? found[1] ?? found[2] ?? found[3] : undefined;
+}
+
+// What a user added to a table: every line setup does not write itself. The
+// later lines of a multi-line value follow the key that opens it.
+function tomlUserLines(lines: string[], ownKeys: Set<string | undefined>): string[] {
+  let own = false;
+  return trimBlankEdges(lines.filter(line => {
+    if (/^\s*(#.*)?$/.test(line)) return true;
+    const key = tomlLineKey(line);
+    if (key !== undefined) own = ownKeys.has(key);
+    return !own;
+  }));
+}
+
 // TOML keys written after a `[table]` header belong to that table, so
 // generated root-level keys must be inserted BEFORE the first table header of
 // the existing file, never appended after it. Generated tables are appended at
@@ -319,13 +341,20 @@ function mergeToml(existing: string, generated: string): string {
     existing.split(/\r?\n/).filter(line => !isTomlMarkerLine(line)),
   );
   kept.push(...existingRoot.filter(line => !rootKeys.has(tomlRootKey(line) ?? '')));
+  const generatedBlocks = tomlBlocks(generatedTables).filter(block => block.length);
+  const isExtended = (block: string[]): boolean => tomlTableHeader(block[0]) === USER_EXTENDED_TABLE;
+  const ownKeys = new Set(generatedBlocks.find(isExtended)?.map(tomlLineKey));
+  const userLines: string[] = [];
   for (const block of existingBlocks) {
     const table = tomlTableHeader(block[0]);
     const array = tomlArrayHeader(block[0]);
     const name = table ?? array ?? '';
     if (droppedArray && name.startsWith(`${droppedArray}.`)) continue;
     droppedArray = undefined;
-    if (table && tableNames.has(table)) continue;
+    if (table && tableNames.has(table)) {
+      if (table === USER_EXTENDED_TABLE) userLines.push(...tomlUserLines(block.slice(1), ownKeys));
+      continue;
+    }
     if (array && arrayEntries.has(`${array}\0${tomlEntryName(block)}`)) {
       droppedArray = array;
       continue;
@@ -339,7 +368,10 @@ function mergeToml(existing: string, generated: string): string {
   const firstTable = kept.findIndex(isTomlHeader);
   const head = firstTable < 0 ? kept : kept.slice(0, firstTable);
   const tail = firstTable < 0 ? [] : kept.slice(firstTable);
-  const sections = [head, wrap(generatedRoot), tail, wrap(generatedTables)]
+  const tables = generatedBlocks.flatMap(block => (
+    isExtended(block) ? [...trimBlankEdges(block), ...userLines, ''] : block
+  ));
+  const sections = [head, wrap(generatedRoot), tail, wrap(trimBlankEdges(tables))]
     .map(lines => trimBlankEdges(lines).join('\n').replace(/\n{3,}/g, '\n\n'))
     .filter(Boolean);
   return `${sections.join('\n\n')}\n`;
