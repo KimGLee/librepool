@@ -8,6 +8,7 @@ import type {
 import { getDb } from '../db/index.js';
 import {
   routeRequest,
+  resolveRoutingChain,
   resolveStickyPreference,
   routingReserveTokens,
   resolveModelGroupCandidates,
@@ -107,15 +108,28 @@ interface ResolvedPin {
   /** Strategy key under which the serving member is saved on success, when the
    *  request named a group (the read at resolve time used the same key). */
   stickyKey?: string;
+  /** Preset the router scores an auto:<axis> chain under (proxy.ts passes
+   *  ResolvedChain.strategyOverride the same way). */
+  strategyOverride?: import('../services/router.js').ResolvedChain['strategyOverride'];
 }
 
 function resolvePin(model: string | undefined, messages: ChatMessage[], sessionId?: string): ResolvedPin {
   const requested = model?.trim();
   const auto = !requested || requested.toLowerCase() === 'auto' || requested.toLowerCase().startsWith('auto:');
   if (auto) {
+    // Mirror proxy.ts: an auto:<axis>/<profile> request routes strictly over
+    // the chain resolveRoutingChain resolves, bucketed by its strategyKey —
+    // plain auto included (its chain is the active one), so `requested` is
+    // ignored only in that all three land here. Errors thrown by
+    // resolveRoutingChain carry status 400 and are mapped by the caller.
+    const resolvedChain = resolveRoutingChain(requested);
+    const strategyKey = resolvedChain.strategyKey === 'auto' ? undefined : resolvedChain.strategyKey;
     return {
-      preferredModel: resolveStickyPreference(getStickyModel(messages, sessionId)),
+      preferredModel: resolveStickyPreference(getStickyModel(messages, sessionId, strategyKey), resolvedChain.chain),
+      strictChain: resolvedChain.chain,
       pinnedLabel: null,
+      stickyKey: strategyKey,
+      strategyOverride: resolvedChain.strategyOverride,
     };
   }
 
@@ -296,6 +310,8 @@ export async function runInboundChat(
         input.responseFormat !== undefined,
         state.skipPlatforms.size ? state.skipPlatforms : undefined,
         outputReserve,
+        undefined,
+        pin.strategyOverride,
       );
     },
     dispatch: async (route, attempt) => {
