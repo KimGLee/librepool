@@ -6,8 +6,9 @@
 
 [← 返回 README](../README.md) · [文档索引](../README.md)
 
-把 FreeLLMAPI 跑起来所需的一切：一行命令、Docker Compose、本地开发、声明式配置、生产构建、桌面应用、你的数据存放在哪里，以及如何重置密码、查看日志或卸载。
+把 FreeLLMAPI 跑起来所需的一切：npm、一行命令、Docker Compose、本地开发、声明式配置、生产构建、桌面应用、你的数据存放在哪里，以及如何重置密码、查看日志或卸载。
 
+- [npm](#npm)
 - [快速开始（一行命令）](#快速开始一行命令)
 - [Docker Compose](#docker-compose)
 - [本地开发](#本地开发)
@@ -16,6 +17,16 @@
 - [桌面应用](#桌面应用)
 - [凭据与数据存放位置](#凭据与数据存放位置)
 - [常见问题：密码、日志、卸载](#常见问题密码日志卸载)
+
+## npm
+
+在 Mac 上请用这种方式运行 LibrePool（Windows 和 Linux 也适用）。需要 x64 或 arm64 上的 [Node.js](https://nodejs.org/) 22 或更高版本。
+
+```bash
+npx librepool@latest start
+```
+
+在同一台电脑上打开 <http://127.0.0.1:3001>，创建账户并添加提供方密钥。按 Ctrl+C 停止；再次运行同一命令即可启动，有新版本时会用新版本。数据库和加密它的密钥都在 `~/.librepool` 中，备份时请备份整个文件夹。用 `PORT` 或 `HOST` 修改监听地址，用 `LIBREPOOL_DB_PATH` 把数据库放到别处。
 
 ## 快速开始（一行命令）
 
@@ -255,7 +266,7 @@ FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 
 在 Windows 上可以 **[从 Microsoft Store 获取](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**，或者 **[从 Releases 下载](https://github.com/librepool/freellmapi/releases/latest)** —— Windows 的 `LibrePool-Setup-<version>.exe` 安装包、便携版 `LibrePool-<version>-win.zip` 和 Linux 安装包由 [`desktop-release`](../../../.github/workflows/desktop-release.yml) 工作流在每个版本发布时构建并附带。如果 Store 装不上，就用 `.exe` 或 `.zip`（解压后运行 `LibrePool.exe`）；两者都没有签名，所以 Windows SmartScreen 或 Defender 可能会警告。运行或恢复下载的文件之前，请参见 [Windows 安全警告与下载校验](04-windows-warnings.md) 校验 SHA-256 哈希。你也可以花几分钟从本仓库自己构建：
 
-**Mac 请使用 Docker：** 目前没有 macOS 下载版，因为本项目没有 Apple 签名证书，而 macOS 会拦截未签名的下载。请按 [Docker 快速开始](../../../README.zh-cn.md#快速开始) 运行 LibrePool，更新时执行 `git pull && docker compose up -d --build`。你也可以从本仓库自行构建桌面应用：Apple Silicon 请选择 `arm64`，Intel 请选择 `x64`；两者都要求 macOS 12 Monterey 或更高版本。
+**Mac 请使用 npm：** 目前没有 macOS 下载版，因为本项目没有 Apple 签名证书，而 macOS 会拦截未签名的下载。请运行 [`npx librepool@latest start`](#npm)，再次运行即可更新。你也可以从本仓库自行构建桌面应用：Apple Silicon 请选择 `arm64`，Intel 请选择 `x64`；两者都要求 macOS 12 Monterey 或更高版本。
 
 **更新：** 已安装的应用在 Windows（`Setup` 安装版）和 Linux AppImage 上可以自动更新。**⋯ → 检查更新**（或托盘菜单的 **检查更新…**）会下载新版本并提供 **重启以更新**；安装前会先写入一份完整的数据库备份，在备份页面中标记为「更新前」。开启 **自动检查更新** 后，新版本会在后台下载，并在下次重启或退出时安装；应用不会自行重启。Linux 的 `.deb`/`.rpm`/`.tar.xz` 和 Windows 便携版 `.zip` 请下载新版本来更新，自己构建的 Mac 应用则需要拉取代码后重新构建。Microsoft Store 版本从不自行更新：每次更新都由 Store 安装，更新对话框会指向 Store。
 
@@ -291,7 +302,7 @@ npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Se
 | macOS | `~/Library/Application Support/FreeLLMAPI/` |
 | Linux | `~/.config/FreeLLMAPI/` |
 
-这个文件夹里有 `freeapi.db`（全部密钥、模型和设置，加密存储）、`config.json`（窗口、主题、端口、局域网偏好）和 `logs/freeapi.log`（如果应用有终端，本该打印到终端里的内容）。搬迁安装时复制前两个即可。对于服务器（非桌面）部署，对应的状态是 `.env` 文件和位于 `server/data/freeapi.db`（或者 `FREEAPI_DB_PATH` 指向的位置）的 SQLite 数据库。
+这个文件夹里有 `freeapi.db`（全部密钥、模型和设置，加密存储）、`config.json`（窗口、主题、端口、局域网偏好）和 `logs/freeapi.log`（如果应用有终端，本该打印到终端里的内容）。搬迁安装时复制前两个即可。对于服务器（非桌面）部署，对应的状态是 `.env` 文件和位于 `server/data/freeapi.db`（或者 `FREEAPI_DB_PATH` 指向的位置）的 SQLite 数据库。用 [npm](#npm) 运行时，则是 `~/.librepool` 文件夹。
 
 ## 常见问题：密码、日志、卸载
 
@@ -299,7 +310,7 @@ npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Se
 
 **桌面应用：没有密码。** 仪表盘用一个隐藏的本地账号自动登录，所以没有需要记住的东西，也没有需要重置的东西。如果看不到仪表盘，就从托盘图标 → **打开仪表盘** 打开它。同一台电脑上的浏览器标签页（例如 http://127.0.0.1:31415 ）也以同样的方式登录。只有通过局域网访问的其他设备才会被要求登录。
 
-**服务器安装**（Docker、一行命令、`npm run dev`）确实有邮箱加密码的账号，而且没有邮件投递服务可以发送重置链接。流程是一个打印到服务器日志里的一次性验证码：
+**服务器安装**（npm、Docker、一行命令、`npm run dev`）确实有邮箱加密码的账号，而且没有邮件投递服务可以发送重置链接。流程是一个打印到服务器日志里的一次性验证码：
 
 1. 在登录页点击 **忘记密码？**，然后点击 **发送重置码**。
 2. 从服务器日志（见下文）里读出验证码。它看起来是这样的：
@@ -317,6 +328,7 @@ npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Se
 
 | 安装方式 | 日志去向 |
 |----------------|--------------------|
+| npm（`librepool start`） | 运行它的那个终端 |
 | Docker Compose | `docker compose logs -f freellmapi` |
 | 纯 Docker | `docker logs -f <container>`（用 `docker ps` 查看名称） |
 | 一行命令安装 | `cd ~/freellmapi && docker compose logs -f freellmapi` |
@@ -340,6 +352,10 @@ npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Se
    - **Windows**——`%APPDATA%\FreeLLMAPI\`
    - **macOS**——`~/Library/Application Support/FreeLLMAPI/`
    - **Linux**——`~/.config/FreeLLMAPI/`
+
+**npm**
+
+按 Ctrl+C 停止，然后删除 `~/.librepool`，即可移除密钥和设置。`npx` 不会做全局安装；如果用过 `npm install -g librepool`，还要运行 `npm uninstall -g librepool`。
 
 **Docker**
 

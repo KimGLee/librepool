@@ -150,7 +150,13 @@ Kapsam bilinçli olarak dar tutulmuştur; [henüz desteklenmeyen özelliklere](d
 
 ## Hızlı başlangıç
 
-Docker ile kaynaktan derleyip çalıştırın (Git, Docker ve OpenSSL gerekir):
+**Mac** ([Node.js](https://nodejs.org/) 22+):
+
+```bash
+npx librepool@latest start
+```
+
+Ya da Docker ile kaynaktan derleyip çalıştırın (Git, Docker ve OpenSSL gerekir):
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -166,7 +172,7 @@ Windows komutları, yerel geliştirme, yapılandırma ve yedekleme: **[kurulum k
 
 ![LibrePool masaüstü uygulaması](repo-assets/desktop.png)
 
-Masaüstü kurulum dosyaları [Releases](https://github.com/librepool/librepool/releases) sayfasında yayımlanacak. O zamana kadar [uygulamayı kaynaktan derleyin](docs/en/install/01-install.md#desktop-app).
+Masaüstü kurulum dosyaları [Releases](https://github.com/librepool/librepool/releases) sayfasında yayımlanacak. O zamana kadar [uygulamayı kaynaktan derleyin](docs/en/install/01-install.md#desktop-app). macOS için indirme yok: Mac’te `npx librepool@latest start` komutunu çalıştırın.
 
 ## OpenAI uyumlu istemcilerle kullanım
 
@@ -264,7 +270,7 @@ Tek istek, en iyi ücretsiz model: yönlendirici, geçerli bir anahtarı olan ve
 
 **Günlükler nerede?** Docker kurulumunda konteyner günlüklerinde, kaynaktan çalıştırmada terminalde, masaüstünde ise `<data dir>/logs/freeapi.log` dosyasındadır. Masaüstünde tepsi menüsündeki **Günlük Klasörünü Aç (Open Logs Folder)** seçeneğiyle ulaşabilirsiniz.
 
-**Nasıl kaldırırım?** Uygulamayı kaldırın (macOS’ta Çöp Sepeti, Windows’ta *Ayarlar → Uygulamalar*, Docker’da `docker compose down -v`), ardından veri dizinini silin: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` veya `~/.config/FreeLLMAPI/`. Kaldırma işlemi bu klasörü kendiliğinden silmez.
+**Nasıl kaldırırım?** Uygulamayı kaldırın (macOS’ta Çöp Sepeti, Windows’ta *Ayarlar → Uygulamalar*, Docker’da `docker compose down -v`), ardından veri dizinini silin: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` veya `~/.config/FreeLLMAPI/`. Kaldırma işlemi bu klasörü kendiliğinden silmez. `npx` ile çalıştırıyorsanız kaldırılacak bir uygulama yoktur: durdurun ve `~/.librepool` klasörünü silin.
 
 Kurulum yöntemine göre ayrıntılı yanıtlar: **[parolalar, günlükler ve kaldırma](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

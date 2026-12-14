@@ -142,7 +142,13 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 
 ## クイックスタート
 
-Docker でソースからビルドして起動します（Git、Docker、OpenSSL が必要）:
+**Mac**（[Node.js](https://nodejs.org/) 22+）:
+
+```bash
+npx librepool@latest start
+```
+
+または、Docker でソースからビルドして起動します（Git、Docker、OpenSSL が必要）:
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -158,7 +164,7 @@ Windows 用コマンド、ローカル開発、設定、バックアップは **
 
 ![LibrePool デスクトップアプリ](repo-assets/desktop.png)
 
-デスクトップ版インストーラーは [Releases](https://github.com/librepool/librepool/releases) で公開予定です。それまでは[ソースからビルド](docs/en/install/01-install.md#desktop-app)してください。
+デスクトップ版インストーラーは [Releases](https://github.com/librepool/librepool/releases) で公開予定です。それまでは[ソースからビルド](docs/en/install/01-install.md#desktop-app)してください。macOS 版のダウンロードはありません。Mac では `npx librepool@latest start` を実行してください。
 
 ## OpenAI 互換クライアントでの利用
 
@@ -264,7 +270,7 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 **ログはどこにありますか?** Docker ではコンテナーのログ、ソースからの実行ではターミナル、デスクトップアプリでは `<data dir>/logs/freeapi.log` にあります。トレイメニューの **Open Logs Folder** から開けます。
 
-**アンインストールするには?** アプリを削除し(macOS ではゴミ箱、Windows では *設定 → アプリ*、Docker では `docker compose down -v`)、その後データディレクトリ(`%APPDATA%\FreeLLMAPI\`、`~/Library/Application Support/FreeLLMAPI/`、または `~/.config/FreeLLMAPI/`)を削除してください。アンインストールだけでは、そのフォルダーには手が付けられません。
+**アンインストールするには?** アプリを削除し(macOS ではゴミ箱、Windows では *設定 → アプリ*、Docker では `docker compose down -v`)、その後データディレクトリ(`%APPDATA%\FreeLLMAPI\`、`~/Library/Application Support/FreeLLMAPI/`、または `~/.config/FreeLLMAPI/`)を削除してください。アンインストールだけでは、そのフォルダーには手が付けられません。`npx` で実行している場合は削除するアプリはありません。停止してから `~/.librepool` を削除してください。
 
 インストール方法ごとの詳しい回答: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**。
 

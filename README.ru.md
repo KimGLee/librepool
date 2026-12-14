@@ -144,7 +144,13 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 
 ## Быстрый запуск
 
-Соберите и запустите из исходного кода через Docker (нужны Git, Docker и OpenSSL):
+**Mac** ([Node.js](https://nodejs.org/) 22+):
+
+```bash
+npx librepool@latest start
+```
+
+Или соберите и запустите из исходного кода через Docker (нужны Git, Docker и OpenSSL):
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -160,7 +166,7 @@ docker compose up -d --build
 
 ![Настольное приложение LibrePool](repo-assets/desktop.png)
 
-Установщики для компьютера будут опубликованы в [Releases](https://github.com/librepool/librepool/releases). Пока что [соберите приложение из исходного кода](docs/en/install/01-install.md#desktop-app).
+Установщики для компьютера будут опубликованы в [Releases](https://github.com/librepool/librepool/releases). Пока что [соберите приложение из исходного кода](docs/en/install/01-install.md#desktop-app). Сборки для macOS нет: на Mac запустите `npx librepool@latest start`.
 
 ## OpenAI-совместимые клиенты
 
@@ -246,7 +252,7 @@ print("Routed via:", resp.headers.get("x-routed-via"))
 
 **Где находятся логи?** Для Docker в журнале контейнера, при запуске из исходников в терминале, для настольной версии в `<data dir>/logs/freeapi.log`. Открыть каталог логов также можно через **Open Logs Folder** в меню трея.
 
-**Как удалить программу?** Удалите приложение (Корзина в macOS, *Параметры → Приложения* в Windows или `docker compose down -v` для Docker), затем при необходимости удалите каталог данных: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` либо `~/.config/FreeLLMAPI/`. Само удаление приложения не очищает эти каталоги.
+**Как удалить программу?** Удалите приложение (Корзина в macOS, *Параметры → Приложения* в Windows или `docker compose down -v` для Docker), затем при необходимости удалите каталог данных: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` либо `~/.config/FreeLLMAPI/`. Само удаление приложения не очищает эти каталоги. Если вы запускаете через `npx`, удалять приложение не нужно: остановите его и удалите `~/.librepool`.
 
 Более подробные ответы для каждого способа установки: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

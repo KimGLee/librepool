@@ -140,7 +140,13 @@ The scope is deliberately narrow — see [what's not supported yet](docs/en/arch
 
 ## Quick start
 
-Build and run it from source with Docker (needs Git, Docker and OpenSSL):
+On a Mac, with [Node.js](https://nodejs.org/) 22 or newer:
+
+```bash
+npx librepool@latest start
+```
+
+Or build and run it from source with Docker (needs Git, Docker and OpenSSL):
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -156,7 +162,7 @@ Windows commands, local development, configuration and backups: **[install guide
 
 ![LibrePool desktop app](repo-assets/desktop.png)
 
-Windows and Linux installers will be published on [Releases](https://github.com/librepool/librepool/releases). Until then, [build the app from source](docs/en/install/01-install.md#desktop-app). There is no macOS download: on a Mac, run LibrePool with the Docker [quick start](#quick-start).
+Windows and Linux installers will be published on [Releases](https://github.com/librepool/librepool/releases). Until then, [build the app from source](docs/en/install/01-install.md#desktop-app). There is no macOS download: on a Mac, run `npx librepool@latest start` (see [quick start](#quick-start)).
 
 ## Works with OpenAI-compatible clients
 
@@ -262,7 +268,7 @@ One request in, the best free model out: the router picks the highest-priority m
 
 **Where are the logs?** In the container log for Docker, in the terminal for a source run, and in `<data dir>/logs/librepool.log` for the desktop app — reachable from the tray menu's **Open Logs Folder**.
 
-**How do I uninstall?** Remove the app (Trash on macOS, *Settings → Apps* on Windows, `docker compose down -v` for Docker), then delete the data directory: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/`, or `~/.config/FreeLLMAPI/`. Uninstalling never touches that folder on its own.
+**How do I uninstall?** Remove the app (Trash on macOS, *Settings → Apps* on Windows, `docker compose down -v` for Docker), then delete the data directory: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/`, or `~/.config/FreeLLMAPI/`. Uninstalling never touches that folder on its own. With `npx` there is no app to remove: stop it and delete `~/.librepool`.
 
 Longer answers, per install method: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

@@ -140,7 +140,13 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 
 ## Хуткі старт
 
-Збярыце і запусціце з зыходнага коду праз Docker (патрэбныя Git, Docker і OpenSSL):
+**Mac** ([Node.js](https://nodejs.org/) 22+):
+
+```bash
+npx librepool@latest start
+```
+
+Або збярыце і запусціце з зыходнага коду праз Docker (патрэбныя Git, Docker і OpenSSL):
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -156,7 +162,7 @@ docker compose up -d --build
 
 ![Дэсктопная праграма LibrePool](repo-assets/desktop.png)
 
-Дэсктопныя ўсталёўшчыкі будуць апублікаваныя ў [Releases](https://github.com/librepool/librepool/releases). Пакуль што [збярыце праграму з зыходнага коду](docs/en/install/01-install.md#desktop-app).
+Дэсктопныя ўсталёўшчыкі будуць апублікаваныя ў [Releases](https://github.com/librepool/librepool/releases). Пакуль што [збярыце праграму з зыходнага коду](docs/en/install/01-install.md#desktop-app). Зборкі для macOS няма: на Mac запусціце `npx librepool@latest start`.
 
 ## Праца з OpenAI-сумяшчальнымі кліентамі
 
@@ -261,7 +267,7 @@ Streaming, стратэгіі маршрутызацыі `auto:*`, выклік 
 
 **Дзе логі?** У логу кантэйнера для Docker, у тэрмінале пры запуску з зыходнікаў і ў `<data dir>/logs/freeapi.log` для дэсктопнай праграмы — яны даступныя праз пункт меню ў трэі **Open Logs Folder**.
 
-**Як выдаліць праграму?** Выдаліце праграму (Trash у macOS, *Settings → Apps* у Windows, `docker compose down -v` для Docker), потым выдаліце каталог з данымі: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` або `~/.config/FreeLLMAPI/`. Выдаленне праграмы ніколі не чапае гэту тэчку само.
+**Як выдаліць праграму?** Выдаліце праграму (Trash у macOS, *Settings → Apps* у Windows, `docker compose down -v` для Docker), потым выдаліце каталог з данымі: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` або `~/.config/FreeLLMAPI/`. Выдаленне праграмы ніколі не чапае гэту тэчку само. Калі вы запускаеце праз `npx`, праграму выдаляць не трэба: спыніце яе і выдаліце `~/.librepool`.
 
 Падрабязнейшыя адказы для кожнага спосабу ўсталёўкі: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

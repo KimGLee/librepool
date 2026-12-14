@@ -144,7 +144,13 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 
 ## 快速開始
 
-用 Docker 由原始碼建置同運行（需要 Git、Docker 同 OpenSSL）：
+**Mac**（[Node.js](https://nodejs.org/) 22+）：
+
+```bash
+npx librepool@latest start
+```
+
+或者用 Docker 由原始碼建置同運行（需要 Git、Docker 同 OpenSSL）：
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -160,7 +166,7 @@ Windows 指令、本地開發、設定同備份見 **[安裝指南](docs/en/inst
 
 ![LibrePool 桌面應用程式](repo-assets/desktop.png)
 
-桌面版安裝程式會喺 [Releases](https://github.com/librepool/librepool/releases) 發佈。喺此之前請[由原始碼建置](docs/en/install/01-install.md#desktop-app)。
+桌面版安裝程式會喺 [Releases](https://github.com/librepool/librepool/releases) 發佈。喺此之前請[由原始碼建置](docs/en/install/01-install.md#desktop-app)。冇 macOS 下載版：喺 Mac 上請執行 `npx librepool@latest start`。
 
 ## 兼容 OpenAI 嘅客戶端
 
@@ -249,7 +255,7 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 **日誌喺邊度？** Docker 喺容器日誌入面；由原始碼運行就喺終端機；桌面應用程式就喺 `<data dir>/logs/freeapi.log` —— 可以由系統匣選單嘅 **Open Logs Folder** 打開。
 
-**點樣解除安裝？** 移除應用程式（macOS 拖去垃圾桶、Windows 喺 *Settings → Apps*、Docker 用 `docker compose down -v`），然後刪除資料目錄：`%APPDATA%\FreeLLMAPI\`、`~/Library/Application Support/FreeLLMAPI/` 或者 `~/.config/FreeLLMAPI/`。解除安裝本身從來唔會動嗰個資料夾。
+**點樣解除安裝？** 移除應用程式（macOS 拖去垃圾桶、Windows 喺 *Settings → Apps*、Docker 用 `docker compose down -v`），然後刪除資料目錄：`%APPDATA%\FreeLLMAPI\`、`~/Library/Application Support/FreeLLMAPI/` 或者 `~/.config/FreeLLMAPI/`。解除安裝本身從來唔會動嗰個資料夾。用 `npx` 執行嘅話，冇應用程式要移除：停咗佢，再刪除 `~/.librepool`。
 
 更詳細嘅答案，按安裝方式分類：**[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**。
 

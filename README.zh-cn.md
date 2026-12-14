@@ -148,7 +148,13 @@ LibrePool 是 Tashfeen Ahmed 的 [FreeLLMAPI](https://github.com/tashfeenahmed/f
 
 ## 快速开始
 
-使用 Docker 从源码构建并运行（需要 Git、Docker 和 OpenSSL）：
+**Mac**（[Node.js](https://nodejs.org/) 22+）：
+
+```bash
+npx librepool@latest start
+```
+
+或使用 Docker 从源码构建并运行（需要 Git、Docker 和 OpenSSL）：
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -164,7 +170,7 @@ Windows 命令、本地开发、配置与备份见 **[安装指南](docs/en/inst
 
 ![LibrePool 桌面应用](repo-assets/desktop.png)
 
-桌面版安装包将发布在 [Releases](https://github.com/librepool/librepool/releases)。在此之前请[从源码构建](docs/en/install/01-install.md#desktop-app)。
+桌面版安装包将发布在 [Releases](https://github.com/librepool/librepool/releases)。在此之前请[从源码构建](docs/en/install/01-install.md#desktop-app)。没有 macOS 下载版：在 Mac 上请运行 `npx librepool@latest start`。
 
 ## 兼容 OpenAI 的客户端
 
