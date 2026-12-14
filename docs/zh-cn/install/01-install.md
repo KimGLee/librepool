@@ -253,11 +253,11 @@ FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 
 ![FreeLLMAPI 桌面应用](../../../repo-assets/desktop.png)
 
-在 Windows 上可以 **[从 Microsoft Store 获取](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**，或者 **[从 Releases 下载](https://github.com/tashfeenahmed/freellmapi/releases/latest)** —— macOS 的 `.dmg`、Windows 的 `FreeLLMAPI-Setup-<version>.exe` 安装包和便携版 `FreeLLMAPI-<version>-win.zip` 由 [`desktop-release`](../../../.github/workflows/desktop-release.yml) 工作流在每个版本发布时构建并附带。如果 Store 装不上，就用 `.exe` 或 `.zip`（解压后运行 `FreeLLMAPI.exe`）；两者都没有签名，所以 Windows SmartScreen 或 Defender 可能会警告。运行或恢复下载的文件之前，请参见 [Windows 安全警告与下载校验](04-windows-warnings.md) 校验 SHA-256 哈希。你也可以花几分钟从本仓库自己构建：
+在 Windows 上可以 **[从 Microsoft Store 获取](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**，或者 **[从 Releases 下载](https://github.com/librepool/freellmapi/releases/latest)** —— Windows 的 `LibrePool-Setup-<version>.exe` 安装包、便携版 `LibrePool-<version>-win.zip` 和 Linux 安装包由 [`desktop-release`](../../../.github/workflows/desktop-release.yml) 工作流在每个版本发布时构建并附带。如果 Store 装不上，就用 `.exe` 或 `.zip`（解压后运行 `LibrePool.exe`）；两者都没有签名，所以 Windows SmartScreen 或 Defender 可能会警告。运行或恢复下载的文件之前，请参见 [Windows 安全警告与下载校验](04-windows-warnings.md) 校验 SHA-256 哈希。你也可以花几分钟从本仓库自己构建：
 
-**Mac 下载：** Apple Silicon 请选择 `arm64`，Intel 请选择 `x64`。两者都要求 macOS 12 Monterey 或更高版本，并提供 DMG 和 ZIP 下载。
+**Mac 请自行构建：** 目前还没有 macOS 下载版，因为本项目没有 Apple 签名证书，而 macOS 会拦截未签名的下载。Apple Silicon 请选择 `arm64`，Intel 请选择 `x64`；两者都要求 macOS 12 Monterey 或更高版本。
 
-**更新：** 已安装的应用在 macOS、Windows（`Setup` 安装版）和 Linux AppImage 上可以自动更新。**⋯ → 检查更新**（或托盘菜单的 **检查更新…**）会下载新版本并提供 **重启以更新**；安装前会先写入一份完整的数据库备份，在备份页面中标记为「更新前」。开启 **自动检查更新** 后，新版本会在后台下载，并在下次重启或退出时安装（macOS 上只在点击 **重启以更新** 时安装）；应用不会自行重启。Linux 的 `.deb`/`.rpm`/`.tar.xz` 和 Windows 便携版 `.zip` 请下载新版本来更新。Microsoft Store 版本从不自行更新：每次更新都由 Store 安装，更新对话框会指向 Store。
+**更新：** 已安装的应用在 Windows（`Setup` 安装版）和 Linux AppImage 上可以自动更新。**⋯ → 检查更新**（或托盘菜单的 **检查更新…**）会下载新版本并提供 **重启以更新**；安装前会先写入一份完整的数据库备份，在备份页面中标记为「更新前」。开启 **自动检查更新** 后，新版本会在后台下载，并在下次重启或退出时安装；应用不会自行重启。Linux 的 `.deb`/`.rpm`/`.tar.xz` 和 Windows 便携版 `.zip` 请下载新版本来更新，自己构建的 Mac 应用则需要拉取代码后重新构建。Microsoft Store 版本从不自行更新：每次更新都由 Store 安装，更新对话框会指向 Store。
 
 > **Windows 用户从源码构建的注意事项：** 构建桌面应用需要为 Electron 编译原生 SQLite 模块。在执行 `npm install` 之前，你必须先装好 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)（具体来说是「使用 C++ 的桌面开发」工作负载）以及 Python。
 

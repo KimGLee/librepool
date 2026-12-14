@@ -43,6 +43,8 @@ installFileLogger(); // 在 createApp / 服务端启动之前
 
 经 `electron-builder` 签名 + 公证（#373/#1035）：`CSC_*`、`APPLE_ID` 密钥位于 `desktop-release.yml`。票据钉装后经 `scripts/refresh-mac-update-metadata.mjs` 对 DMG 重戳（`latest-mac.yml` 的 `sha512` 必须匹配已钉装的 DMG，而非钉装前）。Linux `rpm` 自 `d8fae97` 起与 `deb` 并列。
 
+仅当设置了 `MACOS_CSC_LINK` 密钥时，发布版本才附带 macOS 文件；否则只包含 Windows 和 Linux 文件，因为 macOS 会拦截未签名的下载。
+
 ### 为何未签名构建无法自动更新
 
 `Squirrel.Mac` 在应用更新前校验代码签名。未签名的 `dmg`（无证书的本地 `npm run dist`）能产生有效应用，却没有有效更新源 —— 自动更新器会拉取 `latest-mac.yml` 随后拒绝应用。需手动下载。
