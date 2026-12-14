@@ -24,7 +24,7 @@
     "test:agent-setup": "node scripts/smoke-agent-setup.mjs"
   },
   "dependencies": {
-    "better-sqlite3": "^12.10.0",
+    "better-sqlite3": "^12.11.1",
     "electron-updater": "^6.8.9",
     "sharp": "^0.35.3"
   },
@@ -32,7 +32,7 @@
     "@electron/rebuild": "^4.2.1",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.0.0",
-    "electron": "^45.7.0",
+    "electron": "~42.11.18",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "js-yaml": "^4.3.2",
