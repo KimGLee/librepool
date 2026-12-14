@@ -73,7 +73,7 @@ The build choice was made earlier in conversation; the animation choice is the a
 
 ## Constraints
 
-- Lives in `site/`, deployed by Cloudflare Pages to librepool.com. No build step.
+- Lives in `site/`, deployed to librepool.com as Cloudflare Workers static assets (`wrangler.jsonc`). No build step.
 - Every number on the page matches the README.
 - No third-party requests: system fonts, local images.
 - Keyboard accessible, readable contrast in both themes.
@@ -82,7 +82,8 @@ The build choice was made earlier in conversation; the animation choice is the a
 
 ## Owner's steps
 
-- Connect the repository to Cloudflare Pages and attach librepool.com.
+- In Cloudflare, create a Workers application from the Git repository (deploy command `npx wrangler deploy`), then
+  attach librepool.com to it.
 
 ## Left to the builder
 

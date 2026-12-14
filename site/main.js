@@ -38,6 +38,8 @@ function start() {
         block.style.setProperty('--p', travelled(box.top, box.height, innerHeight).toFixed(4));
       }
     }
+    // Once the hero copy has all but faded, clicks must not reach the buttons you can no longer see.
+    intro.style.pointerEvents = hero.style.getPropertyValue('--p') > 0.2 ? 'none' : '';
     const box = count.getBoundingClientRect();
     const share = motion ? Math.min(passage(box.top, box.height, innerHeight) * 2.4, 1) : 1;
     count.textContent = Math.round(share * count.dataset.count);
