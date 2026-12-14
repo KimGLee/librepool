@@ -135,8 +135,9 @@ them into the child process environment for that run only.
 
 ## Requirements
 
-Node.js >= 20.18, or 22 and newer for `start`. The other commands talk to a
-running LibrePool gateway: `start`, or one from the
+Node.js >= 20.18. `start` needs Node.js 22 or newer, on 64-bit (x64 or arm64)
+macOS, Windows or Linux. The other commands talk to a running LibrePool
+gateway: `start`, or one from the
 [install guide](https://github.com/librepool/freellmapi/blob/main/docs/en/install/01-install.md).
 
 ## Links

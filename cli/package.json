@@ -62,7 +62,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "prepublishOnly": "npm run build && npm test",
-    "prepack": "node scripts/bundle-app.mjs"
+    "prepack": "npm run build && node scripts/bundle-app.mjs"
   },
   "engines": {
     "node": ">=20.18.0"

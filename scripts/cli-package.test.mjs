@@ -2,7 +2,7 @@
 // `npm test -w cli` runs from source, so only this notices a file missing from
 // the tarball or a server import that the bundled server cannot resolve.
 import assert from 'node:assert/strict';
-import { execSync, spawn } from 'node:child_process';
+import { execSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -36,15 +36,17 @@ test('the packed CLI installs and serves the API and dashboard', { timeout: 600_
   execSync('npx --no-install librepool list', { cwd: dir, stdio: 'ignore' });
 
   const home = path.join(dir, 'home');
+  // A folder that is already there, readable by others: `start` must close it.
+  const data = path.join(home, '.librepool');
+  fs.mkdirSync(data, { recursive: true });
+  fs.chmodSync(data, 0o755);
   const port = await freePort();
   // A developer's shell: NODE_ENV=development alone stops the server on a new database.
-  const server = spawn(process.execPath, [cli, 'start'], {
-    env: {
-      PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
-      HOME: home, USERPROFILE: home, PORT: String(port), NODE_ENV: 'development',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  const env = (userHome) => ({
+    PATH: process.env.PATH, SystemRoot: process.env.SystemRoot,
+    HOME: userHome, USERPROFILE: userHome, PORT: String(port), NODE_ENV: 'development',
   });
+  const server = spawn(process.execPath, [cli, 'start'], { env: env(home), stdio: ['ignore', 'pipe', 'pipe'] });
   t.after(() => server.kill('SIGKILL'));
   let output = '';
   server.stdout.on('data', chunk => { output += chunk; });
@@ -65,14 +67,20 @@ test('the packed CLI installs and serves the API and dashboard', { timeout: 600_
   assert.ok(script, 'the dashboard names no script');
   assert.equal((await fetch(`${base}${script}`)).status, 200);
 
-  const data = path.join(home, '.librepool');
   assert.ok(fs.existsSync(path.join(data, 'librepool.db')), 'no database in ~/.librepool');
   if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(data).mode & 0o777, 0o700);
     assert.equal(fs.statSync(path.join(data, '.encryption-key')).mode & 0o777, 0o600);
   }
 
+  // A start that fails must say so in its exit code.
+  const second = spawnSync(process.execPath, [cli, 'start'], { env: env(path.join(dir, 'other')), timeout: 60_000, encoding: 'utf8' });
+  assert.equal(second.status, 1, `a start on a taken port: ${second.stdout}${second.stderr}`);
+
   server.kill('SIGINT');
-  await closed;
+  const [code] = await closed;
+  // The server exits 1 if it has to force its way out. Windows cannot send SIGINT.
+  if (process.platform !== 'win32') assert.equal(code, 0, `did not stop cleanly:\n${output}`);
   assert.ok(output.includes(`Server running on ${base}`), `not listening on loopback:\n${output}`);
   assert.doesNotMatch(output, /injected env/);
 });
