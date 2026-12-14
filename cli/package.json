@@ -1,6 +1,6 @@
 {
   "name": "librepool",
-  "version": "0.8.7",
+  "version": "0.8.8",
   "description": "Set up coding agents to use a LibrePool gateway",
   "license": "MIT",
   "repository": {

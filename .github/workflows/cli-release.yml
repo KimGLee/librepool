@@ -1,18 +1,22 @@
 name: CLI release
 
-# Publishes the `librepool` CLI to npm. Closes #671 — the README and
+# Stages a release of the `librepool` CLI on npm. It goes public only when a
+# maintainer approves it with 2FA: `npm stage list librepool`, then
+# `npm stage approve <stage-id>`. Closes #671 — the README and
 # docs/clients/01-agent-clients.md have always documented `npx librepool setup-claude`, but the
 # package was never pushed to the registry, so every one of those commands died
 # with npm E404.
 #
 # Triggers:
-#   - push to main touching cli/**   publish when cli/package.json's version is
+#   - push to main touching cli/**   stage when cli/package.json's version is
 #                                    not on the registry yet; no-op otherwise
 #   - workflow_dispatch              manual run
 #
 # The version guard makes this idempotent: ordinary cli/src changes re-run the
 # job, see the version already published, and skip. To ship a new version, bump
 # `version` in cli/package.json in the PR that changes the code.
+# A staged version is not on the registry until approved, so another cli/ push
+# before then tries to stage it again and fails; approve or reject it first.
 #
 # Auth is npm trusted publishing (OIDC) — no NPM_TOKEN, no long-lived secret.
 # npm revoked all classic tokens in December 2025, and granular tokens with
@@ -25,12 +29,14 @@ name: CLI release
 #   Organization or user: librepool
 #   Repository:           librepool
 #   Workflow filename:    cli-release.yml
+#   Allowed actions:      nothing extra; `npm stage publish` is always allowed
 # Trusted publishing cannot bootstrap a package that does not exist yet — npm
 # has no package settings page to configure until the first version is up — so
 # that one is published by hand. Every version after it goes through here.
 #
 # Requires npm >= 11.5.1 and Node >= 22.14.0 for OIDC, hence Node 24 below
-# (still inside the repo's engines range of >=20.18 <25).
+# (still inside the repo's engines range of >=20.18 <25). `npm stage` is newer
+# than the npm Node ships with, so the last step installs its own.
 
 on:
   workflow_dispatch:
@@ -101,16 +107,20 @@ jobs:
 
       # No NODE_AUTH_TOKEN: the OIDC credential comes from id-token: write.
       # Provenance is attached automatically under trusted publishing.
-      - name: Publish
+      # `npm stage` ignores workspaces, hence the working directory.
+      - name: Stage for approval
         if: steps.version.outputs.should-publish == 'true'
-        run: npm publish --access public -w cli
+        working-directory: cli
+        run: |
+          npm install -g npm@11.21.1
+          npm stage publish --access public
 
       - name: Summary
         if: always()
         run: |
           V="${{ steps.version.outputs.version }}"
           if [ "${{ steps.version.outputs.should-publish }}" = "true" ]; then
-            echo "Published librepool@$V" >> "$GITHUB_STEP_SUMMARY"
+            echo "Staged librepool@$V. Approve it: npm stage list librepool, then npm stage approve <stage-id>" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "librepool@$V is already on the registry — skipped." >> "$GITHUB_STEP_SUMMARY"
           fi
