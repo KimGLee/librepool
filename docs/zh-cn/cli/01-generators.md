@@ -70,7 +70,7 @@ npx freellmapi doctor
 | --- | --- |
 | `--dry-run` | 预览变更而不写入；显示 diff |
 | `--model <id>` | 固定到指定模型（对照未过滤目录解析） |
-| `--profile <name>` | 命名配置档（Codex `codex --profile NAME`、Claude `CLAUDE_CONFIG_DIR`） |
+| `--profile <name>` | 与默认配置并存的命名配置档（Codex `codex --profile NAME`、Claude `CLAUDE_CONFIG_DIR`，其他工具新增第二个提供方）。只支持单一配置的工具（Cline、Continue、Aider、Qwen Code、Roo Code、Kilo Code、MiMo Code、AtomCode、Dyad）不写入任何文件 |
 | `--context-window max\|<tokens>` | 仅用于 `setup-claude` 和 `launch`。设置 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`。默认值：`auto` 的 `context_window`（您多数模型都具备的窗口）。`max`：`auto` 的 `max_context_window`（您最大的支持工具调用的模型）。见[常见问题](../troubleshooting/01-common-issues.md)中的“Claude Code 在约 105k 词元处压缩” |
 
 ## 相关

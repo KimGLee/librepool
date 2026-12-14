@@ -944,3 +944,70 @@ describe('tool generators', () => {
     expect(dashboardMetadata).toEqual(expected);
   });
 });
+
+describe('--profile never replaces the default setup', () => {
+  const tool = (id: string) => tools.find(entry => entry.id === id)!;
+  let home: string;
+  beforeEach(() => {
+    home = fs.mkdtempSync(path.join(os.tmpdir(), 'librepool-profile-'));
+    vi.stubEnv('GOOSE_PATH_ROOT', home);
+  });
+  afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
+
+  const read = (...parts: string[]) => fs.readFileSync(path.join(home, ...parts), 'utf8');
+  const setup = (id: string, profile = 'default') => applyGeneratedFiles(tool(id).generate({
+    ...context,
+    homeDir: home,
+    profile,
+    ...(profile === 'default' ? {} : { apiKey: 'work-key', requestedModelId: 'reasoning-model' }),
+  }).files, false);
+
+  it.each(['cline', 'continue', 'aider', 'qwen', 'roo', 'kilo', 'mimo', 'atomcode', 'dyad'])(
+    'writes nothing for %s, which keeps a single setup',
+    (id) => {
+      expect(tool(id).generate({ ...context, profile: 'work' })).toEqual({
+        files: [],
+        notes: [`--profile is not supported for ${tool(id).name}; nothing was written.`],
+      });
+    },
+  );
+
+  it('adds a second OpenCode provider and leaves the default one alone', () => {
+    setup('opencode');
+    const override = path.join(home, '.opencode', 'opencode.json');
+    fs.mkdirSync(path.dirname(override), { recursive: true });
+    fs.writeFileSync(override, '{"provider":{"librepool":{"options":{"apiKey":"mine"}}}}');
+    const before = JSON.parse(read('.config', 'opencode', 'opencode.json'));
+    setup('opencode', 'work');
+
+    const after = JSON.parse(read('.config', 'opencode', 'opencode.json'));
+    expect(after.model).toBe(before.model);
+    expect(after.provider.librepool).toEqual(before.provider.librepool);
+    expect(after.provider['librepool-work'].options.apiKey).toBe('work-key');
+    const auth = JSON.parse(read('.local', 'share', 'opencode', 'auth.json'));
+    expect([auth.librepool.key, auth['librepool-work'].key]).toEqual(['librepool-test-key', 'work-key']);
+    expect(read('.opencode', 'opencode.json')).toContain('"mine"');
+  });
+
+  it('adds a second Crush provider without changing the models in use', () => {
+    setup('crush');
+    const before = JSON.parse(read('.config', 'crush', 'crush.json'));
+    setup('crush', 'work');
+
+    const after = JSON.parse(read('.config', 'crush', 'crush.json'));
+    expect(after.models).toEqual(before.models);
+    expect(after.providers.librepool).toEqual(before.providers.librepool);
+    expect(Object.keys(after.providers)).toEqual(['librepool', 'librepool-work']);
+  });
+
+  it('adds a second Goose provider without switching to it', () => {
+    setup('goose');
+    const selection = read('config', 'config.yaml');
+    const provider = read('config', 'custom_providers', 'librepool.json');
+    setup('goose', 'work');
+
+    expect(read('config', 'config.yaml')).toBe(selection);
+    expect(read('config', 'custom_providers', 'librepool.json')).toBe(provider);
+    expect(JSON.parse(read('config', 'custom_providers', 'librepool-work.json')).name).toBe('librepool-work');
+  });
+});
