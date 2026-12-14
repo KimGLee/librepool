@@ -554,6 +554,7 @@
     "probeFailed": "テストに失敗しました: {reason}",
     "discoverTitle": "このエンドポイントのモデル",
     "discoverHint": "登録するモデルを選択してください。追加済みのモデルはロックされます。",
+    "discoverPaidWarning": "この一覧には有料モデルが含まれる場合があります。お使いのアカウントで無料で利用できるものだけを追加してください。",
     "discoverEmpty": "このエンドポイントはモデルを返しませんでした。",
     "discoverAlreadyAdded": "追加済み",
     "discoverSelectAll": "すべて選択",

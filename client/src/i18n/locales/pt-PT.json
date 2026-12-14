@@ -554,6 +554,7 @@
     "probeFailed": "O teste falhou: {reason}",
     "discoverTitle": "Modelos neste endpoint",
     "discoverHint": "Escolha os modelos a registar. Os já adicionados ficam bloqueados.",
+    "discoverPaidWarning": "A lista pode incluir modelos pagos. Adicione apenas os que a sua conta pode usar gratuitamente.",
     "discoverEmpty": "Este endpoint não devolveu nenhum modelo.",
     "discoverAlreadyAdded": "Adicionado",
     "discoverSelectAll": "Selecionar tudo",

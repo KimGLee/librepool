@@ -558,6 +558,7 @@
     "probeFailed": "探測失敗：{reason}",
     "discoverTitle": "此端點上的模型",
     "discoverHint": "選擇要註冊的模型。已新增的模型保持鎖定。",
+    "discoverPaidWarning": "此清單可能包含付費模型。請只新增您的帳戶可以免費使用的模型。",
     "discoverEmpty": "此端點未回傳任何模型。",
     "discoverAlreadyAdded": "已新增",
     "discoverSelectAll": "全選",

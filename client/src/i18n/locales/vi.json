@@ -554,6 +554,7 @@
     "probeFailed": "Kiểm thử thất bại: {reason}",
     "discoverTitle": "Mô hình trên endpoint này",
     "discoverHint": "Chọn mô hình cần đăng ký. Những mô hình đã thêm vẫn bị khóa.",
+    "discoverPaidWarning": "Danh sách này có thể gồm mô hình trả phí. Chỉ thêm những mô hình mà tài khoản của bạn dùng được miễn phí.",
     "discoverEmpty": "Endpoint này không trả về mô hình nào.",
     "discoverAlreadyAdded": "Đã thêm",
     "discoverSelectAll": "Chọn tất cả",

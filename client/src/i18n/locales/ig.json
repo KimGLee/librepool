@@ -554,6 +554,7 @@
     "probeFailed": "Nnwale dara: {reason}",
     "discoverTitle": "Ụdị dị na njedebe a",
     "discoverHint": "Họrọ ụdị ị ga-edebanye. Ndị i tinyerelarị na-anọgide na-akpọchi.",
+    "discoverPaidWarning": "Ndepụta a nwere ike inwe ụdị a na-akwụ ụgwọ. Tinye naanị ndị akaụntụ gị nwere ike iji n’efu.",
     "discoverEmpty": "Njedebe a ewetaghị ụdị ọ bụla.",
     "discoverAlreadyAdded": "Etinyere",
     "discoverSelectAll": "Họrọ ha niile",

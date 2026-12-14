@@ -554,6 +554,7 @@
     "probeFailed": "Test nije uspio: {reason}",
     "discoverTitle": "Modeli na ovoj krajnjoj točki",
     "discoverHint": "Odaberi modele za registraciju. Već dodani ostaju zaključani.",
+    "discoverPaidWarning": "Popis može sadržavati modele koji se plaćaju. Dodajte samo one koje vaš račun može koristiti besplatno.",
     "discoverEmpty": "Ova krajnja točka nije vratila nijedan model.",
     "discoverAlreadyAdded": "Dodano",
     "discoverSelectAll": "Odaberi sve",

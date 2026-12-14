@@ -5,7 +5,7 @@ import { initDb, getDb } from '../../db/index.js';
 import { getProvider } from '../../providers/index.js';
 import { AUTH_JSON_PROVIDER_MAP, detectPlatform, parseKeysFromFile } from '../../lib/key-parser.js';
 import { BUILTIN_DISCOVERY_PLATFORMS } from '../../services/builtin-model-discovery.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
 const model = 'stepfun/step-3.7-flash:free';
 const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
@@ -30,7 +30,7 @@ describe('Nous Portal provider', () => {
   it('registers, imports keys and leaves model discovery to the signed catalog', () => {
     expect(getProvider('nous')).toBeInstanceOf(NousProvider);
     expect(getDb().prepare("SELECT COUNT(*) n FROM models WHERE platform='nous'").get()).toEqual({ n: 0 });
-    expect(isBuiltinDiscoveryEligible(getDb(), 'nous')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'nous')).toBe(false);
     expect(BUILTIN_DISCOVERY_PLATFORMS).not.toContain('nous');
     expect(detectPlatform('NOUS_PORTAL_')).toBe('nous');
     expect(detectPlatform('NOUS_')).toBe('nous');

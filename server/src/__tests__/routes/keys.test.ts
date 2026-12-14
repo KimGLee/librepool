@@ -59,6 +59,12 @@ async function multipartRequest(
   return { status: res.status, body: data };
 }
 
+// A provider the catalog carries but has switched off: no models to route, and not discoverable either.
+function addDisabledCatalogModel(platform: string) {
+  getDb().prepare(`INSERT OR IGNORE INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, size_label, enabled, source)
+                   VALUES (?, 'off-model', 'off-model', 50, 50, 'Medium', 0, 'catalog')`).run(platform);
+}
+
 describe('Keys API', () => {
   let app: Express;
 
@@ -132,11 +138,10 @@ describe('Keys API', () => {
   });
 
   it('POST /api/keys warns when the platform has no catalog models yet (#438)', async () => {
-    const db = getDb();
     // Simulate the Agnes case: a registered platform whose models aren't in
     // this install's catalog tier. Force it by disabling every agnes row (a
     // fresh migrated DB already has zero agnes models, but be explicit).
-    db.prepare("UPDATE models SET enabled = 0 WHERE platform = 'agnes'").run();
+    addDisabledCatalogModel('agnes');
 
     const { status, body } = await request(app, 'POST', '/api/keys', {
       platform: 'agnes',
@@ -149,8 +154,7 @@ describe('Keys API', () => {
   });
 
   it('#1327: the no-catalog notice names the provider base URL so the custom-provider workaround is actionable', async () => {
-    const db = getDb();
-    db.prepare("UPDATE models SET enabled = 0 WHERE platform = 'agnes'").run();
+    addDisabledCatalogModel('agnes');
 
     const { body } = await request(app, 'POST', '/api/keys', {
       platform: 'agnes',
@@ -196,7 +200,7 @@ describe('Keys API', () => {
 
   it('#1327: a Premium install is not told to add a Premium license key', async () => {
     const db = getDb();
-    db.prepare("UPDATE models SET enabled = 0 WHERE platform = 'agnes'").run();
+    addDisabledCatalogModel('agnes');
     db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('catalog_applied_tier', 'live')").run();
     try {
       const { body } = await request(app, 'POST', '/api/keys', {

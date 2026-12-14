@@ -554,6 +554,7 @@
     "probeFailed": "Jaribio limeshindwa: {reason}",
     "discoverTitle": "Modeli kwenye mwisho huu",
     "discoverHint": "Chagua modeli za kusajili. Zilizoongezwa tayari zinabaki zimefungwa.",
+    "discoverPaidWarning": "Orodha hii inaweza kuwa na miundo ya kulipia. Ongeza tu ile ambayo akaunti yako inaweza kutumia bila malipo.",
     "discoverEmpty": "Mwisho huu haukurudisha modeli yoyote.",
     "discoverAlreadyAdded": "Imeongezwa",
     "discoverSelectAll": "Chagua zote",

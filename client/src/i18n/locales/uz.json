@@ -554,6 +554,7 @@
     "probeFailed": "Sinov muvaffaqiyatsiz tugadi: {reason}",
     "discoverTitle": "Ushbu endpointdagi modellar",
     "discoverHint": "Ro'yxatga olinadigan modellarni tanlang. Allaqachon qo'shilganlari qulflangan qoladi.",
+    "discoverPaidWarning": "Ro‘yxatda pullik modellar bo‘lishi mumkin. Faqat hisobingiz bepul foydalana oladiganlarini qo‘shing.",
     "discoverEmpty": "Ushbu endpoint hech qanday model qaytarmadi.",
     "discoverAlreadyAdded": "Qo'shildi",
     "discoverSelectAll": "Hammasini tanlash",

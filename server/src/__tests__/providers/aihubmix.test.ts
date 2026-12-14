@@ -5,7 +5,7 @@ import { initDb, getDb } from '../../db/index.js';
 import { getProvider } from '../../providers/index.js';
 import { AUTH_JSON_PROVIDER_MAP, detectPlatform, parseKeysFromFile } from '../../lib/key-parser.js';
 import { BUILTIN_DISCOVERY_PLATFORMS } from '../../services/builtin-model-discovery.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
 const model = 'glm-4.7-flash-free';
 const colonModel = 'meta-llama/llama-3.1-8b-instruct:free';
@@ -31,7 +31,7 @@ describe('AIHubMix provider', () => {
   it('registers, imports keys and leaves model discovery to the signed catalog', () => {
     expect(getProvider('aihubmix')).toBeInstanceOf(AIHubMixProvider);
     expect(getDb().prepare("SELECT COUNT(*) n FROM models WHERE platform='aihubmix'").get()).toEqual({ n: 0 });
-    expect(isBuiltinDiscoveryEligible(getDb(), 'aihubmix')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'aihubmix')).toBe(false);
     expect(BUILTIN_DISCOVERY_PLATFORMS).not.toContain('aihubmix');
     expect(detectPlatform('AIHUBMIX_')).toBe('aihubmix');
     expect(AUTH_JSON_PROVIDER_MAP.aihubmix).toBe('aihubmix');

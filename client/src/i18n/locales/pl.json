@@ -554,6 +554,7 @@
     "probeFailed": "Test nie powiódł się: {reason}",
     "discoverTitle": "Modele w tym punkcie końcowym",
     "discoverHint": "Wybierz modele do zarejestrowania. Już dodane pozostają zablokowane.",
+    "discoverPaidWarning": "Lista może zawierać płatne modele. Dodaj tylko te, z których Twoje konto może korzystać za darmo.",
     "discoverEmpty": "Ten punkt końcowy nie zwrócił żadnych modeli.",
     "discoverAlreadyAdded": "Dodano",
     "discoverSelectAll": "Zaznacz wszystko",

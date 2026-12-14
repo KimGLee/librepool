@@ -151,6 +151,7 @@ export function DiscoverModelsDialog({
       <DialogPopup maxWidth="max-w-xl">
         <DialogTitle>{t('keys.discoverTitle')}</DialogTitle>
         <p className="mt-1 text-xs text-muted-foreground">{t('keys.discoverHint')}</p>
+        {builtin && <p className="mt-1 text-xs font-medium">{t('keys.discoverPaidWarning')}</p>}
 
         {discover.isPending && (
           <p className="mt-4 text-xs text-muted-foreground">{t('common.loading')}</p>

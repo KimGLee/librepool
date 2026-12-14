@@ -554,6 +554,7 @@
     "probeFailed": "הבדיקה נכשלה: {reason}",
     "discoverTitle": "מודלים בנקודת קצה זו",
     "discoverHint": "בחר את המודלים לרישום. אלה שכבר הוספת נשארים נעולים.",
+    "discoverPaidWarning": "הרשימה עשויה לכלול מודלים בתשלום. הוסיפו רק מודלים שהחשבון שלכם יכול להשתמש בהם בחינם.",
     "discoverEmpty": "נקודת קצה זו לא החזירה מודלים.",
     "discoverAlreadyAdded": "נוסף",
     "discoverSelectAll": "בחר הכול",

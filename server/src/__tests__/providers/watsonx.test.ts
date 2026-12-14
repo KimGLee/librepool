@@ -5,7 +5,7 @@ import { initDb, getDb } from '../../db/index.js';
 import { getProvider } from '../../providers/index.js';
 import { AUTH_JSON_PROVIDER_MAP, detectPlatform, parseKeysFromFile } from '../../lib/key-parser.js';
 import { BUILTIN_DISCOVERY_PLATFORMS } from '../../services/builtin-model-discovery.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
 const projectId = '11111111-2222-3333-4444-555555555555';
 const apiKey = 'ibm-api-key-test-not-a-real-key';
@@ -42,7 +42,7 @@ describe('IBM watsonx.ai provider', () => {
   it('registers, imports keys and leaves model discovery to the signed catalog', () => {
     expect(getProvider('watsonx')).toBeInstanceOf(WatsonxProvider);
     expect(getDb().prepare("SELECT COUNT(*) n FROM models WHERE platform='watsonx'").get()).toEqual({ n: 0 });
-    expect(isBuiltinDiscoveryEligible(getDb(), 'watsonx')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'watsonx')).toBe(false);
     expect(BUILTIN_DISCOVERY_PLATFORMS).not.toContain('watsonx');
     expect(detectPlatform('WATSONX_')).toBe('watsonx');
     expect(AUTH_JSON_PROVIDER_MAP.watsonx).toBe('watsonx');

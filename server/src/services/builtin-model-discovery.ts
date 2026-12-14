@@ -17,25 +17,19 @@ import { customModelSyncFreePatterns, customModelSyncIntervalMs } from './custom
 
 // ── Model discovery for built-in providers the catalog does not carry (#1348) ──
 //
-// Some registered OpenAI-compatible providers have NO rows in the signed
-// catalog, so a healthy key for them served nothing and the dashboard had no
-// way to fill the gap. This asks the provider's own /models (through the
-// registered adapter, with the operator's own key) and registers what it
-// serves, the same way custom-endpoint discovery (#488) does.
+// Most registered OpenAI-compatible providers have no catalog rows, so a
+// healthy key for them serves nothing. This asks the provider's own /models
+// (through the registered adapter, with the operator's own key) and registers
+// what it serves, the same way custom-endpoint discovery (#488) does.
 //
-// The signed, audited catalog stays authoritative:
-//  - Only an explicit allowlist of platforms is eligible. The rule behind the
-//    list is "zero rows in the signed catalog on every tier". A free install
-//    cannot see the Premium (live) catalog, so it cannot tell a provider the
-//    catalog has never carried from one still inside its 15-day Premium window
-//    (radeon, routeway) or one the audit keeps switched off with disabled rows
-//    (reka, navy, opencode, orcarouter, xfyun). Discovering those would hand
-//    free installs models the catalog gates or has ruled out, so the list is
-//    decided here, in the binary, not inferred at runtime.
-//  - Even an allowlisted platform stops being eligible the moment the applied
-//    catalog manages it (any row, or a managedPlatforms entry), or the local
-//    DB holds catalog-owned rows for it (the bundled baseline before the first
-//    sync). catalog-sync then adopts or retires the discovered rows.
+// The signed catalog stays authoritative:
+//  - A platform stops being eligible the moment the applied catalog manages it
+//    (any row, or a managedPlatforms entry), or the local DB holds
+//    catalog-owned rows for it. catalog-sync then adopts or retires the
+//    discovered rows.
+//  - The dashboard's Fetch models action works for every other built-in
+//    OpenAI-compatible provider: the operator sees the list and picks.
+//    Automatic passes, where nobody looks, stay limited to an allowlist.
 //  - Rows are written with models.source = 'discovered', never 'user': a
 //    'user' row outranks the catalog on a collision, a discovered row never
 //    does. Writes are INSERT-only: an existing row (catalog, user or an earlier
@@ -44,18 +38,15 @@ import { customModelSyncFreePatterns, customModelSyncIntervalMs } from './custom
 //    catalog-managed, see isCatalogManagedModel), and every automatic pass
 //    honors it. Only an explicit pick in the dashboard lifts it.
 
-/** Built-in platforms eligible for discovery. Each is OpenAI-compatible and has
- *  zero rows, enabled or disabled, in the signed live catalog (checked against
- *  2026.09.27). Remove a platform here in the same change that adds it to the
- *  catalog; managedPlatforms in the catalog covers binaries already shipped. */
+/** Platforms an AUTOMATIC pass may register models for. */
 export const BUILTIN_DISCOVERY_PLATFORMS: readonly Platform[] = ['longcat', 'siliconflow'];
 
 /** `BUILTIN_MODEL_DISCOVERY`: 'manual' (default) keeps only the dashboard's
  *  Fetch models action, so nothing is registered without the operator picking
- *  it; 'auto' also discovers on key save, after a healthy check and on the
- *  custom-model sync cadence; 'off' disables both. Manual is the default
- *  because these providers bill funded accounts (SiliconFlow, LongCat) and
- *  label paid models inconsistently, so an automatic pass could route traffic
+ *  it; 'auto' also discovers for the allowlisted platforms on key save, after
+ *  a healthy check and on the custom-model sync cadence; 'off' disables both.
+ *  Manual is the default because providers bill funded accounts and label
+ *  paid models inconsistently, so an automatic pass could route traffic
  *  to models that cost money. */
 export type BuiltinDiscoveryMode = 'auto' | 'manual' | 'off';
 
@@ -66,7 +57,7 @@ export function builtinDiscoveryMode(): BuiltinDiscoveryMode {
   return 'manual';
 }
 
-export type IneligibleReason = 'disabled' | 'not_allowlisted' | 'not_openai_compatible' | 'catalog_managed';
+export type IneligibleReason = 'disabled' | 'not_openai_compatible' | 'catalog_managed';
 
 export interface DiscoveryEligibility {
   eligible: boolean;
@@ -78,9 +69,7 @@ export interface DiscoveryEligibility {
 /** Whether `platform` may fill its model list from its own /models. */
 export function builtinDiscoveryEligibility(db: Db, platform: string): DiscoveryEligibility {
   if (builtinDiscoveryMode() === 'off') return { eligible: false, reason: 'disabled' };
-  if (!(BUILTIN_DISCOVERY_PLATFORMS as readonly string[]).includes(platform)) {
-    return { eligible: false, reason: 'not_allowlisted' };
-  }
+  if (platform === 'custom') return { eligible: false, reason: 'not_openai_compatible' };
   const provider = getProvider(platform as Platform);
   if (!(provider instanceof OpenAICompatProvider)) return { eligible: false, reason: 'not_openai_compatible' };
   if (appliedCatalogPlatforms(db).has(platform) || hasCatalogOwnedRows(db, platform)) {
@@ -93,6 +82,12 @@ export function isBuiltinDiscoveryEligible(db: Db, platform: string): boolean {
   return builtinDiscoveryEligibility(db, platform).eligible;
 }
 
+/** Whether an automatic pass may register `platform` models without the operator picking them. */
+export function isAutoDiscoveryEligible(db: Db, platform: string): boolean {
+  return (BUILTIN_DISCOVERY_PLATFORMS as readonly string[]).includes(platform)
+    && isBuiltinDiscoveryEligible(db, platform);
+}
+
 /** A human sentence for an ineligible platform, for route errors. */
 export function ineligibleMessage(platform: string, reason: IneligibleReason | undefined): string {
   switch (reason) {
@@ -101,7 +96,7 @@ export function ineligibleMessage(platform: string, reason: IneligibleReason | u
     case 'catalog_managed':
       return `${platform} models come from the catalog, so they cannot be fetched from the provider.`;
     default:
-      return `${platform} models come from the catalog, not from the provider's model list.`;
+      return `${platform} has no model list that can be fetched.`;
   }
 }
 
@@ -286,8 +281,9 @@ export async function runBuiltinModelDiscovery(db: Db, only?: string): Promise<B
 
   const platforms = only ? [only] : [...BUILTIN_DISCOVERY_PLATFORMS];
   for (const platform of platforms) {
+    if (!isAutoDiscoveryEligible(db, platform)) continue;
     const eligibility = builtinDiscoveryEligibility(db, platform);
-    if (!eligibility.eligible || !eligibility.provider) continue;
+    if (!eligibility.provider) continue;
     const keys = usableKeys(db, platform);
     if (keys.length === 0) continue;
     result.platforms += 1;
@@ -334,7 +330,7 @@ export function triggerBuiltinModelDiscovery(
   reason: 'key_added' | 'healthy',
 ): Promise<BuiltinDiscoveryResult> | null {
   if (builtinDiscoveryMode() !== 'auto') return null;
-  if (!isBuiltinDiscoveryEligible(db, platform)) return null;
+  if (!isAutoDiscoveryEligible(db, platform)) return null;
   const pending = inFlight.get(platform);
   if (pending) return pending;
   if (reason === 'healthy') {

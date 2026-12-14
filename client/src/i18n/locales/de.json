@@ -554,6 +554,7 @@
     "probeFailed": "Test fehlgeschlagen: {reason}",
     "discoverTitle": "Modelle an diesem Endpunkt",
     "discoverHint": "Wähle die Modelle zum Registrieren. Bereits hinzugefügte bleiben gesperrt.",
+    "discoverPaidWarning": "Die Liste kann kostenpflichtige Modelle enthalten. Füge nur die hinzu, die dein Konto kostenlos nutzen kann.",
     "discoverEmpty": "Dieser Endpunkt hat keine Modelle geliefert.",
     "discoverAlreadyAdded": "Hinzugefügt",
     "discoverSelectAll": "Alle auswählen",

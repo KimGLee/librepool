@@ -3,7 +3,6 @@ import { getDb, initDb } from '../../db/index.js';
 import { encrypt } from '../../lib/crypto.js';
 import {
   builtinDiscoveryMode,
-  BUILTIN_DISCOVERY_PLATFORMS,
   autoRegistrable,
   builtinDiscoveryEligibility,
   registerDiscoveredModels,
@@ -105,24 +104,14 @@ describe('built-in model discovery (#1348)', () => {
   });
 
   describe('eligibility', () => {
-    it('allows only the allowlisted platforms the catalog does not carry', () => {
+    it('lets Fetch models reach any built-in OpenAI-compatible provider with no catalog rows', () => {
       const db = getDb();
-      expect(builtinDiscoveryEligibility(db, 'siliconflow').eligible).toBe(true);
-      expect(builtinDiscoveryEligibility(db, 'longcat').eligible).toBe(true);
-      // Catalog-managed providers are never discoverable, whatever their state.
-      expect(builtinDiscoveryEligibility(db, 'groq')).toMatchObject({ eligible: false, reason: 'not_allowlisted' });
-      expect(builtinDiscoveryEligibility(db, 'custom').eligible).toBe(false);
-    });
-
-    it('keeps Premium-window and audited-off providers out of the allowlist', () => {
-      // radeon/routeway ship enabled rows in the Premium catalog only (not yet
-      // aged into free); reka/navy/opencode/orcarouter/xfyun carry disabled
-      // rows the audit keeps off. A free install cannot see either, so the
-      // allowlist is what keeps discovery from bypassing the gate.
-      for (const gated of ['radeon', 'routeway', 'reka', 'navy', 'opencode', 'orcarouter', 'xfyun']) {
-        expect(BUILTIN_DISCOVERY_PLATFORMS).not.toContain(gated);
-        expect(builtinDiscoveryEligibility(getDb(), gated).eligible).toBe(false);
+      for (const platform of ['siliconflow', 'longcat', 'radeon', 'routeway']) {
+        expect(builtinDiscoveryEligibility(db, platform).eligible).toBe(true);
       }
+      // Catalog-managed providers are never discoverable, whatever their state.
+      expect(builtinDiscoveryEligibility(db, 'groq')).toMatchObject({ eligible: false, reason: 'catalog_managed' });
+      expect(builtinDiscoveryEligibility(db, 'custom').eligible).toBe(false);
     });
 
     it('is off limits once the applied catalog lists the platform, even with a disabled row', () => {
@@ -217,7 +206,7 @@ describe('built-in model discovery (#1348)', () => {
       expect(mock).not.toHaveBeenCalled();
     });
 
-    it('never touches a Premium-gated platform even with a healthy key', async () => {
+    it('never registers anything automatically for a provider outside the allowlist', async () => {
       addKey('routeway');
       const mock = stubModels(['a:free']);
       await runBuiltinModelDiscovery(getDb(), 'routeway');

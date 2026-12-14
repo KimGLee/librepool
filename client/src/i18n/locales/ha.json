@@ -554,6 +554,7 @@
     "probeFailed": "Gwajin ya gaza: {reason}",
     "discoverTitle": "Samfura a wannan matattarar",
     "discoverHint": "Zaɓi samfuran da za a yi rajista. Waɗanda aka riga aka ƙara sun kasance a kulle.",
+    "discoverPaidWarning": "Wannan jeri na iya ƙunsar samfuran biya. Ƙara waɗanda asusunka zai iya amfani da su kyauta kawai.",
     "discoverEmpty": "Wannan matattarar ba ta dawo da wani samfuri ba.",
     "discoverAlreadyAdded": "An ƙara",
     "discoverSelectAll": "Zaɓi duka",

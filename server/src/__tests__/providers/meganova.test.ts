@@ -5,7 +5,7 @@ import { initDb, getDb } from '../../db/index.js';
 import { getProvider } from '../../providers/index.js';
 import { AUTH_JSON_PROVIDER_MAP, detectPlatform, parseKeysFromFile } from '../../lib/key-parser.js';
 import { BUILTIN_DISCOVERY_PLATFORMS } from '../../services/builtin-model-discovery.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
 const model = 'meganova-ai/manta-mini-1.0';
 const json = (body: unknown, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
@@ -30,7 +30,7 @@ describe('MegaNova AI provider', () => {
   it('registers, imports keys and leaves model discovery to the signed catalog', () => {
     expect(getProvider('meganova')).toBeInstanceOf(MeganovaProvider);
     expect(getDb().prepare("SELECT COUNT(*) n FROM models WHERE platform='meganova'").get()).toEqual({ n: 0 });
-    expect(isBuiltinDiscoveryEligible(getDb(), 'meganova')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'meganova')).toBe(false);
     expect(BUILTIN_DISCOVERY_PLATFORMS).not.toContain('meganova');
     expect(detectPlatform('MEGANOVA_')).toBe('meganova');
     expect(AUTH_JSON_PROVIDER_MAP.meganova).toBe('meganova');

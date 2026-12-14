@@ -8,7 +8,7 @@ import { runSpeech, runTranscription } from '../../services/media.js';
 import { rimePcm } from '../../services/media-rime.js';
 import { inferPoolForPlatform } from '../../services/provider-quota.js';
 import { applyCatalog } from '../../services/catalog-sync.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 import { clearAllCooldowns, isOnCooldown } from '../../services/ratelimit.js';
 
 function wav(rate = 16000, channels = 1) {
@@ -52,7 +52,7 @@ describe('Rime integration', () => {
   it('registers speech only, with no quota-spending health probe or bundled rows', async () => {
     const provider = getProvider('rime')!;
     expect(provider).toBeInstanceOf(RimeProvider); expect(provider.supportsChat).toBe(false); expect(provider.supportsKeyValidation).toBe(false);
-    expect(isBuiltinDiscoveryEligible(getDb(), 'rime')).toBe(false);
+    expect(isAutoDiscoveryEligible(getDb(), 'rime')).toBe(false);
     expect(getDb().prepare("SELECT COUNT(*) AS n FROM media_models WHERE platform='rime'").get()).toEqual({ n: 0 });
     await expect(provider.validateKey('test')).rejects.toThrow('first speech request');
     await expect(provider.chatCompletion('test', [], 'coda')).rejects.toMatchObject({ status: 400 });

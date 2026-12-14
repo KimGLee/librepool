@@ -554,6 +554,7 @@
     "probeFailed": "Bandymas nepavyko: {reason}",
     "discoverTitle": "Modeliai šiame galiniame taške",
     "discoverHint": "Pasirink registruotinus modelius. Jau pridėti lieka užrakinti.",
+    "discoverPaidWarning": "Sąraše gali būti mokamų modelių. Pridėkite tik tuos, kuriuos jūsų paskyra gali naudoti nemokamai.",
     "discoverEmpty": "Šis galinis taškas negrąžino modelių.",
     "discoverAlreadyAdded": "Pridėta",
     "discoverSelectAll": "Pasirinkti viską",

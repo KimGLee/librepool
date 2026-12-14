@@ -554,6 +554,7 @@
     "probeFailed": "Test alınmadı: {reason}",
     "discoverTitle": "Bu son nöqtədəki modellər",
     "discoverHint": "Qeyd ediləcək modelləri seçin. Artıq əlavə edilənlər kilidli qalır.",
+    "discoverPaidWarning": "Bu siyahıda pullu modellər ola bilər. Yalnız hesabınızın pulsuz istifadə edə bildiklərini əlavə edin.",
     "discoverEmpty": "Bu son nöqtə heç bir model qaytarmadı.",
     "discoverAlreadyAdded": "Əlavə edildi",
     "discoverSelectAll": "Hamısını seç",

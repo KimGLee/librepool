@@ -554,6 +554,7 @@
     "probeFailed": "فشل الاختبار: {reason}",
     "discoverTitle": "النماذج على نقطة النهاية هذه",
     "discoverHint": "اختر النماذج المراد تسجيلها. النماذج المضافة مسبقاً تبقى مقفلة.",
+    "discoverPaidWarning": "قد تتضمن هذه القائمة نماذج مدفوعة. أضف فقط ما يمكن لحسابك استخدامه مجانًا.",
     "discoverEmpty": "لم تُرجع نقطة النهاية أي نماذج.",
     "discoverAlreadyAdded": "مضاف",
     "discoverSelectAll": "تحديد الكل",

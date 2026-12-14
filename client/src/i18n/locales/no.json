@@ -554,6 +554,7 @@
     "probeFailed": "Testen mislyktes: {reason}",
     "discoverTitle": "Modeller på dette endepunktet",
     "discoverHint": "Velg modellene som skal registreres. Allerede lagt til forblir låst.",
+    "discoverPaidWarning": "Listen kan inneholde betalte modeller. Legg bare til dem kontoen din kan bruke gratis.",
     "discoverEmpty": "Dette endepunktet returnerte ingen modeller.",
     "discoverAlreadyAdded": "Lagt til",
     "discoverSelectAll": "Velg alle",

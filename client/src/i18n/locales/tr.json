@@ -554,6 +554,7 @@
     "probeFailed": "Test başarısız oldu: {reason}",
     "discoverTitle": "Bu uç noktadaki modeller",
     "discoverHint": "Kaydedilecek modelleri seçin. Daha önce eklenenler kilitli kalır.",
+    "discoverPaidWarning": "Listede ücretli modeller olabilir. Yalnızca hesabınızın ücretsiz kullanabildiklerini ekleyin.",
     "discoverEmpty": "Bu uç nokta hiç model döndürmedi.",
     "discoverAlreadyAdded": "Eklendi",
     "discoverSelectAll": "Tümünü seç",

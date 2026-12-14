@@ -6,7 +6,7 @@ import { DailyGateway, megaRankId, parseMegaRanks } from '../../providers/daily-
 import { runDecision } from '../../services/decision.js';
 import { runRerank } from '../../services/rerank.js';
 import { inferPoolForPlatform } from '../../services/provider-quota.js';
-import { isBuiltinDiscoveryEligible } from '../../services/builtin-model-discovery.js';
+import { isAutoDiscoveryEligible } from '../../services/builtin-model-discovery.js';
 
 beforeEach(()=>{process.env.ENCRYPTION_KEY='0'.repeat(64);initDb(':memory:');});
 afterEach(()=>{vi.restoreAllMocks();getDb().close();});
@@ -16,7 +16,7 @@ describe('renewing BYOK gateways',()=>{
     // only VoidAI is served by the DailyGateway registration.
     for(const p of ['voidai'] as const){
       expect(getProvider(p)).toBeInstanceOf(DailyGateway);
-      expect(isBuiltinDiscoveryEligible(getDb(),p)).toBe(false);
+      expect(isAutoDiscoveryEligible(getDb(),p)).toBe(false);
       for(const table of ['models','embedding_models','media_models'])
         expect(getDb().prepare('SELECT id FROM '+table+' WHERE platform=?').all(p)).toEqual([]);
     }

@@ -589,6 +589,7 @@
     "probeFailed": "Probe failed: {reason}",
     "discoverTitle": "Models on this endpoint",
     "discoverHint": "Pick the models to register. Ones you already added stay locked.",
+    "discoverPaidWarning": "This list can include paid models. Add only the ones your account can use for free.",
     "discoverEmpty": "This endpoint returned no models.",
     "discoverAlreadyAdded": "Added",
     "discoverSelectAll": "Select all",
