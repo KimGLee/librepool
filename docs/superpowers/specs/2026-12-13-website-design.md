@@ -3,15 +3,15 @@
 ## Why
 
 LibrePool has no site of its own, and its README screenshots and graphics still carry upstream's name. The site
-should make a developer understand it in one scroll, get it running, and have a way to sponsor the work.
+should make a developer understand it in one scroll, and get it running.
 
 ## Goals
 
 - Say what LibrePool is and show it working: a rate limit hit, then the request moving to another provider.
 - Elegant scroll-driven transitions, in the spirit of Apple's device launch pages.
-- One-click copy of the install commands, and a GitHub Sponsors button.
+- One-click copy of the install commands.
 
-**Not now:** pricing, download buttons (no release yet), store badges, blog, docs hosting, other languages.
+**Not now:** a sponsor button, pricing, download buttons (no release yet), store badges, blog, docs hosting, other languages.
 
 **Anti-goals:** copying Apple's or upstream's design; claims the product cannot back; scrolling that feels hijacked
 or slow; tracking or cookies.
@@ -31,7 +31,7 @@ Dark by default with a light mode, large type, one accent color, lots of space. 
 4  DASHBOARD   (pinned)  One window; its screen cross-fades Models -> Keys -> Playground -> Analytics.
 5  QUICK START Three steps, revealed one by one.
 6  TOOLS       Claude Code, Codex, Gemini CLI, Cursor, Cline ... a grid.
-7  SPONSOR     Why sponsor, the button. Footer: GitHub, MIT, credit to FreeLLMAPI.
+7  FOOTER      GitHub, MIT, credit to FreeLLMAPI.
 ```
 
 Motion rules:
@@ -71,7 +71,6 @@ The build choice was made earlier in conversation; the animation choice is the a
 
 ## Owner's steps
 
-- Enable GitHub Sponsors for the account or organisation. Until then the button is left off.
 - Connect the repository to Cloudflare Pages and attach librepool.com.
 
 ## Left to the builder
