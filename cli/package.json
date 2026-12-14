@@ -1,7 +1,7 @@
 {
   "name": "librepool",
   "version": "0.8.8",
-  "description": "Set up coding agents to use a LibrePool gateway",
+  "description": "Run LibrePool and set up coding agents to use it",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -48,6 +48,9 @@
     "dist/models.d.ts",
     "dist/opencode-credential.js",
     "dist/opencode-credential.d.ts",
+    "dist/start.js",
+    "dist/start.d.ts",
+    "dist/app",
     "dist/tools.js",
     "dist/tools.d.ts",
     "dist/types.js",
@@ -58,7 +61,8 @@
     "build": "tsc",
     "test": "vitest run",
     "lint": "eslint .",
-    "prepublishOnly": "npm run build && npm test"
+    "prepublishOnly": "npm run build && npm test",
+    "prepack": "node scripts/bundle-app.mjs"
   },
   "engines": {
     "node": ">=20.18.0"
@@ -68,9 +72,14 @@
     "jsonc-parser": "^3.3.1",
     "yaml": "^2.9.0"
   },
+  "optionalDependencies": {
+    "better-sqlite3": "^13.2.0",
+    "sharp": "^0.35.5"
+  },
   "devDependencies": {
     "@types/cross-spawn": "^6.0.6",
     "@types/node": "^24.12.2",
+    "esbuild": "^0.28.2",
     "typescript": "~6.0.2",
     "vitest": "^5.0.5",
     "@eslint/js": "^9.39.4",
