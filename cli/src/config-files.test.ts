@@ -408,6 +408,53 @@ describe('safe config writes', () => {
     expect(renderFile(file, first)).toBe(first);
   });
 
+  it('keeps a user\'s multi-line TOML values whole, whatever their lines look like', () => {
+    const rootValue = ['developer_instructions = """', 'model = "inside a string"', '"""'].join('\n');
+    const userValues = [
+      'env_key_instructions = """',
+      'name = not a key',
+      '[not.a.table]',
+      '# not a comment',
+      'an escaped \\""" does not close it',
+      '"""',
+      'nested = [',
+      '["a"]',
+      ']',
+      "windows_path = '''C:\\'''",
+    ].join('\n');
+    const existing = [
+      rootValue,
+      '',
+      '[model_providers.librepool]',
+      userValues,
+      'name = "Old"',
+      '',
+      '[mcp_servers.personal]',
+      'command = "keep-me"',
+      '',
+    ].join('\n');
+    const file = {
+      path: '/unused',
+      format: 'toml' as const,
+      content: [
+        '# librepool:start',
+        'model = "coder"',
+        '',
+        '[model_providers.librepool]',
+        'name = "LibrePool"',
+        '# librepool:end',
+        '',
+      ].join('\n'),
+    };
+    const first = renderFile(file, existing);
+    expect(first).toContain(rootValue);
+    expect(first).toContain(`name = "LibrePool"\n${userValues}\n`);
+    expect(first).toContain('\n\n[mcp_servers.personal]\ncommand = "keep-me"');
+    expect(first).toContain('model = "coder"');
+    expect(first).not.toContain('name = "Old"');
+    expect(renderFile(file, first)).toBe(first);
+  });
+
   it('keeps generated root TOML keys in the root region when the file ends in a table', () => {
     const existing = [
       '# personal config',
