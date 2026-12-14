@@ -13,6 +13,7 @@ import {
   ensureDailyLaunchAgent,
   ensureDevLicense,
   ensureKeypair,
+  envFromDotEnv,
   isLocalCatalogUrl,
   maskLicenseKey,
   mergeLicenseIntoConfig,
@@ -53,6 +54,35 @@ test('blockrunKeyFrom reads the env first, then root .env text', () => {
   assert.equal(blockrunKeyFrom({}, '  BLOCKRUN_API_KEY=brk_indented\n'), 'brk_indented');
   assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=first\nBLOCKRUN_API_KEY=second\n'), 'second');
   assert.equal(blockrunKeyFrom({}, 'BLOCKRUN_API_KEY=first\nBLOCKRUN_API_KEY=\n'), null);
+});
+
+test('envFromDotEnv fills unset vars from .env but never overrides the shell', () => {
+  const dotEnvText = [
+    'CATALOG_PORT=8081',
+    '# a comment',
+    'QUOTED="has spaces"',
+    "SINGLE='single quoted'",
+    'export EXPORTED=yes',
+    'EMPTY=',
+    'WITH_HASH=value#notcomment',
+    '',
+  ].join('\n');
+
+  const filled = envFromDotEnv({ PRESET: 'shell-value' }, dotEnvText);
+  assert.equal(filled.CATALOG_PORT, '8081');
+  assert.equal(filled.QUOTED, 'has spaces');
+  assert.equal(filled.SINGLE, 'single quoted');
+  assert.equal(filled.EXPORTED, 'yes');
+  assert.equal(filled.WITH_HASH, 'value');
+  // The shell export wins: the documented `CATALOG_PORT=8081 npm run dev:full`
+  // override must keep working, which is the whole point of the merge.
+  assert.equal(envFromDotEnv({ PRESET: 'shell-value' }, 'PRESET=file-value\n').PRESET, 'shell-value');
+  // A missing/empty .env is a no-op, not a crash.
+  assert.deepEqual(envFromDotEnv({ A: '1' }, ''), { A: '1' });
+  // The input object is never mutated.
+  const base = { A: '1' };
+  envFromDotEnv(base, 'B=2\n');
+  assert.deepEqual(base, { A: '1' });
 });
 
 test('pickEnvKeys copies only named, set vars (proxy config passthrough)', () => {
