@@ -365,11 +365,19 @@ async function setup(command: string, options: CliOptions): Promise<void> {
   // unfiltered catalog (so an out-of-quota model is not reported as a typo)
   // and thread it through.
   const requestedModelId = resolvePinnedModel(options.model, rosters)?.id;
+  // A pinned model missing from the available-only roster is in the
+  // unfiltered one (registered, out of quota). Append its catalog entry —
+  // marked unavailable, so catalogModels keeps it out of the rosters it
+  // lists — or primaryModel() finds only {id} and the generators invent a
+  // 128000 context window for it.
+  const pinnedEntry = requestedModelId && !rosters.available.some(model => model.id === requestedModelId)
+    ? rosters.full.find(model => model.id === requestedModelId)
+    : undefined;
   const context: GenerateContext = {
     url: rootUrl(options.url),
     apiKey,
     profile: options.profile,
-    models: rosters.available,
+    models: pinnedEntry ? [...rosters.available, { ...pinnedEntry, available: false }] : rosters.available,
     homeDir: os.homedir(),
     requestedModelId,
     contextWindow: options.contextWindow,
