@@ -48,6 +48,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseEnv } from 'node:util';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG_ROOT = path.join(ROOT, 'catalog');
@@ -565,6 +566,20 @@ async function shutdown(exitCode) {
   process.exit(exitCode);
 }
 
+/** Fill `env` from a dotenv file, without ever overwriting a var the
+ *  environment already set — an explicit `CATALOG_PORT=8081 npm run
+ *  dev:full` must keep winning over the file. Pure, so precedence is
+ *  testable without touching process.env. Returns a new object; `env`
+ *  itself is never mutated. */
+export function envFromDotEnv(env, dotEnvText) {
+  const merged = { ...env };
+  if (!dotEnvText) return merged;
+  for (const [key, value] of Object.entries(parseEnv(dotEnvText))) {
+    if (merged[key] === undefined) merged[key] = value;
+  }
+  return merged;
+}
+
 async function main() {
   if (!nodeSupportsCatalog(process.versions.node)) {
     console.error(
@@ -575,7 +590,10 @@ async function main() {
     process.exit(1);
   }
 
-  const env = process.env;
+  const env = envFromDotEnv(process.env, readRootDotEnv());
+  // Root .env is the documented place for operator config, but this script's
+  // only env source was the shell, so a CATALOG_* var set there never reached
+  // the catalog child nor this port check. Merge it in before any env.* read.
   // catalog/ is not a root workspace (workspaces: shared/server/client/cli),
   // so a root `npm install` never installs its one dependency (stripe) and
   // the feed dies on import. Fail fast with the exact fix instead.
