@@ -9,9 +9,10 @@ Download a Windows or Linux installer from
 [Releases](https://github.com/librepool/freellmapi/releases/latest),
 or build against the server and client sources in this checkout.
 
-There is no macOS download yet, because the project has no Apple signing
-certificate and macOS blocks an unsigned download, so build it yourself. Choose
-**arm64** for Apple Silicon (M-series) or **x64** for Intel. Both require
+There is no macOS download, because the project has no Apple signing
+certificate and macOS blocks an unsigned download. On a Mac, run LibrePool with
+the Docker [quick start](../README.md#quick-start), or build the app yourself:
+choose **arm64** for Apple Silicon (M-series) or **x64** for Intel. Both require
 **macOS 12 Monterey or later**.
 
 ## Prerequisites

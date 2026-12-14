@@ -34,7 +34,7 @@ node --version
 Then clone and start LibrePool:
 
 ```bash
-git clone https://github.com/librepool/freellmapi.git
+git clone https://github.com/librepool/librepool.git
 cd librepool
 npm install --no-audit --no-fund
 npm run dev

@@ -4,9 +4,8 @@
 
 [← Back to README](../README.md) · [Documentation index](../README.md)
 
-Everything about getting LibrePool running: the one-liner, Docker Compose, local development, declarative config, production builds, the desktop app, where your data lives, and how to reset a password, read the logs, or uninstall.
+Everything about getting LibrePool running: Docker Compose, local development, declarative config, production builds, the desktop app, where your data lives, and how to reset a password, read the logs, or uninstall.
 
-- [Quick start (one-liner)](#quick-start-one-liner)
 - [Docker Compose](#docker-compose)
 - [Local development](#local-development)
 - [Declarative startup config](#declarative-startup-config)
@@ -15,23 +14,9 @@ Everything about getting LibrePool running: the one-liner, Docker Compose, local
 - [Credentials and where your data lives](#credentials-and-where-your-data-lives)
 - [FAQ: passwords, logs, uninstall](#faq-passwords-logs-uninstall)
 
-## Quick start (one-liner)
-
-Docker required — sets up `~/librepool`, generates an encryption key, pulls the image, and starts the container:
-
-```bash
-curl -fsSL https://librepool.com/install.sh | bash
-```
-
-Prefer to read before you pipe to bash? [The script is here](https://librepool.com/install.sh). Re-running it is safe: your `.env` (and encryption key) is preserved and the container updates to `:latest`. Override the defaults with `LIBREPOOL_DIR`, `PORT`, or `HOST_BIND` env vars.
-
 On Windows, the easiest path is the desktop **[`.exe` installer from Releases](https://github.com/librepool/freellmapi/releases/latest)** ([below](#desktop-app)); the Docker steps work in WSL or any bash shell.
 
 On Android, see the experimental [Termux installation guide](02-android-termux.md). It uses Node's built-in SQLite driver and does not require the Android NDK.
-
-Open http://localhost:3001, add your provider keys on the **Keys** page, reorder the **Fallback Chain** to taste, and grab your unified API key from the **Keys** page header. That unified key is what you point your OpenAI SDK at.
-
-Your install keeps itself updated from the signed catalog feed. The current full catalog is listed at [librepool.com/models](https://librepool.com/models.html).
 
 ## Docker Compose
 
@@ -41,27 +26,31 @@ Runs the API and dashboard together on port 3001 and persists SQLite in a named 
 
 *On macOS / Linux (Bash):*
 ```bash
-git clone https://github.com/librepool/freellmapi.git
+git clone https://github.com/librepool/librepool.git
 cd librepool
 
 # Generate an encryption key for at-rest key storage
 ENCRYPTION_KEY="$(openssl rand -hex 32)"
 printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$ENCRYPTION_KEY" > .env
 
-docker compose up -d
+docker compose up -d --build
 ```
 
 *On Windows (PowerShell):*
 ```powershell
-git clone https://github.com/librepool/freellmapi.git
+git clone https://github.com/librepool/librepool.git
 cd librepool
 
 $Bytes = New-Object Byte[] 32
 [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($Bytes)
 $ENCRYPTION_KEY = -join ($Bytes | ForEach-Object { "{0:x2}" -f $_ })
 "ENCRYPTION_KEY=$ENCRYPTION_KEY`nPORT=3001" | Out-File -Encoding utf8 .env
-docker compose up -d
+docker compose up -d --build
 ```
+
+Open http://localhost:3001, add your provider keys on the **Keys** page, reorder the **Fallback Chain** to taste, and grab your unified API key from the **Keys** page header. That unified key is what you point your OpenAI SDK at.
+
+Your install keeps itself updated from the signed catalog feed. The current full catalog is listed at [librepool.com/models](https://librepool.com/models.html).
 
 > **Creating the first account under Docker.** With this compose file the port is published only on `127.0.0.1`, so a browser on this machine creates the first account with no code. With `HOST_BIND=0.0.0.0`, plain `docker run`, or a reverse proxy in front, you need a setup code: while no dashboard account exists, the server prints a one-time code in its log at each start (`docker compose logs librepool`): `First-run setup code: <code>`. Enter it in the **Setup code** field that the sign-up form shows after the first try. A `docker-compose.yml` from an earlier install asks for the code until you update it. An `admin` entry in the [declarative startup config](#declarative-startup-config) creates the account instead, and then no code is made.
 
@@ -90,7 +79,7 @@ docker compose up -d
 
 *On macOS / Linux (Bash):*
 ```bash
-git clone https://github.com/librepool/freellmapi.git
+git clone https://github.com/librepool/librepool.git
 cd librepool
 npm install
 ENCRYPTION_KEY="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
@@ -100,7 +89,7 @@ npm run dev
 
 *On Windows (PowerShell):*
 ```powershell
-git clone https://github.com/librepool/freellmapi.git
+git clone https://github.com/librepool/librepool.git
 cd librepool
 npm install
 $ENCRYPTION_KEY = node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -336,7 +325,7 @@ request stats.
 
 **[Download from Releases](https://github.com/librepool/freellmapi/releases/latest)** — the Windows and Linux installers are built and attached to every release by the [`desktop-release`](../../../.github/workflows/desktop-release.yml) workflow. Or build it from this repo in a few minutes:
 
-**On a Mac, build it yourself:** there is no macOS download yet, because the project has no Apple signing certificate and macOS blocks an unsigned download. Choose `arm64` for Apple Silicon or `x64` for Intel; both require macOS 12 Monterey or later.
+**On a Mac, use Docker:** there is no macOS download, because the project has no Apple signing certificate and macOS blocks an unsigned download. Run LibrePool with the [Docker quick start](../../../README.md#quick-start) and update it with `git pull && docker compose up -d --build`. You can also build the desktop app from this repo: choose `arm64` for Apple Silicon or `x64` for Intel, on macOS 12 Monterey or later.
 
 **Updating:** the installed app updates itself on Windows (the `Setup` installer) and from the Linux AppImage. **⋯ → Check for updates** (or the tray's **Check for Updates…**) downloads the new release and offers **Restart to update**; a full database backup, listed as *Pre-update* on the Backups page, is written before it installs. With **Automatic update check** on, new releases download in the background and install on the next restart or quit; the app never restarts on its own. The Linux `.deb`/`.rpm`/`.tar.xz` and the portable Windows `.zip` update by downloading the new release, and a Mac app you built yourself by pulling and building again. The Microsoft Store build never updates itself: the Store installs each update, and the update dialog points to the Store.
 
@@ -396,7 +385,7 @@ A browser tab on the same computer (for example http://127.0.0.1:31415) signs in
 the same way. Only another device reaching the app over LAN access is asked to
 sign in.
 
-**Server installs** (Docker, one-liner, `npm run dev`) do have an email +
+**Server installs** (Docker, `npm run dev`) do have an email +
 password account, and there is no email delivery to send a reset link to. The
 flow is a one-time code printed to the server log:
 
@@ -455,7 +444,6 @@ the top.
 ```bash
 docker compose down -v            # -v also drops the freellmapi-data volume
 docker image rm ghcr.io/librepool/freellmapi:latest
-rm -rf ~/librepool               # the one-liner's directory: .env + compose file
 ```
 
 Leave off `-v` if you want to keep the database for a later reinstall.
