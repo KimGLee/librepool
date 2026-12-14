@@ -227,7 +227,15 @@ export function codexLayers(
     toml = '';
   }
 
-  const selected = /^\s*model_provider\s*=\s*["']([^"']+)["']/m.exec(toml)?.[1];
+  // Only root-level keys count: a match inside [profiles.work] selects a
+  // profile's provider, not the default Codex uses when no profile is given.
+  const rootLines: string[] = [];
+  for (const line of toml.split('\n')) {
+    if (/^\s*\[/.test(line)) break;
+    rootLines.push(line);
+  }
+  const rootToml = rootLines.join('\n');
+  const selected = /^\s*model_provider\s*=\s*["']([^"']+)["']/m.exec(rootToml)?.[1];
   if (selected) {
     // Both spellings the file format allows: a dotted key and a section.
     const dotted = new RegExp(
