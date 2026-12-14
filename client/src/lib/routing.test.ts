@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   buildGroups,
+  formatTokens,
   groupMatchesQuery,
   isGroupDepleted,
   isMemberDepleted,
@@ -421,5 +422,15 @@ describe('clampRankToIndex (#1317)', () => {
   it('rejects unparseable values so the row stays put', () => {
     expect(clampRankToIndex(Number.NaN, N)).toBe(-1)
     expect(clampRankToIndex(Infinity, N)).toBe(-1)
+  })
+})
+
+describe('formatTokens (#37)', () => {
+  it('formats each tier', () => {
+    expect(formatTokens(0)).toBe('0')
+    expect(formatTokens(999)).toBe('999')
+    expect(formatTokens(1000)).toBe('1.0K')
+    expect(formatTokens(1_500_000)).toBe('1.5M')
+    expect(formatTokens(1_500_000_000)).toBe('1.5B')
   })
 })
