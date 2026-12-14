@@ -11549,6 +11549,146 @@
       "speedRank": 5,
       "supportsTools": false,
       "supportsVision": false
+    },
+    {
+      "contextWindow": 262144,
+      "displayName": "DeepSeek V4.1 Flash 1017",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "deepseek-v4.1-flash-1017",
+      "monthlyTokenBudget": null,
+      "platform": "cheapllm",
+      "premiumSince": "2026-12-14T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": 1048576,
+      "displayName": "Qwen4 35B A3B",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "qwen4-35b-a3b",
+      "monthlyTokenBudget": null,
+      "platform": "cheapllm",
+      "premiumSince": "2026-12-14T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": true
+    },
+    {
+      "contextWindow": null,
+      "displayName": "Upstage: Solar Mini 4.5 (free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "upstage/solar-mini-4-5-free",
+      "monthlyTokenBudget": null,
+      "platform": "kilo",
+      "premiumSince": "2026-12-14T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "Z.ai: GLM 5.3 (free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "z-ai/glm-5.3:free",
+      "monthlyTokenBudget": null,
+      "platform": "kilo",
+      "premiumSince": "2026-12-14T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "Z.ai: GLM 5.3 (free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "z-ai/glm-5.3:free",
+      "monthlyTokenBudget": null,
+      "platform": "openrouter",
+      "premiumSince": "2026-12-14T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "Z.ai: GLM Latest (free)",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "~z-ai/glm-latest:free",
+      "monthlyTokenBudget": null,
+      "platform": "openrouter",
+      "premiumSince": "2026-12-14T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "koboldcpp/mini-magnum-12b-v1.1",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "koboldcpp/mini-magnum-12b-v1.1",
+      "monthlyTokenBudget": null,
+      "platform": "aihorde",
+      "premiumSince": "2026-12-14T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": false,
+      "supportsVision": false
     }
   ],
   "quirks": [
@@ -11646,7 +11786,7 @@
       "priority": 4
     }
   ],
-  "version": "2026.12.14.005332",
+  "version": "2026.12.14.142500",
   "videoModels": [
     {
       "displayName": "Seedance 1 Pro",

@@ -236,7 +236,7 @@ Notes from the probes:
   both rosters churn (AIHubMix had 42 free on 2026-11-08; Nous 4, down
   from 7 on 2026-10-15).
 
-## Registry coverage (59 seed platforms)
+## Registry coverage (60 seed platforms)
 
 | Platform | Kind | List / filter |
 |---|---|---|
@@ -267,6 +267,7 @@ Notes from the probes:
 | munito | generic | `/inference/v1/models`, frozen chat set (8 of 13 live 2026-12-12; OCR/embedding/decision/speech excluded); free tier on spare capacity, per-model daily token caps |
 | kado | generic | `/v1/models`, all ids (permanent $0 Managed Free, ad-funded; safety_identifier required per request) |
 | freepi | generic | `/v1/models`, all ids (free ad/training-funded Inference API; first-turn consent prompt) |
+| cheapllm | generic | `/v1/models`, frozen free set (deepseek-v4.1-flash-1017 with an hourly token cap, qwen4-35b-a3b no hourly limit; live 2026-12-14); serving unprobed |
 | blockrun | generic | `/v1/models`, `billing_mode: "free"` + available + $0/$0 + chat (9 of 125 live 2026-12-13; free ids withheld intermittently when upstream terms change) — but api.blockrun.ai/robots.txt disallows /v1/, so polls skip by default (seed hand-verified 2026-12-13); direct-API lane, not the local ClawRouter proxy |
 | clawrouter | stub | local-only: list lives on the operator's own ClawRouter proxy (`http://localhost:8402/v1/models`); seed rows are the documented `blockrun/auto` + `free/*` aliases; serving unprobed in CI |
 | 9router | stub | local-only: list lives on the operator's own 9Router proxy (`http://localhost:20128/v1/models`); seed rows are the documented Kiro free `kr/*` ids; not the remote `router9` gateway |
