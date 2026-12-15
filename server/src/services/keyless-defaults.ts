@@ -7,7 +7,7 @@
 //  - A NEW install enables them itself, once, right after its first catalog
 //    sync. Only providers that install's catalog lists are enabled, and the
 //    catalog server decides that per tier: Premium gets the live catalog, free
-//    installs get rows only once they are 30 days old. So a free install never
+//    installs get rows only once they are 15 days old. So a free install never
 //    gets a provider early, and a Premium one gets it straight away.
 //  - An EXISTING install changes nothing on its own. The Keys page shows how
 //    many no-key providers its catalog offers that it has not added, with an

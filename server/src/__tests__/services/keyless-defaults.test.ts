@@ -1,6 +1,6 @@
 // #1870: no-key providers are on by default for new installs, limited to what
 // the install's catalog tier lists (free installs only see rows once they are
-// 30 days old; Premium sees the live catalog), and never re-added once removed.
+// 15 days old; Premium sees the live catalog), and never re-added once removed.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { initDb, getDb, getSetting, setSetting } from '../../db/index.js';
 import {

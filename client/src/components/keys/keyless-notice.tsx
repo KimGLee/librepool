@@ -7,7 +7,7 @@ import { useI18n } from '@/i18n'
 // #1870: one quiet line for installs that existed before no-key providers were
 // switched on by default: "No-key providers available (N) · Enable all · ×".
 // The server only counts providers this install's catalog tier lists, so a
-// free install sees one here once it is past the 30-day lag, not before.
+// free install sees one here once it is past the 15-day lag, not before.
 interface KeylessAvailable {
   providers: { platform: string; name: string }[]
 }

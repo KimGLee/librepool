@@ -3,7 +3,7 @@ import { BaseProvider, type KeyValidationResult } from './base.js';
 
 /** Native speech APIs, not OpenAI chat endpoints. Their model/voice lists are
  * not credential probes. Never spend the monthly grant while adding a key or
- * seed model rows ahead of the signed catalog's existing 30-day release gate. */
+ * seed model rows ahead of the signed catalog's existing 15-day release gate. */
 class NativeSpeechProvider extends BaseProvider {
   readonly supportsChat = false;
   constructor(readonly platform: 'typecast' | 'cartesia', readonly name: string) { super(); }

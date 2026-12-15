@@ -1205,7 +1205,7 @@ export async function syncCatalog(force = false): Promise<SyncResult> {
     const catalog = parsed as Catalog;
     // #1870: a new install enables the no-key providers this catalog lists.
     // Runs on the fetched document (whichever branch below), so the tier the
-    // catalog server picked decides: Premium now, free after the 30-day lag.
+    // catalog server picked decides: Premium now, free after the 15-day lag.
     try { applyKeylessDefaults(catalog, db); } catch (err) {
       console.warn(`[keyless] could not enable no-key providers: ${(err as Error).message}`);
     }
