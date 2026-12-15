@@ -117,7 +117,7 @@ polls each platform at most once, sequentially.
 Cron (twice daily, 06:00 and 18:00 UTC):
 
 ```cron
-0 6,18 * * * cd /srv/librepool/freellmapi/catalog && /usr/local/bin/node scripts/run-scrapers.ts >> /var/log/librepool/scrapers.log 2>&1
+0 6,18 * * * cd /srv/librepool/librepool/catalog && /usr/local/bin/node scripts/run-scrapers.ts >> /var/log/librepool/scrapers.log 2>&1
 ```
 
 systemd timer (same cadence, with logging to the journal):
@@ -129,7 +129,7 @@ Description=LibrePool per-provider scraper run
 After=network-online.target
 [Service]
 Type=oneshot
-WorkingDirectory=/srv/librepool/freellmapi/catalog
+WorkingDirectory=/srv/librepool/librepool/catalog
 ExecStart=/usr/local/bin/node scripts/run-scrapers.ts
 # --apply is deliberately NOT here: applying to the seed stays a manual,
 # reviewed operator step until the reports have proven stable.

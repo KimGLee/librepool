@@ -58,8 +58,8 @@ npm ci && cd desktop && npm ci && npm test
   `server/src/__tests__/db/migrate/roundtrip.test.ts`. Never edit an applied migration.
 - Adding a provider: follow the checklist in CONTRIBUTING.md.
 - Translations: `client/src/i18n/locales/en.json` is the source; every locale mirrors its keys.
-- Some `freellmapi` names stay on purpose so existing installs keep working: the `FREELLMAPI_*` env aliases, the data
-  directory and the Docker volume name. Do not rename them.
+- Some `freellmapi` names stay on purpose so existing installs keep working: the `FREELLMAPI_*` env aliases and the
+  Docker volume name. Do not rename them. The desktop data folder is `LibrePool`, not upstream's `FreeLLMAPI`.
 
 ## Upstream
 

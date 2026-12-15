@@ -268,7 +268,7 @@ One request in, the best free model out: the router picks the highest-priority m
 
 **Where are the logs?** In the container log for Docker, in the terminal for a source run, and in `<data dir>/logs/librepool.log` for the desktop app — reachable from the tray menu's **Open Logs Folder**.
 
-**How do I uninstall?** Remove the app (Trash on macOS, *Settings → Apps* on Windows, `docker compose down -v` for Docker), then delete the data directory: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/`, or `~/.config/FreeLLMAPI/`. Uninstalling never touches that folder on its own. With `npx` there is no app to remove: stop it and delete `~/.librepool`.
+**How do I uninstall?** Remove the app (Trash on macOS, *Settings → Apps* on Windows, `docker compose down -v` for Docker), then delete the data directory: `%APPDATA%\LibrePool\`, `~/Library/Application Support/LibrePool/`, or `~/.config/LibrePool/`. Uninstalling never touches that folder on its own. With `npx` there is no app to remove: stop it and delete `~/.librepool`.
 
 Longer answers, per install method: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

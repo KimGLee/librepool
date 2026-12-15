@@ -43,6 +43,10 @@ describe('Windows electron-builder metadata and config', () => {
     expect(ebConfig.win.signtoolOptions?.sign).toBeUndefined();
   });
 
+  it('publishes and checks for updates under the repository\'s current name', () => {
+    expect(ebConfig.publish).toMatchObject({ provider: 'github', owner: 'librepool', repo: 'librepool' });
+  });
+
   it('passes electron-builder schema validation for both unsigned and SignPath-signed overrides', async () => {
     await expect(validateConfiguration(ebConfig, () => {})).resolves.toBeUndefined();
 
@@ -229,5 +233,16 @@ describe('desktop-release.yml Windows signing workflow', () => {
       expect(res.status).toBe(0);
       expect(res.output).toContain('signed=true');
     });
+  });
+});
+
+describe('Microsoft Store package', () => {
+  // The identity in electron-builder.yml is upstream's publisher, so nothing is packaged for the Store
+  // until someone with their own listing turns submission on.
+  it('is only built when Store submission is turned on', () => {
+    for (const name of ['Package Microsoft Store MSIX', 'Upload Microsoft Store package']) {
+      const step = workflow.jobs.build.steps.find((s) => s.name === name)!;
+      expect(step.if).toBe("runner.os == 'Windows' && (vars.MSSTORE_SUBMIT == 'draft' || vars.MSSTORE_SUBMIT == 'auto')");
+    }
   });
 });

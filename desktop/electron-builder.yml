@@ -18,7 +18,7 @@ files:
 publish:
   provider: github
   owner: librepool
-  repo: freellmapi
+  repo: librepool
 asar: true
 # Linux chrome-sandbox must be mode 4755 (setuid) in the .deb; otherwise
 # Electron aborts at launch (#1229). Path is relative to desktop/.
@@ -92,6 +92,9 @@ win:
 # identity page for product 9PBN6G8K2B7F exactly, or the Store rejects the
 # upload. Tile images live in store-assets/appx (the store build points
 # buildResources there, because build/ here is compiled app code).
+#
+# 9PBN6G8K2B7F and the identity below are upstream's listing. Replace them with
+# your own before setting MSSTORE_SUBMIT, which turns this build on in CI.
 appx:
   identityName: TashAhmed.LibrePool
   publisher: CN=157744EA-1B8F-40BE-9B6E-1FE92036B40F

@@ -270,7 +270,7 @@ Tek istek, en iyi ücretsiz model: yönlendirici, geçerli bir anahtarı olan ve
 
 **Günlükler nerede?** Docker kurulumunda konteyner günlüklerinde, kaynaktan çalıştırmada terminalde, masaüstünde ise `<data dir>/logs/freeapi.log` dosyasındadır. Masaüstünde tepsi menüsündeki **Günlük Klasörünü Aç (Open Logs Folder)** seçeneğiyle ulaşabilirsiniz.
 
-**Nasıl kaldırırım?** Uygulamayı kaldırın (macOS’ta Çöp Sepeti, Windows’ta *Ayarlar → Uygulamalar*, Docker’da `docker compose down -v`), ardından veri dizinini silin: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` veya `~/.config/FreeLLMAPI/`. Kaldırma işlemi bu klasörü kendiliğinden silmez. `npx` ile çalıştırıyorsanız kaldırılacak bir uygulama yoktur: durdurun ve `~/.librepool` klasörünü silin.
+**Nasıl kaldırırım?** Uygulamayı kaldırın (macOS’ta Çöp Sepeti, Windows’ta *Ayarlar → Uygulamalar*, Docker’da `docker compose down -v`), ardından veri dizinini silin: `%APPDATA%\LibrePool\`, `~/Library/Application Support/LibrePool/` veya `~/.config/LibrePool/`. Kaldırma işlemi bu klasörü kendiliğinden silmez. `npx` ile çalıştırıyorsanız kaldırılacak bir uygulama yoktur: durdurun ve `~/.librepool` klasörünü silin.
 
 Kurulum yöntemine göre ayrıntılı yanıtlar: **[parolalar, günlükler ve kaldırma](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

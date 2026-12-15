@@ -78,7 +78,7 @@ docker compose up -d --build
 | --- | --- | --- | --- |
 | `ENCRYPTION_KEY` | Yes | None | 64-character hex key used to encrypt provider API keys at rest. Generate it once and keep it stable. |
 | `PORT` | No | `3001` | Host port exposed by Docker Compose. The container listens on port 3001. |
-| `LIBREPOOL_DB_PATH` | No | `/app/server/data/freeapi.db` | SQLite file path. Set this when your host only persists one mounted directory. |
+| `LIBREPOOL_DB_PATH` | No | `/app/server/data/librepool.db` | SQLite file path. Set this when your host only persists one mounted directory. |
 | `LIBREPOOL_DB_BACKUP_PATH` | No | None | Local encrypted backup file. Restored on startup if the DB file is missing, then refreshed while the app runs. |
 | `LIBREPOOL_DB_BACKUP_URL` | No | None | HTTP(S) encrypted backup target. Startup uses `GET`; periodic backups use `PUT`. |
 | `LIBREPOOL_DB_BACKUP_TOKEN` | No | None | Optional bearer token for `LIBREPOOL_DB_BACKUP_URL`. |
@@ -137,7 +137,7 @@ secrets, so protect it like `ENCRYPTION_KEY`.
 Images are published to GitHub Container Registry:
 
 ```bash
-docker pull ghcr.io/librepool/freellmapi:latest
+docker pull ghcr.io/librepool/librepool:latest
 ```
 
 The Docker workflow builds pull requests without pushing. After this repository receives the workflow on `main`, pushes to `main` and version tags publish images to GHCR automatically.
