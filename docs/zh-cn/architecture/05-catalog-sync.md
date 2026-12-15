@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/architecture/05-catalog-sync.md) · **简体中文**
 
@@ -15,7 +15,7 @@
 | 层 | 受众 | 刷新节奏 | 认证 |
 |------|----------|-----------------|------|
 | **Live** | 付费授权持有者 | 2–3 天 | Bearer `premium_license_key` |
-| **Monthly** | 免费安装 | ~30 天 | 无（公开） |
+| **Monthly** | 免费安装 | 15 天前的快照 | 无（公开） |
 
 免费安装仍能自愈，只是节奏慢。**打包迁移仍是基线**——抓到的目录只有在**比 `MIN_CATALOG_VERSION` 新**（每次模型迁移都会推这个版本）时才应用，所以陈旧的月度快照永远回滚不了更新版本加进来的模型。
 
@@ -136,9 +136,9 @@ reapplyCachedCatalog()
 
 ---
 
-## 6. 模型年龄闸（30 天）
+## 6. 模型年龄闸（15 天）
 
-上线不满 30 天的模型从 **Monthly 层排除**（免费安装约 30 天后才收到）。Live（Premium）层立即收到。目录服务端强制；客户端只收到该层提供的东西。
+上线不满 15 天的模型从 **Monthly 层排除**（满 15 天后免费安装才收到）。Live（Premium）层立即收到。目录服务端强制；客户端只收到该层提供的东西。
 
 ---
 

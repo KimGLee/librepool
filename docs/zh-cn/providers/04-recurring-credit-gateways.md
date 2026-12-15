@@ -1,10 +1,10 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/providers/04-recurring-credit-gateways.md) · **简体中文**
 
 # ElectronHub 和 Experiential Labs
 
-这两家提供方均使用 Bearer 鉴权，通过各自 `/v1` 基础 URL 下的 Chat Completions 接口提供服务。可用模型由经过签名的 Oracle 目录管理，不通过应用迁移预置。现有目录政策保持不变：Premium 用户可立即访问，Free 用户在 30 天后可访问。
+这两家提供方均使用 Bearer 鉴权，通过各自 `/v1` 基础 URL 下的 Chat Completions 接口提供服务。可用模型由经过签名的 Oracle 目录管理，不通过应用迁移预置。现有目录政策保持不变：Premium 用户可立即访问，Free 用户在 15 天后可访问。
 
 | 提供方 ID | 基础 URL | 密钥校验端点 | 免费计划额度 |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Experiential 的兼容子类会针对拒绝相应参数的特定 Claude 路由�
 
 导入 `INFERBASE_API_KEY` 或 `SIMPLELLM_API_KEY`，或在密钥页选择对应的提供方。购买余额为零的密钥同样有效。鉴权失败会与临时的额度或服务器故障区分开。会检查模型的确切身份；SimpleLLM 经过测试的两个免费别名可能报告其已知的底层模型名。两个适配器都不会开启计费、购买额度，也不会自动回退到付费模型。提供方一侧的支出控制仍然适用。
 
-Inferbase 的 Free 托管推理允许 8,192 个输入词元和 1,024 个输出词元。适配器遵守这个上游输出上限，不会另加 FreeLLMAPI 自己的请求额度。SimpleLLM 会把标量形式的 stop 字符串归一化为数组。
+Inferbase 的 Free 托管推理允许 8,192 个输入词元和 1,024 个输出词元。适配器遵守这个上游输出上限，不会另加 LibrePool 自己的请求额度。SimpleLLM 会把标量形式的 stop 字符串归一化为数组。
 
 ElectronHub 的嵌入使用 `/v1/embeddings`，编码为 float，与聊天共用同一个每周钱包。接受向量之前，会检查返回的模型 ID、维度、向量值是否有限以及批次索引。迁移中不附带任何嵌入模型行。
 

@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/architecture/06-observability.md) · **简体中文**
 
@@ -55,7 +55,7 @@ providerLog(level, message, { provider, model, event, requestId })
 
 ### 桌面端文件日志器
 
-桌面应用没有连接终端，所以它不依赖内存环，而是把每一行 console 输出分流到**文件日志器**（`desktop/src/logger.ts`，于 `90aaa5b` 加入）：`<数据目录>/logs/freeapi.log`，外加一个轮转出的 `freeapi.log.1`，各 1 MB。同一个脱敏包装器同时供给环（服务端）和文件（桌面端），所以机密也永远不会写进文件。桌面端的密码重置码就出现在这里——见[安装与部署](../install/01-install.md)的常见问题“日志在哪里？”。
+桌面应用没有连接终端，所以它不依赖内存环，而是把每一行 console 输出分流到**文件日志器**（`desktop/src/logger.ts`，于 `90aaa5b` 加入）：`<数据目录>/logs/librepool.log`，外加一个轮转出的 `librepool.log.1`，各 1 MB。同一个脱敏包装器同时供给环（服务端）和文件（桌面端），所以机密也永远不会写进文件。桌面端的密码重置码就出现在这里——见[安装与部署](../install/01-install.md)的常见问题“日志在哪里？”。
 
 ---
 
@@ -89,7 +89,7 @@ providerLog(level, message, { provider, model, event, requestId })
 
 `requests.caller` 记录请求来自哪个面：目前所有推理通路都写 `http`（OpenAI 兼容
 代理、`/v1/responses`、`/v1/messages`、Ollama 与 Gemini 线路、fusion 子调用，以及
-`ask_freellmapi`）。MCP 推理工具刻意绕回同一个本地 `/v1/chat/completions` 路由，因此
+`ask_librepool`）。MCP 推理工具刻意绕回同一个本地 `/v1/chat/completions` 路由，因此
 继承完全相同的路由、回退、缓存、词元核算和错误处理，而不必维护第二套推理实现。其他
 `/mcp` 工具是本地的内省/控制调用。仪表盘试验台调用的也是与其他客户端相同的 HTTP 端点。
 该列是自由文本，新增一个面无需迁移。
@@ -132,7 +132,7 @@ providerLog(level, message, { provider, model, event, requestId })
 | `Bearer <token>` | `Bearer [redacted]` |
 | `x-api-key: <key>` | `x-api-key: [redacted-key]` |
 | `x-goog-api-key: <key>` | `x-goog-api-key: [redacted-key]` |
-| 已知提供方密钥前缀（`sk-`、`gsk_`、`AIza…`、`hf_`、`freellmapi-`、…） | `[redacted-key]` |
+| 已知提供方密钥前缀（`sk-`、`gsk_`、`AIza…`、`hf_`、`librepool-`、…） | `[redacted-key]` |
 | 查询串、环境变量输出和 JSON 正文中的 `api_key=`、`token=`、`secret=`、`password=`、`encryption_key=`、… | `<name>=[redacted-key]` |
 | JWT、带点的组合密钥、32+ 字符的字母数字串 | `[redacted-token]` |
 

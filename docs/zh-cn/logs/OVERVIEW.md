@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/logs/OVERVIEW.md) · **简体中文**
 
@@ -8,7 +8,7 @@
 
 本域记录仪表盘里的实时服务器日志查看器。涵盖双层存储架构（内存环形缓冲区 + 持久化 warn/error 条目）、基于游标分页和过滤的轮询 API 契约、随每次轮询返回的级别计数、清空端点、环境变量配置、与现有日志脱敏管线的集成，以及 React 客户端实现。
 
-实现内部细节（采集路径、结构化提供方日志元数据、启动预加载、底层数据库 schema，以及桌面端的 `freeapi.log` 文件日志）见[可观测性深度剖析](../architecture/06-observability.md)。
+实现内部细节（采集路径、结构化提供方日志元数据、启动预加载、底层数据库 schema，以及桌面端的 `librepool.log` 文件日志）见[可观测性深度剖析](../architecture/06-observability.md)。
 
 ## 文件索引
 

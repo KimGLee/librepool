@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/providers/03-adding-a-new-provider.md) · **简体中文**
 
@@ -58,7 +58,7 @@ register(new OpenAICompatProvider({
 模型行来自两个地方，选错了会把付费模型泄漏给免费用户：
 
 - **版本化迁移**（`migrateModelsV<N>`）用于随二进制发布的、经文档确认的免费名册（opencode V18、ovh V26）。
-- **托管目录**，经 `services/catalog-sync.ts`（以 `hasProvider` 为门槛），当可用性应当集中管理时——如今通常是 Premium 先行，30 天观察期后转免费。绝不未经线上验证就从第三方列表播种：一个坏模型 id 宁可被健康检查抓住，也不作为默认值发布出去。
+- **托管目录**，经 `services/catalog-sync.ts`（以 `hasProvider` 为门槛），当可用性应当集中管理时——如今通常是 Premium 先行，15 天观察期后转免费。绝不未经线上验证就从第三方列表播种：一个坏模型 id 宁可被健康检查抓住，也不作为默认值发布出去。
 
 平台未公布限额时填 `null` 而不是猜；未知限额的冷却路径之所以把停用封顶在 10 分钟，正是因为猜测不等于测量。
 

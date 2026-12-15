@@ -2,7 +2,7 @@
 
 # Groq Orpheus 语音
 
-在密钥页使用现有的 Groq API 密钥即可。经过签名的目录把 `canopylabs/orpheus-v1-english` 和 `canopylabs/orpheus-arabic-saudi` 作为音频模型下发，而不是聊天模型。不存在随应用附带的预置模型，也不会因添加密钥而触发模型发现，从而绕过现有的「Premium 立即获得 / Free 30 天后获得」目录规则。
+在密钥页使用现有的 Groq API 密钥即可。经过签名的目录把 `canopylabs/orpheus-v1-english` 和 `canopylabs/orpheus-arabic-saudi` 作为音频模型下发，而不是聊天模型。不存在随应用附带的预置模型，也不会因添加密钥而触发模型发现，从而绕过现有的「Premium 立即获得 / Free 15 天后获得」目录规则。
 
 调用 `POST /v1/audio/speech`，指定上述任一模型，或使用常规的音频路由。适配器返回经过校验的 PCM16 WAV 字节（`response_format: "wav"`）。Groq 目前每次请求最多接受 200 个字符。其他格式会被明确拒绝，而不是返回一个标错格式的文件。
 

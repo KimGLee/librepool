@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/install/OVERVIEW.md) · **简体中文**
 
@@ -6,7 +6,7 @@
 
 ## 范围
 
-本域涵盖 FreeLLMAPI 的全部安装路径：标准路径与特定平台的路径。
+本域涵盖 LibrePool 的全部安装路径：标准路径与特定平台的路径。
 
 先看[安装与部署](01-install.md)了解标准路径：npm、一行命令的 Docker 快速开始、Docker Compose、本地开发、声明式启动配置、Docker 镜像以及桌面应用。下面的指南面向不常见的平台或设备形态。
 

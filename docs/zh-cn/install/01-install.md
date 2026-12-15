@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/install/01-install.md) · **简体中文**
 
@@ -6,7 +6,7 @@
 
 [← 返回 README](../README.md) · [文档索引](../README.md)
 
-把 FreeLLMAPI 跑起来所需的一切：npm、Docker Compose、本地开发、声明式配置、生产构建、桌面应用、你的数据存放在哪里，以及如何重置密码、查看日志或卸载。
+把 LibrePool 跑起来所需的一切：npm、Docker Compose、本地开发、声明式配置、生产构建、桌面应用、你的数据存放在哪里，以及如何重置密码、查看日志或卸载。
 
 - [npm](#npm)
 - [Docker Compose](#docker-compose)
@@ -77,7 +77,7 @@ docker compose up -d --build
 
 > **宿主机连得上提供方，容器里却连不上？** 容器有自己独立的网络栈，所以有两件在你机器上成立的事，到了容器里并不成立：
 >
-> - **`127.0.0.1` 在容器里指的是容器自己，不是你的机器。** 如果你是通过宿主机上的代理客户端（Clash、v2rayN、sing-box，或公司代理）访问提供方，请把 FreeLLMAPI 指向宿主机：`PROXY_URL=socks5h://host.docker.internal:7890`。仓库自带的 `docker-compose.yml` 已经把 `host.docker.internal` 映射到宿主网关，所以在 Linux 上的原生 Docker 里同样可用，不只是 Docker Desktop。另外代理本身也要允许来自 loopback 以外的连接（Clash 里是 `allow-lan: true`）。
+> - **`127.0.0.1` 在容器里指的是容器自己，不是你的机器。** 如果你是通过宿主机上的代理客户端（Clash、v2rayN、sing-box，或公司代理）访问提供方，请把 LibrePool 指向宿主机：`PROXY_URL=socks5h://host.docker.internal:7890`。仓库自带的 `docker-compose.yml` 已经把 `host.docker.internal` 映射到宿主网关，所以在 Linux 上的原生 Docker 里同样可用，不只是 Docker Desktop。另外代理本身也要允许来自 loopback 以外的连接（Clash 里是 `allow-lan: true`）。
 > - **纯 IPv6 的宿主机需要在 Docker 里开启 IPv6。** 默认的 bridge 网络只有 IPv4，所以在没有 IPv4 出口的宿主机上，容器什么都连不上，连 DNS 也一样。在 `/etc/docker/daemon.json` 里加上 `"ipv6": true`、`"ip6tables": true` 和一个 `"fixed-cidr-v6"` 网段，然后重启 Docker。
 >
 > 想知道自己属于哪一种，直接问容器：
@@ -148,7 +148,7 @@ node server/dist/index.js     # 服务和仪表盘都在 :3001 上提供
 
 ## 声明式启动配置
 
-为了让 Docker 或服务器安装可以重复复现，FreeLLMAPI 支持在每次启动时应用一份 JSON 配置。设置 `FREEAPI_CONFIG_PATH=/path/to/freellmapi.config.json`，或者把同样的 JSON 放进 `FREEAPI_CONFIG_JSON`。这份配置是幂等的：已存在的密钥、自定义提供方、模型改动、回退链条目和路由设置会被更新，而不是重复添加。
+为了让 Docker 或服务器安装可以重复复现，LibrePool 支持在每次启动时应用一份 JSON 配置。设置 `LIBREPOOL_CONFIG_PATH=/path/to/librepool.config.json`，或者把同样的 JSON 放进 `LIBREPOOL_CONFIG_JSON`。这份配置是幂等的：已存在的密钥、自定义提供方、模型改动、回退链条目和路由设置会被更新，而不是重复添加。
 
 ```json
 {
@@ -203,7 +203,7 @@ node server/dist/index.js     # 服务和仪表盘都在 :3001 上提供
 
 ## Docker 镜像与运维
 
-FreeLLMAPI 发布一个生产镜像，里面包含 Express 服务和构建好的 React 仪表盘：
+LibrePool 发布一个生产镜像，里面包含 Express 服务和构建好的 React 仪表盘：
 
 > 首个版本发布之前，`latest` 还拉不到。请按 [Docker Compose](#docker-compose) 一节从源码构建。
 
@@ -232,20 +232,20 @@ docker compose --profile autoupdate up -d
 
 用局域网地址走纯 HTTP 是可以直接工作的：那些只对 HTTPS 生效的安全响应头（`upgrade-insecure-requests`、`Cross-Origin-Opener-Policy`、`Origin-Agent-Cluster`）只有在请求确实经由 TLS 到达时才会发出，或者是在 loopback 上，因为浏览器本来就把 loopback 当作安全上下文。放在 HTTPS 反向代理后面时它们会自动恢复，只要代理转发了 `X-Forwarded-Proto`。如果你的部署有特殊需要，`CSP_UPGRADE_INSECURE_REQUESTS=true|false` 可以强制开关那条升级指令。
 
-SQLite 数据存放在 `freellmapi-data` 卷的 `/app/server/data` 下。升级时请保持 `.env` 里的 `ENCRYPTION_KEY` 和这个卷不变，因为提供方密钥是加密存储的。如果你的宿主机只持久化某个特定目录，可以设置 `FREEAPI_DB_PATH=/that/path/freellmapi.db`。
+SQLite 数据存放在 `freellmapi-data` 卷的 `/app/server/data` 下。升级时请保持 `.env` 里的 `ENCRYPTION_KEY` 和这个卷不变，因为提供方密钥是加密存储的。如果你的宿主机只持久化某个特定目录，可以设置 `LIBREPOOL_DB_PATH=/that/path/librepool.db`。
 
 在磁盘不持久的宿主机上，配置一个加密备份目标：
 
 ```env
-FREEAPI_DB_BACKUP_PATH=/app/server/data/freellmapi.db.backup
+LIBREPOOL_DB_BACKUP_PATH=/app/server/data/librepool.db.backup
 # 或者：
-FREEAPI_DB_BACKUP_URL=https://example.com/freellmapi.db.backup
-FREEAPI_DB_BACKUP_TOKEN=optional-bearer-token
-FREEAPI_DB_BACKUP_KEY=64-char-hex-backup-key
-FREEAPI_DB_BACKUP_INTERVAL_MS=300000
+LIBREPOOL_DB_BACKUP_URL=https://example.com/librepool.db.backup
+LIBREPOOL_DB_BACKUP_TOKEN=optional-bearer-token
+LIBREPOOL_DB_BACKUP_KEY=64-char-hex-backup-key
+LIBREPOOL_DB_BACKUP_INTERVAL_MS=300000
 ```
 
-启动时如果数据库文件不存在，FreeLLMAPI 会先恢复备份，再执行迁移。服务运行期间，它会定期上传一份新的加密备份。如果没有设置 `FREEAPI_DB_BACKUP_KEY`，备份信封也会使用 `ENCRYPTION_KEY`。
+启动时如果数据库文件不存在，LibrePool 会先恢复备份，再执行迁移。服务运行期间，它会定期上传一份新的加密备份。如果没有设置 `LIBREPOOL_DB_BACKUP_KEY`，备份信封也会使用 `ENCRYPTION_KEY`。
 
 更多 Docker 运维内容和示例在 [docker/README.md](../../../docker/README.md)。
 
@@ -253,7 +253,7 @@ FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 
 [`desktop/`](../desktop) 里有一个原生的菜单栏应用：整个路由器加仪表盘就在你的托盘里本地运行，还有一个玻璃质感的悬浮窗显示实时请求统计。
 
-![FreeLLMAPI 桌面应用](../../../repo-assets/desktop.png)
+![LibrePool 桌面应用](../../../repo-assets/desktop.png)
 
 **[从 Releases 下载](https://github.com/librepool/librepool/releases/latest)** —— Windows 的 `LibrePool-Setup-<version>.exe` 安装包、便携版 `LibrePool-<version>-win.zip` 和 Linux 安装包由 [`desktop-release`](../../../.github/workflows/desktop-release.yml) 工作流在每个版本发布时构建并附带。`.exe` 和 `.zip`（解压后运行 `LibrePool.exe`）都没有签名，所以 Windows SmartScreen 或 Defender 可能会警告。运行或恢复下载的文件之前，请参见 [Windows 安全警告与下载校验](04-windows-warnings.md) 校验 SHA-256 哈希。你也可以花几分钟从本仓库自己构建：
 
@@ -266,9 +266,9 @@ FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 ```bash
 npm install
 npm install --prefix desktop  # 安装桌面端依赖
-npm run desktop:dist          # macOS  → desktop/dist-electron/FreeLLMAPI-…-macos-arm64.dmg
-npm run desktop:dist:mac:x64  # Intel Mac → desktop/dist-electron/FreeLLMAPI-…-macos-x64.dmg
-npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Setup-….exe"
+npm run desktop:dist          # macOS  → desktop/dist-electron/LibrePool-…-macos-arm64.dmg
+npm run desktop:dist:mac:x64  # Intel Mac → desktop/dist-electron/LibrePool-…-macos-x64.dmg
+npm run desktop:dist:win      # Windows → "desktop/dist-electron/LibrePool-Setup-….exe"
 ```
 
 > 本地构建出来的应用没有签名，所以 Windows SmartScreen 首次运行时可能会警告（点「更多信息」→「仍要运行」）；macOS 构建则不会触发 Gatekeeper 提示。
@@ -278,22 +278,22 @@ npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Se
 
 桌面应用 **不需要设置用户名或密码**。服务器版会用邮箱加密码的账号把仪表盘挡在登录后面，而桌面版不同：它用一个隐藏的本地账号自动登录仪表盘，所以你永远不会被要求输入凭据，也不需要有一个。
 
-你唯一需要的凭据是那把 **统一 API 密钥**，也就是你的 OpenAI/Anthropic 客户端要指向的 `freellmapi-…` 令牌。可以从这两个地方拿到：
+你唯一需要的凭据是那把 **统一 API 密钥**，也就是你的 OpenAI/Anthropic 客户端要指向的 `librepool-…` 令牌。可以从这两个地方拿到：
 
 - 托盘悬浮窗：点击托盘图标，然后点 **复制密钥**；或者
 - 仪表盘 **密钥** 页的顶部（托盘 → **打开仪表盘**）。
 
-你不需要手动打开或编辑 `freeapi.db`。
+你不需要手动打开或编辑 `librepool.db`。
 
 你的设置和数据按操作系统存放在一个文件夹里（迁移到另一台机器或搬进容器时，复制它就行）：
 
 | 操作系统 | 位置 |
 |----|----------|
-| Windows | `%APPDATA%\FreeLLMAPI\`（例如 `C:\Users\<你>\AppData\Roaming\FreeLLMAPI\`） |
-| macOS | `~/Library/Application Support/FreeLLMAPI/` |
-| Linux | `~/.config/FreeLLMAPI/` |
+| Windows | `%APPDATA%\LibrePool\`（例如 `C:\Users\<你>\AppData\Roaming\LibrePool\`） |
+| macOS | `~/Library/Application Support/LibrePool/` |
+| Linux | `~/.config/LibrePool/` |
 
-这个文件夹里有 `freeapi.db`（全部密钥、模型和设置，加密存储）、`config.json`（窗口、主题、端口、局域网偏好）和 `logs/freeapi.log`（如果应用有终端，本该打印到终端里的内容）。搬迁安装时复制前两个即可。对于服务器（非桌面）部署，对应的状态是 `.env` 文件和位于 `server/data/freeapi.db`（或者 `FREEAPI_DB_PATH` 指向的位置）的 SQLite 数据库。用 [npm](#npm) 运行时，则是 `~/.librepool` 文件夹。
+这个文件夹里有 `librepool.db`（全部密钥、模型和设置，加密存储）、`.encryption-key`（解密这些内容的密钥）、`config.json`（窗口、主题、端口、局域网偏好）和 `logs/librepool.log`（如果应用有终端，本该打印到终端里的内容）。搬迁安装时复制前三个；缺少 `.encryption-key` 就读不出已保存的提供方密钥。对于服务器（非桌面）部署，对应的状态是 `.env` 文件和位于 `server/data/librepool.db`（或者 `LIBREPOOL_DB_PATH` 指向的位置）的 SQLite 数据库。用 [npm](#npm) 运行时，则是 `~/.librepool` 文件夹。
 
 ## 常见问题：密码、日志、卸载
 
@@ -323,9 +323,9 @@ npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Se
 | Docker Compose | `docker compose logs -f librepool` |
 | 纯 Docker | `docker logs -f <container>`（用 `docker ps` 查看名称） |
 | `npm run dev` / `node server/dist/index.js` | 运行服务器的那个终端 |
-| 桌面应用 | `<数据目录>/logs/freeapi.log`——托盘图标 → 右键 → **打开日志文件夹** |
+| 桌面应用 | `<数据目录>/logs/librepool.log`——托盘图标 → 右键 → **打开日志文件夹** |
 
-桌面应用没有附带终端，所以它还会把打印的所有内容同时写进一个文件：[上文](#凭据与数据存放位置)列出的数据目录下 `logs` 文件夹里的 `freeapi.log`，例如 macOS 上的 `~/Library/Application Support/FreeLLMAPI/logs/freeapi.log`。它保留当前文件加一个轮转出来的 `freeapi.log.1`，每个 1 MB。用任意文本编辑器打开即可；上面的重置验证码也会出现在里面。
+桌面应用没有附带终端，所以它还会把打印的所有内容同时写进一个文件：[上文](#凭据与数据存放位置)列出的数据目录下 `logs` 文件夹里的 `librepool.log`，例如 macOS 上的 `~/Library/Application Support/LibrePool/logs/librepool.log`。它保留当前文件加一个轮转出来的 `librepool.log.1`，每个 1 MB。用任意文本编辑器打开即可；上面的重置验证码也会出现在里面。
 
 ### 如何卸载？
 
@@ -333,15 +333,15 @@ npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Se
 
 **桌面应用**
 
-1. 从托盘菜单退出（**退出 FreeLLMAPI**）。如果你在悬浮窗里打开过 *登录时启动*，请先把它关掉，以免留下失效的登录项。
+1. 从托盘菜单退出（**退出 LibrePool**）。如果你在悬浮窗里打开过 *登录时启动*，请先把它关掉，以免留下失效的登录项。
 2. 移除应用：
-   - **macOS**——把 `FreeLLMAPI.app` 从 `/Applications` 拖到废纸篓。
-   - **Windows**——*设置 → 应用 → 已安装的应用 → FreeLLMAPI → 卸载*。
-   - **Linux**——删除 AppImage；`.deb` 用 `sudo apt remove freellmapi`，`.rpm` 用 `sudo dnf remove freellmapi`。
+   - **macOS**——把 `LibrePool.app` 从 `/Applications` 拖到废纸篓。
+   - **Windows**——*设置 → 应用 → 已安装的应用 → LibrePool → 卸载*。
+   - **Linux**——删除 AppImage；`.deb` 用 `sudo apt remove librepool`，`.rpm` 用 `sudo dnf remove librepool`。
 3. 删除数据目录，彻底移除你的密钥、设置和日志：
-   - **Windows**——`%APPDATA%\FreeLLMAPI\`
-   - **macOS**——`~/Library/Application Support/FreeLLMAPI/`
-   - **Linux**——`~/.config/FreeLLMAPI/`
+   - **Windows**——`%APPDATA%\LibrePool\`
+   - **macOS**——`~/Library/Application Support/LibrePool/`
+   - **Linux**——`~/.config/LibrePool/`
 
 **npm**
 
@@ -356,4 +356,4 @@ docker image rm ghcr.io/librepool/librepool:latest
 
 如果想保留数据库以便日后重装，就去掉 `-v`。
 
-**从源码安装**——删除检出的目录即可。要紧的状态是 `.env` 和 `server/data/freeapi.db`（或者 `FREEAPI_DB_PATH` 指向的位置），如果打算以后回来，请先备份这两个。
+**从源码安装**——删除检出的目录即可。要紧的状态是 `.env` 和 `server/data/librepool.db`（或者 `LIBREPOOL_DB_PATH` 指向的位置），如果打算以后回来，请先备份这两个。
