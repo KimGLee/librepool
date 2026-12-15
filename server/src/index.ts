@@ -79,7 +79,10 @@ async function main() {
 
   const app = createApp(config);
 
-  const onReady = (host: string) => () => {
+  // Express 5 calls this when listening fails too, with the error. The 'error'
+  // handler below deals with that, so nothing here may run.
+  const onReady = (host: string) => (error?: Error) => {
+    if (error) return;
     const display = host.includes(':') ? `[${host}]` : host;
     console.log(`Server running on http://${display}:${PORT}`);
     console.log(`Proxy endpoint: http://${display}:${PORT}/v1/chat/completions`);
