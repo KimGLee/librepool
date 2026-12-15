@@ -58,7 +58,7 @@
 
 **Fix:** Run LibrePool with Docker Desktop instead (see `install/01-install.md`). Turning Smart App Control off also works, but on some Windows builds it cannot be turned back on without reinstalling Windows.
 
-With Smart App Control off, install it from the [latest release](https://github.com/librepool/freellmapi/releases/latest): `LibrePool-Setup-<version>.exe` (installer) or `LibrePool-<version>-win.zip` (portable; unzip and run `LibrePool.exe`). A SmartScreen "Windows protected your PC" prompt can be passed with **More info → Run anyway** (#2141).
+With Smart App Control off, install it from the [latest release](https://github.com/librepool/librepool/releases/latest): `LibrePool-Setup-<version>.exe` (installer) or `LibrePool-<version>-win.zip` (portable; unzip and run `LibrePool.exe`). A SmartScreen "Windows protected your PC" prompt can be passed with **More info → Run anyway** (#2141).
 
 ## Windows: Microsoft Defender reports `Trojan:Win32/Wacatac.B!ml`
 
@@ -72,7 +72,7 @@ With Smart App Control off, install it from the [latest release](https://github.
 Get-FileHash .\LibrePool-Setup-<version>.exe -Algorithm SHA256
 ```
 
-The `digest` field of the file in `https://api.github.com/repos/librepool/librepool/releases/tags/v<version>` must show the same value. If the values are different, do not run the file. Download it again from the [releases page](https://github.com/librepool/freellmapi/releases) only.
+The `digest` field of the file in `https://api.github.com/repos/librepool/librepool/releases/tags/v<version>` must show the same value. If the values are different, do not run the file. Download it again from the [releases page](https://github.com/librepool/librepool/releases) only.
 
 **Restore the app (only after the check above):** You need admin rights on the PC.
 
