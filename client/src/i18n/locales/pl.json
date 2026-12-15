@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Stan wyszukiwania jest niedostępny. Sprawdź serwer i spróbuj ponownie.",
-    "catalogMissing": "{providers}: brak w tym katalogu. Sprawdź aktualizacje w Premium. Nowe silniki trafiają do Free 30 dni po Premium.",
+    "catalogMissing": "{providers}: brak w tym katalogu. Sprawdź aktualizacje w Premium. Nowe silniki trafiają do Free 15 dni po Premium.",
     "keysNotReady": "Dodaj, włącz lub sprawdź klucz wyszukiwania na stronie Klucze.",
     "enginesDisabled": "Włącz silnik w Modele → Wyszukiwanie.",
     "keysCoolingDown": "Klucze wyszukiwania są w okresie oczekiwania. Spróbuj później.",

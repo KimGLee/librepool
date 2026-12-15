@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "حالة البحث غير متاحة. تحقق من الخادم وأعد المحاولة.",
-    "catalogMissing": "{providers}: غير موجودة في هذا الكتالوج. تحقق من التحديثات في Premium. تصل المحركات الجديدة إلى Free بعد Premium بثلاثين يومًا (30).",
+    "catalogMissing": "{providers}: غير موجودة في هذا الكتالوج. تحقق من التحديثات في Premium. تصل المحركات الجديدة إلى Free بعد Premium بثلاثين يومًا (15).",
     "keysNotReady": "أضف مفتاح بحث أو فعّله أو تحقّق منه في صفحة المفاتيح.",
     "enginesDisabled": "فعّل محركًا في النماذج → البحث.",
     "keysCoolingDown": "مفاتيح البحث في فترة انتظار. أعد المحاولة لاحقًا.",

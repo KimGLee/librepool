@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Статус поиска недоступен. Проверьте сервер и повторите попытку.",
-    "catalogMissing": "{providers}: отсутствуют в этом каталоге. Проверьте обновления на странице Premium. Новые системы доступны Free через 30 дней после Premium.",
+    "catalogMissing": "{providers}: отсутствуют в этом каталоге. Проверьте обновления на странице Premium. Новые системы доступны Free через 15 дней после Premium.",
     "keysNotReady": "Добавьте, включите или проверьте ключ поиска на странице «Ключи».",
     "enginesDisabled": "Включите систему в разделе «Модели → Поиск».",
     "keysCoolingDown": "Ключи поиска на паузе. Повторите попытку позже.",

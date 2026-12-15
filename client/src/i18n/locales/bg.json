@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Състоянието на търсенето е недостъпно. Проверете сървъра и опитайте пак.",
-    "catalogMissing": "{providers}: липсват в този каталог. Проверете за актуализации в Premium. Новите търсачки достигат Free 30 дни след Premium.",
+    "catalogMissing": "{providers}: липсват в този каталог. Проверете за актуализации в Premium. Новите търсачки достигат Free 15 дни след Premium.",
     "keysNotReady": "Добавете, включете или проверете ключ за търсене на страницата Ключове.",
     "enginesDisabled": "Включете търсачка в Модели → Търсене.",
     "keysCoolingDown": "Ключовете за търсене изчакват. Опитайте по-късно.",

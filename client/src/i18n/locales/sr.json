@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Статус претраге није доступан. Проверите сервер и покушајте поново.",
-    "catalogMissing": "{providers}: нису у овом каталогу. Проверите ажурирања у Premium-у. Нови претраживачи стижу у Free 30 дана после Premium-а.",
+    "catalogMissing": "{providers}: нису у овом каталогу. Проверите ажурирања у Premium-у. Нови претраживачи стижу у Free 15 дана после Premium-а.",
     "keysNotReady": "Додајте, омогућите или проверите кључ претраге на страници Кључеви.",
     "enginesDisabled": "Омогућите претраживач у Модели → Претрага.",
     "keysCoolingDown": "Кључеви претраге чекају. Покушајте касније.",

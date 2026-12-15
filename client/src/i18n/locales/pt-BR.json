@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Status da busca indisponível. Verifique o servidor e tente novamente.",
-    "catalogMissing": "{providers}: fora deste catálogo. Confira as atualizações em Premium. Novos mecanismos chegam ao Free 30 dias após o Premium.",
+    "catalogMissing": "{providers}: fora deste catálogo. Confira as atualizações em Premium. Novos mecanismos chegam ao Free 15 dias após o Premium.",
     "keysNotReady": "Adicione, ative ou verifique uma chave de busca na página Chaves.",
     "enginesDisabled": "Ative um mecanismo em Modelos → Busca.",
     "keysCoolingDown": "As chaves de busca estão em espera. Tente mais tarde.",

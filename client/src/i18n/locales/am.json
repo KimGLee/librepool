@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "የፍለጋ ሁኔታ አይገኝም። አገልጋዩን ያረጋግጡና እንደገና ይሞክሩ።",
-    "catalogMissing": "{providers}፦ በዚህ ካታሎግ ውስጥ የሉም። በPremium ላይ ዝማኔዎችን ያረጋግጡ። አዲስ ሞተሮች Premium ከደረሱ ከ30 ቀናት በኋላ Free ይደርሳሉ።",
+    "catalogMissing": "{providers}፦ በዚህ ካታሎግ ውስጥ የሉም። በPremium ላይ ዝማኔዎችን ያረጋግጡ። አዲስ ሞተሮች Premium ከደረሱ ከ15 ቀናት በኋላ Free ይደርሳሉ።",
     "keysNotReady": "በቁልፎች ገጽ ላይ የፍለጋ ቁልፍ ያክሉ፣ ያንቁ ወይም ያረጋግጡ።",
     "enginesDisabled": "በሞዴሎች → ፍለጋ ውስጥ ሞተር ያንቁ።",
     "keysCoolingDown": "የፍለጋ ቁልፎች በመጠባበቅ ላይ ናቸው። ቆይተው ይሞክሩ።",

@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "מצב החיפוש אינו זמין. בדקו את השרת ונסו שוב.",
-    "catalogMissing": "{providers}: אינם בקטלוג הזה. בדקו עדכונים ב-Premium. מנועים חדשים מגיעים ל-Free ‏30 ימים אחרי Premium.",
+    "catalogMissing": "{providers}: אינם בקטלוג הזה. בדקו עדכונים ב-Premium. מנועים חדשים מגיעים ל-Free ‏15 ימים אחרי Premium.",
     "keysNotReady": "הוסיפו, הפעילו או בדקו מפתח חיפוש בדף המפתחות.",
     "enginesDisabled": "הפעילו מנוע במודלים → חיפוש.",
     "keysCoolingDown": "מפתחות החיפוש בתקופת המתנה. נסו מאוחר יותר.",

@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Suchstatus nicht verfügbar. Prüfe den Server und versuche es erneut.",
-    "catalogMissing": "{providers}: nicht in diesem Katalog. Prüfe Updates unter Premium. Neue Suchdienste erreichen Free 30 Tage nach Premium.",
+    "catalogMissing": "{providers}: nicht in diesem Katalog. Prüfe Updates unter Premium. Neue Suchdienste erreichen Free 15 Tage nach Premium.",
     "keysNotReady": "Füge auf der Schlüsselseite einen Suchschlüssel hinzu, aktiviere oder prüfe ihn.",
     "enginesDisabled": "Aktiviere einen Suchdienst unter Modelle → Suche.",
     "keysCoolingDown": "Suchschlüssel befinden sich in der Wartezeit. Versuche es später erneut.",

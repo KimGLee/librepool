@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Không lấy được trạng thái tìm kiếm. Kiểm tra máy chủ rồi thử lại.",
-    "catalogMissing": "{providers}: không có trong danh mục này. Kiểm tra cập nhật ở Premium. Công cụ mới đến Free sau Premium 30 ngày.",
+    "catalogMissing": "{providers}: không có trong danh mục này. Kiểm tra cập nhật ở Premium. Công cụ mới đến Free sau Premium 15 ngày.",
     "keysNotReady": "Thêm, bật hoặc kiểm tra khóa tìm kiếm trên trang Khóa.",
     "enginesDisabled": "Bật công cụ trong Mô hình → Tìm kiếm.",
     "keysCoolingDown": "Khóa tìm kiếm đang trong thời gian chờ. Hãy thử lại sau.",
