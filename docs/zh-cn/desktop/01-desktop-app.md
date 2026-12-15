@@ -6,7 +6,7 @@
 
 ## 包清单
 
-`desktop/package.json` `freellmapi-desktop@0.16.62` —— Electron `38.8.6`、`better-sqlite3@12.10.0`、`electron-builder@25.1.8`、`esbuild@0.24.0`。入口 `build/main.mjs`（`type: module`）。AppId `com.freellmapi.desktop`，发布 `github:librepool/freellmapi`（`desktop/electron-builder.yml`）。`asar` + `client-dist` 位于 `extraResources`；按系统划分的签名目标（mac `dmg`+`zip` `arm64`+`x64` 经 `refresh-mac-update-metadata.mjs` 签名/公证/钉装、win `nsis`+`zip` `x64`（另有供 Microsoft Store 使用的 `appx` `.msix`，只由 `dist:store` 构建）、linux `AppImage`+`deb`+`tar.xz`+`rpm` `x64` 自 #981 `d8fae97` 起）。
+`desktop/package.json` `freellmapi-desktop@0.16.62` —— Electron `38.8.6`、`better-sqlite3@12.10.0`、`electron-builder@25.1.8`、`esbuild@0.24.0`。入口 `build/main.mjs`（`type: module`）。AppId `com.freellmapi.desktop`，发布 `github:librepool/librepool`（`desktop/electron-builder.yml`）。`asar` + `client-dist` 位于 `extraResources`；按系统划分的签名目标（mac `dmg`+`zip` `arm64`+`x64` 经 `refresh-mac-update-metadata.mjs` 签名/公证/钉装、win `nsis`+`zip` `x64`（另有供 Microsoft Store 使用的 `appx` `.msix`，只由 `dist:store` 构建）、linux `AppImage`+`deb`+`tar.xz`+`rpm` `x64` 自 #981 `d8fae97` 起）。
 
 ## 构建流水线
 
