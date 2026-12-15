@@ -43,7 +43,7 @@ const OVERRIDE_COLUMNS: Record<keyof ModelOverridePatch, string> = {
   enabled: 'enabled',
 };
 
-function parseOverrides(raw: string | undefined): StoredOverrides {
+export function parseOverrides(raw: string | undefined): StoredOverrides {
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as unknown;
