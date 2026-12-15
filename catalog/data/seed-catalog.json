@@ -11689,6 +11689,226 @@
       "speedRank": 5,
       "supportsTools": false,
       "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "GLM 4.7 Flash",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "glm-4.7-flash",
+      "monthlyTokenBudget": null,
+      "platform": "powertokens",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "deepseek-v4.1-flash-free",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "deepseek-v4.1-flash-free",
+      "monthlyTokenBudget": null,
+      "platform": "tokenreply",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "glm-5.2-free",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "glm-5.2-free",
+      "monthlyTokenBudget": null,
+      "platform": "tokenreply",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "glm-5.3-flash-free",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "glm-5.3-flash-free",
+      "monthlyTokenBudget": null,
+      "platform": "tokenreply",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "grok-4.20-fast",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "grok-4.20-fast",
+      "monthlyTokenBudget": null,
+      "platform": "tokenreply",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "nemotron-3-nano-omni-30b-a3b-reasoning",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "nemotron-3-nano-omni-30b-a3b-reasoning",
+      "monthlyTokenBudget": null,
+      "platform": "tokenreply",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "nemotron-3.5-super-vl-free",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "nemotron-3.5-super-vl-free",
+      "monthlyTokenBudget": null,
+      "platform": "tokenreply",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "nvidia/nemotron-3-ultra-550b-a55b",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "nvidia/nemotron-3-ultra-550b-a55b",
+      "monthlyTokenBudget": null,
+      "platform": "tokenreply",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "nvidia/nemotron-3.5-lightning-30b-a3b",
+      "monthlyTokenBudget": null,
+      "platform": "tokenreply",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "step-5-preview",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "step-5-preview",
+      "monthlyTokenBudget": null,
+      "platform": "tokenreply",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
+    },
+    {
+      "contextWindow": null,
+      "displayName": "z-ai/glm-5.3-flash",
+      "enabled": true,
+      "intelligenceRank": 500,
+      "limits": {
+        "rpd": null,
+        "rpm": null,
+        "tpd": null,
+        "tpm": null
+      },
+      "modelId": "z-ai/glm-5.3-flash",
+      "monthlyTokenBudget": null,
+      "platform": "tokenreply",
+      "premiumSince": "2026-12-15T00:00:00.000Z",
+      "sizeLabel": "Medium",
+      "speedRank": 5,
+      "supportsTools": true,
+      "supportsVision": false
     }
   ],
   "quirks": [
@@ -11786,7 +12006,7 @@
       "priority": 4
     }
   ],
-  "version": "2026.12.14.142500",
+  "version": "2026.12.15.142500",
   "videoModels": [
     {
       "displayName": "Seedance 1 Pro",
