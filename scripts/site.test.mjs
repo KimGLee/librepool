@@ -68,6 +68,12 @@ test('quick start repeats every hero command, so step 1 works on its own', () =>
   assert.equal(step, hero);
 });
 
+test('Mac visitors get the npm command, at the top and in step 1', () => {
+  const [top, rest] = readFileSync(new URL('index.html', site), 'utf8').split('id="start"');
+  const [step1] = rest.split('</li>');
+  for (const part of [top, step1]) assert.match(part, /On a Mac.*?npx librepool@latest start/s);
+});
+
 test('phones get their own readable screenshots', () => {
   const page = readFileSync(new URL('index.html', site), 'utf8');
   assert.equal([...page.matchAll(/<source media="\(max-width: 600px\)" srcset="img\//g)].length, 4);

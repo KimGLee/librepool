@@ -6,10 +6,9 @@
 
 [← 返回 README](../README.md) · [文档索引](../README.md)
 
-把 FreeLLMAPI 跑起来所需的一切：npm、一行命令、Docker Compose、本地开发、声明式配置、生产构建、桌面应用、你的数据存放在哪里，以及如何重置密码、查看日志或卸载。
+把 FreeLLMAPI 跑起来所需的一切：npm、Docker Compose、本地开发、声明式配置、生产构建、桌面应用、你的数据存放在哪里，以及如何重置密码、查看日志或卸载。
 
 - [npm](#npm)
-- [快速开始（一行命令）](#快速开始一行命令)
 - [Docker Compose](#docker-compose)
 - [本地开发](#本地开发)
 - [声明式启动配置](#声明式启动配置)
@@ -17,6 +16,10 @@
 - [桌面应用](#桌面应用)
 - [凭据与数据存放位置](#凭据与数据存放位置)
 - [常见问题：密码、日志、卸载](#常见问题密码日志卸载)
+
+在 Mac 上请用 [npm](#npm)。
+
+在 Android 上，参见实验性的 [Termux 安装指南](02-android-termux.md)。它使用 Node 内置的 SQLite 驱动，不需要 Android NDK。
 
 ## npm
 
@@ -28,24 +31,6 @@ npx librepool@latest start
 
 在同一台电脑上打开 <http://127.0.0.1:3001>，创建账户并添加提供方密钥。按 Ctrl+C 停止；再次运行同一命令即可启动，有新版本时会用新版本。数据库和加密它的密钥都在 `~/.librepool` 中，备份时请备份整个文件夹。用 `PORT` 或 `HOST` 修改监听地址，用 `LIBREPOOL_DB_PATH` 把数据库放到别处。
 
-## 快速开始（一行命令）
-
-需要 Docker。它会建好 `~/freellmapi`、生成加密密钥、拉取镜像并启动容器：
-
-```bash
-curl -fsSL https://freellmapi.co/install.sh | bash
-```
-
-不放心直接管道给 bash？[脚本在这里](https://freellmapi.co/install.sh)。重复执行是安全的：你的 `.env`（以及加密密钥）会被保留，容器会更新到 `:latest`。可以用 `FREELLMAPI_DIR`、`PORT` 或 `HOST_BIND` 环境变量覆盖默认值。
-
-在 Windows 上，最省事的方式是 **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** 里的桌面应用（已签名，因此智能应用控制会放行，并由 Store 负责更新），或者未签名的 **[Releases 里的 `.exe` 安装包](https://github.com/tashfeenahmed/freellmapi/releases/latest)**（见[下文](#桌面应用)）；上面的 Docker 步骤在 WSL 或任意 bash shell 里同样可用。
-
-在 Android 上，参见实验性的 [Termux 安装指南](02-android-termux.md)。它使用 Node 内置的 SQLite 驱动，不需要 Android NDK。
-
-打开 http://localhost:3001 ，在 **密钥** 页添加你的提供方密钥，按喜好调整 **回退链** 的顺序，然后在 **密钥** 页顶部拿到你的统一 API 密钥。这个统一密钥就是你的 OpenAI SDK 要指向的东西。
-
-你的部署会自行从签名的目录源保持更新。当前的完整目录列在 [freellmapi.co/models](https://freellmapi.co/models.html)。
-
 ## Docker Compose
 
 在 3001 端口上同时跑起 API 和仪表盘，并把 SQLite 持久化到一个具名卷里。
@@ -54,29 +39,33 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 *在 macOS / Linux 上（Bash）：*
 ```bash
-git clone https://github.com/tashfeenahmed/freellmapi.git
-cd freellmapi
+git clone https://github.com/librepool/librepool.git
+cd librepool
 
 # 生成用于静态存储密钥的加密密钥
 ENCRYPTION_KEY="$(openssl rand -hex 32)"
 printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$ENCRYPTION_KEY" > .env
 
-docker compose up -d
+docker compose up -d --build
 ```
 
 *在 Windows 上（PowerShell）：*
 ```powershell
-git clone https://github.com/tashfeenahmed/freellmapi.git
-cd freellmapi
+git clone https://github.com/librepool/librepool.git
+cd librepool
 
 $Bytes = New-Object Byte[] 32
 [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($Bytes)
 $ENCRYPTION_KEY = -join ($Bytes | ForEach-Object { "{0:x2}" -f $_ })
 "ENCRYPTION_KEY=$ENCRYPTION_KEY`nPORT=3001" | Out-File -Encoding utf8 .env
-docker compose up -d
+docker compose up -d --build
 ```
 
-> **在 Docker 下创建第一个账户。** 使用这个 Compose 文件时，端口只发布在 `127.0.0.1` 上，所以本机的浏览器无需代码即可创建第一个账户。使用 `HOST_BIND=0.0.0.0`、直接 `docker run`，或前面有反向代理时，需要启动代码：在还没有任何仪表盘账户时，服务器每次启动都会在日志（`docker compose logs freellmapi`）里打印一个一次性代码：`First-run setup code: <代码>`。第一次提交后，注册表单会显示 **启动代码** 字段，在其中输入代码。早前安装的 `docker-compose.yml` 在更新之前仍会要求代码。[声明式启动配置](#声明式启动配置)中的 `admin` 条目可以直接创建账户，此时不会生成代码。
+打开 http://localhost:3001 ，在 **密钥** 页添加你的提供方密钥，按喜好调整 **回退链** 的顺序，然后在 **密钥** 页顶部拿到你的统一 API 密钥。这个统一密钥就是你的 OpenAI SDK 要指向的东西。
+
+你的部署会自行从签名的目录源保持更新。
+
+> **在 Docker 下创建第一个账户。** 使用这个 Compose 文件时，端口只发布在 `127.0.0.1` 上，所以本机的浏览器无需代码即可创建第一个账户。使用 `HOST_BIND=0.0.0.0`、直接 `docker run`，或前面有反向代理时，需要启动代码：在还没有任何仪表盘账户时，服务器每次启动都会在日志（`docker compose logs librepool`）里打印一个一次性代码：`First-run setup code: <代码>`。第一次提交后，注册表单会显示 **启动代码** 字段，在其中输入代码。早前安装的 `docker-compose.yml` 在更新之前仍会要求代码。[声明式启动配置](#声明式启动配置)中的 `admin` 条目可以直接创建账户，此时不会生成代码。
 
 > **想从另一台机器访问？** 默认情况下容器只发布在 `127.0.0.1` 上，所以从别的设备打开 `http://<服务器 IP>:3001` 是加载不出来的（页面会一直卡住）。想把它暴露到局域网，比如让树莓派在 `http://192.168.1.x:3001` 上可访问，就用 `HOST_BIND=0.0.0.0` 启动：
 >
@@ -94,7 +83,7 @@ docker compose up -d
 > 想知道自己属于哪一种，直接问容器：
 >
 > ```bash
-> docker compose exec freellmapi node -e "fetch('https://generativelanguage.googleapis.com/').then(r=>console.log('ok',r.status)).catch(e=>console.log('fail',e.cause?.code||e.message))"
+> docker compose exec librepool node -e "fetch('https://generativelanguage.googleapis.com/').then(r=>console.log('ok',r.status)).catch(e=>console.log('fail',e.cause?.code||e.message))"
 > ```
 
 ## 本地开发
@@ -103,8 +92,8 @@ docker compose up -d
 
 *在 macOS / Linux 上（Bash）：*
 ```bash
-git clone https://github.com/tashfeenahmed/freellmapi.git
-cd freellmapi
+git clone https://github.com/librepool/librepool.git
+cd librepool
 npm install
 ENCRYPTION_KEY="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
 printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$ENCRYPTION_KEY" > .env
@@ -113,8 +102,8 @@ npm run dev
 
 *在 Windows 上（PowerShell）：*
 ```powershell
-git clone https://github.com/tashfeenahmed/freellmapi.git
-cd freellmapi
+git clone https://github.com/librepool/librepool.git
+cd librepool
 npm install
 $ENCRYPTION_KEY = node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 "ENCRYPTION_KEY=$ENCRYPTION_KEY`nPORT=3001" | Out-File -Encoding utf8 .env
@@ -142,7 +131,7 @@ ENCRYPTION_KEY=<旧密钥> npm run rotate-encryption-key -- --new-key "$NEW_KEY"
 
 `--old-key <hex>` 可以覆盖从 `ENCRYPTION_KEY` 读到的密钥，`--db <path>` 用来指向 `server/data` 以外的数据库。只有当每一个值都能解密时才会写入，所以旧密钥填错会以非零状态退出，数据库保持原样。
 
-之后把新密钥写进 `.env`（`ENCRYPTION_KEY=$NEW_KEY`）并重启。Docker 镜像里没有 `tsx`，也没有 TypeScript 源码，所以 `npm run rotate-encryption-key` 在那里不能用。请先停止容器（`docker compose stop freellmapi`），再在一次性容器中运行编译后的脚本，它从 `.env` 读取旧密钥并使用挂载的数据库：`docker compose run --rm freellmapi node server/dist/scripts/rotate-encryption-key.js --new-key "$NEW_KEY"`。然后用更新后的 `.env` 重启容器。轮换前请先备份数据库文件。
+之后把新密钥写进 `.env`（`ENCRYPTION_KEY=$NEW_KEY`）并重启。Docker 镜像里没有 `tsx`，也没有 TypeScript 源码，所以 `npm run rotate-encryption-key` 在那里不能用。请先停止容器（`docker compose stop librepool`），再在一次性容器中运行编译后的脚本，它从 `.env` 读取旧密钥并使用挂载的数据库：`docker compose run --rm librepool node server/dist/scripts/rotate-encryption-key.js --new-key "$NEW_KEY"`。然后用更新后的 `.env` 重启容器。轮换前请先备份数据库文件。
 
 请求分析数据默认保留 90 天或 100000 条请求记录，以先触发的那个上限为准。在 `.env` 里设置 `REQUEST_ANALYTICS_RETENTION_DAYS=0` 或 `REQUEST_ANALYTICS_MAX_ROWS=0` 可以分别关掉对应的保留上限。提供方额度历史（`provider_quota_observations`）默认保留 7 天或 50000 行；可用 `QUOTA_OBSERVATIONS_RETENTION_DAYS` 和 `QUOTA_OBSERVATIONS_MAX_ROWS` 调整。清理会释放数据库文件内部的页，但不会缩小文件本身；要回收磁盘空间，请在应用停止时运行 `VACUUM`。
 
@@ -164,7 +153,7 @@ node server/dist/index.js     # 服务和仪表盘都在 :3001 上提供
 ```json
 {
   "admin": { "email": "ops@example.com", "password": "change-me-min-8-chars" },
-  "license": "premium license key from freellmapi.co",
+  "license": "premium license key from librepool.com",
   "keys": [
     { "platform": "groq", "key": "gsk_...", "label": "main" },
     { "platform": "google", "key": "AIza...", "enabled": true }
@@ -196,7 +185,7 @@ node server/dist/index.js     # 服务和仪表盘都在 :3001 上提供
 有两个可选的顶层字段用于首次运行时的初始化：
 
 - **`admin`** 创建第一个仪表盘账户，但仅限于尚无任何账户时——已被认领的安装会忽略该条目并给出警告，因此这份配置永远无法接管它。由于配置在 HTTP 监听器启动之前应用，`admin` 条目还会彻底关闭未鉴权的首次运行设置窗口：不会生成启动代码，`POST /api/auth/setup` 从第一个请求起就返回 409。
-- **`license`** 是来自 freellmapi.co 的 Premium 密钥。它在存储之前会先经许可证服务校验——与仪表盘 Premium 页面的约定相同——随后立即开始一次实时档位的目录同步。激活在后台运行，因此许可证服务不可达时绝不会拖慢启动；已存储的密钥与配置中的相同时，会在任何网络调用之前直接短路；密钥有变化时则重新激活（轮换）。
+- **`license`** 是来自 librepool.com 的 Premium 密钥。它在存储之前会先经许可证服务校验——与仪表盘 Premium 页面的约定相同——随后立即开始一次实时档位的目录同步。激活在后台运行，因此许可证服务不可达时绝不会拖慢启动；已存储的密钥与配置中的相同时，会在任何网络调用之前直接短路；密钥有变化时则重新激活（轮换）。
 
 这份配置里含有明文机密（提供方密钥、管理员密码、许可证密钥），所以要像对待 `ENCRYPTION_KEY` 一样保护这个文件或环境变量的值。
 
@@ -216,8 +205,10 @@ node server/dist/index.js     # 服务和仪表盘都在 :3001 上提供
 
 FreeLLMAPI 发布一个生产镜像，里面包含 Express 服务和构建好的 React 仪表盘：
 
+> 首个版本发布之前，`latest` 还拉不到。请按 [Docker Compose](#docker-compose) 一节从源码构建。
+
 ```bash
-docker pull ghcr.io/tashfeenahmed/freellmapi:latest   # 也可以固定到某个版本，例如 :v1.2.3
+docker pull ghcr.io/librepool/librepool:latest   # 也可以固定到某个版本，例如 :v1.2.3
 ```
 
 镜像是多架构的（`linux/amd64` 和 `linux/arm64`，所以树莓派上也能跑）。发布的标签有：`latest`（最新发布版本）、`main`（默认分支）、`v*.*.*`（git 发布标签）和 `sha-<commit>`。
@@ -226,7 +217,7 @@ docker pull ghcr.io/tashfeenahmed/freellmapi:latest   # 也可以固定到某个
 
 ```bash
 docker compose up -d
-docker compose logs -f freellmapi
+docker compose logs -f librepool
 ```
 
 **更新：** 运行 `docker compose pull && docker compose up -d`（数据卷和 `.env` 会保留）。如果想直接在仪表盘里更新，请在 `.env` 中设置 `WATCHTOWER_TOKEN`（例如 `openssl rand -hex 32`），并用可选的 profile 启动：
@@ -235,7 +226,7 @@ docker compose logs -f freellmapi
 docker compose --profile autoupdate up -d
 ```
 
-之后在 **⋯ → 检查更新** 中，有新版本时会出现 **立即更新**：一个 [Watchtower](https://github.com/nicholas-fedor/watchtower) 辅助容器会拉取镜像并重建 `freellmapi` 容器，仪表盘在服务恢复后自动重新加载。Watchtower 只开启受令牌保护的更新接口，不会定时更新，不对外暴露端口，也只处理 `freellmapi` 容器；但它需要挂载 Docker socket，这相当于宿主机的 root 权限，所以除非你主动启动该 profile，否则它不会运行。
+之后在 **⋯ → 检查更新** 中，有新版本时会出现 **立即更新**：一个 [Watchtower](https://github.com/nicholas-fedor/watchtower) 辅助容器会拉取镜像并重建 `librepool` 容器，仪表盘在服务恢复后自动重新加载。Watchtower 只开启受令牌保护的更新接口，不会定时更新，不对外暴露端口，也只处理 `librepool` 容器；但它需要挂载 Docker socket，这相当于宿主机的 root 权限，所以除非你主动启动该 profile，否则它不会运行。
 
 容器端口默认绑定在 `127.0.0.1`（仅本机）。想从网络里的另一台机器访问仪表盘或 API，用 `HOST_BIND=0.0.0.0 docker compose up -d` 把它发布到所有网卡上。只在可信的局域网里这么做，因为这个代理是单用户的。
 
@@ -264,7 +255,7 @@ FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 
 ![FreeLLMAPI 桌面应用](../../../repo-assets/desktop.png)
 
-在 Windows 上可以 **[从 Microsoft Store 获取](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**，或者 **[从 Releases 下载](https://github.com/librepool/freellmapi/releases/latest)** —— Windows 的 `LibrePool-Setup-<version>.exe` 安装包、便携版 `LibrePool-<version>-win.zip` 和 Linux 安装包由 [`desktop-release`](../../../.github/workflows/desktop-release.yml) 工作流在每个版本发布时构建并附带。如果 Store 装不上，就用 `.exe` 或 `.zip`（解压后运行 `LibrePool.exe`）；两者都没有签名，所以 Windows SmartScreen 或 Defender 可能会警告。运行或恢复下载的文件之前，请参见 [Windows 安全警告与下载校验](04-windows-warnings.md) 校验 SHA-256 哈希。你也可以花几分钟从本仓库自己构建：
+**[从 Releases 下载](https://github.com/librepool/librepool/releases/latest)** —— Windows 的 `LibrePool-Setup-<version>.exe` 安装包、便携版 `LibrePool-<version>-win.zip` 和 Linux 安装包由 [`desktop-release`](../../../.github/workflows/desktop-release.yml) 工作流在每个版本发布时构建并附带。`.exe` 和 `.zip`（解压后运行 `LibrePool.exe`）都没有签名，所以 Windows SmartScreen 或 Defender 可能会警告。运行或恢复下载的文件之前，请参见 [Windows 安全警告与下载校验](04-windows-warnings.md) 校验 SHA-256 哈希。你也可以花几分钟从本仓库自己构建：
 
 **Mac 请使用 npm：** 目前没有 macOS 下载版，因为本项目没有 Apple 签名证书，而 macOS 会拦截未签名的下载。请运行 [`npx librepool@latest start`](#npm)，再次运行即可更新。你也可以从本仓库自行构建桌面应用：Apple Silicon 请选择 `arm64`，Intel 请选择 `x64`；两者都要求 macOS 12 Monterey 或更高版本。
 
@@ -310,7 +301,7 @@ npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Se
 
 **桌面应用：没有密码。** 仪表盘用一个隐藏的本地账号自动登录，所以没有需要记住的东西，也没有需要重置的东西。如果看不到仪表盘，就从托盘图标 → **打开仪表盘** 打开它。同一台电脑上的浏览器标签页（例如 http://127.0.0.1:31415 ）也以同样的方式登录。只有通过局域网访问的其他设备才会被要求登录。
 
-**服务器安装**（npm、Docker、一行命令、`npm run dev`）确实有邮箱加密码的账号，而且没有邮件投递服务可以发送重置链接。流程是一个打印到服务器日志里的一次性验证码：
+**服务器安装**（npm、Docker、`npm run dev`）确实有邮箱加密码的账号，而且没有邮件投递服务可以发送重置链接。流程是一个打印到服务器日志里的一次性验证码：
 
 1. 在登录页点击 **忘记密码？**，然后点击 **发送重置码**。
 2. 从服务器日志（见下文）里读出验证码。它看起来是这样的：
@@ -329,9 +320,8 @@ npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Se
 | 安装方式 | 日志去向 |
 |----------------|--------------------|
 | npm（`librepool start`） | 运行它的那个终端 |
-| Docker Compose | `docker compose logs -f freellmapi` |
+| Docker Compose | `docker compose logs -f librepool` |
 | 纯 Docker | `docker logs -f <container>`（用 `docker ps` 查看名称） |
-| 一行命令安装 | `cd ~/freellmapi && docker compose logs -f freellmapi` |
 | `npm run dev` / `node server/dist/index.js` | 运行服务器的那个终端 |
 | 桌面应用 | `<数据目录>/logs/freeapi.log`——托盘图标 → 右键 → **打开日志文件夹** |
 
@@ -361,8 +351,7 @@ npm run desktop:dist:win      # Windows → "desktop/dist-electron/FreeLLMAPI-Se
 
 ```bash
 docker compose down -v            # -v 会一并删除 freellmapi-data 卷
-docker image rm ghcr.io/tashfeenahmed/freellmapi:latest
-rm -rf ~/freellmapi               # 一行命令安装的目录：.env + compose 文件
+docker image rm ghcr.io/librepool/librepool:latest
 ```
 
 如果想保留数据库以便日后重装，就去掉 `-v`。
