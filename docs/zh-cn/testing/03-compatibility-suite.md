@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/testing/03-compatibility-suite.md) · **简体中文**
 
@@ -6,7 +6,7 @@
 
 ## 它是什么
 
-编程智能体兼容性套件（提交 `19168ac`，#629，2026-07-27）证明的是真实的 AI 编程智能体能对着 FreeLLMAPI 的各个端面工作——而不仅仅是端点存在。它覆盖智能体触及的三层集成：它调用的线上 API、被指过去的配置文件，以及网关对其流量施加的客户端分类。
+编程智能体兼容性套件（提交 `19168ac`，#629，2026-07-27）证明的是真实的 AI 编程智能体能对着 LibrePool 的各个端面工作——而不仅仅是端点存在。它覆盖智能体触及的三层集成：它调用的线上 API、被指过去的配置文件，以及网关对其流量施加的客户端分类。
 
 ## 覆盖什么、位于哪里
 

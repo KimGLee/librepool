@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/troubleshooting/01-common-issues.md) · **简体中文**
 
@@ -50,7 +50,7 @@
 
 **原因：** 从 Finder / Explorer 启动的 Electron 没有附加 `stdout`。
 
-**修复：** 打开托盘 → `Open Logs Folder` → `freeapi.log`（`desktop/src/logger.ts` 的 tee，`installFileLogger` 在 server 启动前安装）。或使用 `docker logs`。
+**修复：** 打开托盘 → `Open Logs Folder` → `librepool.log`（`desktop/src/logger.ts` 的 tee，`installFileLogger` 在 server 启动前安装）。或使用 `docker logs`。
 
 ## Windows：「智能应用控制阻止了可能不安全的应用」
 
@@ -104,7 +104,7 @@ Get-FileHash .\LibrePool-Setup-<version>.exe -Algorithm SHA256
 
 ## Claude Code 在约 105k 词元时压缩上下文
 
-**现象：** 通过 FreeLLMAPI 使用 Claude Code 时，上下文约为 105k（`/context` 显示 `… / 104.9k`）。在大型项目上，第一或第二个提示词就会触发压缩。（#2122，#2087）
+**现象：** 通过 LibrePool 使用 Claude Code 时，上下文约为 105k（`/context` 显示 `… / 104.9k`）。在大型项目上，第一或第二个提示词就会触发压缩。（#2122，#2087）
 
 **原因：** 连接功能和 `setup-claude` 会把 `CLAUDE_CODE_AUTO_COMPACT_WINDOW` 设为 `auto` 的 `context_window`。这个值是你多数模型都能容纳的窗口（偏上的中位数，#1717），再除以路由器 1.25 的安全余量。许多免费模型的窗口是 131,072 词元，所以该值为 131,072 / 1.25 = 104,857。Claude Code 随后会为回答和缓冲预留约 33k，因此在约 72k 时压缩。池中有少数几个 1M 模型并不会改变中位数。
 
@@ -113,9 +113,9 @@ Get-FileHash .\LibrePool-Setup-<version>.exe -Algorithm SHA256
 **修复：** 如果你的大窗口模型额度充足，就按它们来设定 Claude Code：
 
 ```bash
-npx freellmapi setup-claude --url http://localhost:3001 --context-window max
+npx librepool setup-claude --url http://localhost:3001 --context-window max
 # 或者只针对一次会话：
-npx freellmapi launch --context-window max
+npx librepool launch --context-window max
 ```
 
 `max` 使用 `GET /v1/models` 中 `auto` 条目上的 `max_context_window`：在活跃链中已启用、支持工具且有密钥的模型里取最大的窗口，并计入 1.25 的余量和该模型的每分钟词元限制。当大模型不支持工具或每分钟词元限制较小时，它可能低于默认值。`setup-claude` 会打印它写入的窗口，若存在更大的窗口也会一并打印。你也可以直接给出数字（`--context-window 400k`）。Claude Code 不接受低于 100k 的值。这样一来，超过中位数窗口的提示词只会发给能容纳它们的模型。添加或移除大窗口模型的密钥后，请重新运行该命令。
@@ -124,9 +124,9 @@ npx freellmapi launch --context-window max
 
 **现象：** 在 Claude（claude.ai 或 Claude Desktop）中上传一个 zip 并尝试安装后，显示这条消息。（#2178，#2176）
 
-**原因：** 这条消息来自 Claude 的技能或插件上传界面，而不是 FreeLLMAPI。FreeLLMAPI 不是技能、插件或扩展，它的任何文件都不该上传到 Claude 里。
+**原因：** 这条消息来自 Claude 的技能或插件上传界面，而不是 LibrePool。LibrePool 不是技能、插件或扩展，它的任何文件都不该上传到 Claude 里。
 
-**修复：** 不要把 FreeLLMAPI 上传到 Claude。用 URL 和密钥把 Claude Desktop 连接到它，做法见 [Claude Desktop（第三方网关）](../clients/01-agent-clients.md#claude-desktop第三方网关)。该小节也有关于你自己的技能 zip 的提示。
+**修复：** 不要把 LibrePool 上传到 Claude。用 URL 和密钥把 Claude Desktop 连接到它，做法见 [Claude Desktop（第三方网关）](../clients/01-agent-clients.md#claude-desktop第三方网关)。该小节也有关于你自己的技能 zip 的提示。
 
 ## 流式请求等待响应头超时（约 15 秒后返回 502）
 
@@ -134,13 +134,13 @@ npx freellmapi launch --context-window max
 
 **原因：** 部分客户端或本地 HTTP 代理对首个 HTTP 响应头设有较短的硬超时，而推理模型在输出首个可见词元前可能思考超过 15 秒。
 
-**修复：** 流式保活默认关闭（`0`）。设置 `STREAM_KEEPALIVE_MS=10000`（10 秒，推荐值），让 FreeLLMAPI 在 15 秒客户端超时前刷出 HTTP 200 流式响应头（SSE 接口发送 `: keepalive` 或 `ping`，非 SSE 的 Ollama / Gemini JSON 数组接口仅刷出响应头）。保活在首个真实内容提交时立即停止，内容开始前仍支持自动故障转移。
+**修复：** 流式保活默认关闭（`0`）。设置 `STREAM_KEEPALIVE_MS=10000`（10 秒，推荐值），让 LibrePool 在 15 秒客户端超时前刷出 HTTP 200 流式响应头（SSE 接口发送 `: keepalive` 或 `ping`，非 SSE 的 Ollama / Gemini JSON 数组接口仅刷出响应头）。保活在首个真实内容提交时立即停止，内容开始前仍支持自动故障转移。
 
 - 如果你的客户端或代理的响应头超时短于 10 秒，将 `STREAM_KEEPALIVE_MS` 设到该超时以下（下限 `1000`，例如 `STREAM_KEEPALIVE_MS=5000`）。
 - 开启后对首个间隔内无内容的请求的权衡：如果提前刷出 HTTP 200 响应头后所有提供方都失败，错误会以 HTTP 200 附带流内错误返回，客户端不会收到非 200 状态码和 `Retry-After` 响应头（SDK 基于 429/5xx 的自动重试不会触发，但支持该字段的错误体中仍保留 `retryAtMs`）。如果前置了依赖 HTTP 状态码的路由器（例如 LiteLLM），保持 `STREAM_KEEPALIVE_MS=0`。
 
 ## 相关
 
-- [桌面端](../desktop/OVERVIEW.md) — `freeapi.log` 轮转。
+- [桌面端](../desktop/OVERVIEW.md) — `librepool.log` 轮转。
 - [代理传输](../proxy/OVERVIEW.md) — fetch-relay 协议。
 - [环境变量](../env/01-variables.md) — 全部配置项。

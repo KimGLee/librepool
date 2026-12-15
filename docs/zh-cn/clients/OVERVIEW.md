@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/clients/OVERVIEW.md) · **简体中文**
 
@@ -6,7 +6,7 @@
 
 ## 范围
 
-本域涵盖把编程智能体、CLI 工具和 OpenAI 兼容客户端连接到 FreeLLMAPI 的全部集成指南，内容包括：自动配置生成器、手工配置配方、供无法设置请求头的客户端使用的 URL 令牌、Ollama 模拟接口、MCP 服务接口，以及对话中途切换模型时使用的 Context Handoff（上下文交接）功能。
+本域涵盖把编程智能体、CLI 工具和 OpenAI 兼容客户端连接到 LibrePool 的全部集成指南，内容包括：自动配置生成器、手工配置配方、供无法设置请求头的客户端使用的 URL 令牌、Ollama 模拟接口、MCP 服务接口，以及对话中途切换模型时使用的 Context Handoff（上下文交接）功能。
 
 ## 文件索引
 

@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/logs/01-server-logs-viewer.md) · **简体中文**
 
@@ -6,7 +6,7 @@
 
 仪表盘内置实时 **服务器日志** 查看器（从分析导航菜单进入），它把服务器打印到 stdout 的同那些诊断行——路由决策、提供方健康检查、密钥冷却、额度耗尽、压缩保真度闸门、以及任何 `warn`/`error` 级别事件——呈现在面前，无需 SSH 或容器日志访问。
 
-> **实现内部细节：** 采集路径、结构化 `providerLog` 元数据、启动预加载、`server_logs` / `requests` / `request_attempts` 的 schema，以及桌面端文件日志（`freeapi.log`），见[可观测性深度剖析](../architecture/06-observability.md)。本指南讲的是面向运维的仪表盘、轮询 API 和客户端实现。
+> **实现内部细节：** 采集路径、结构化 `providerLog` 元数据、启动预加载、`server_logs` / `requests` / `request_attempts` 的 schema，以及桌面端文件日志（`librepool.log`），见[可观测性深度剖析](../architecture/06-observability.md)。本指南讲的是面向运维的仪表盘、轮询 API 和客户端实现。
 
 ---
 

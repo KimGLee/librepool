@@ -1,10 +1,10 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/fallback/OVERVIEW.md) · **简体中文**
 
 # 回退域 —— 概览与文件索引
 
-本域文档描述 FreeLLMAPI 的命名回退链系统：链如何存储、路由器如何解析活跃链（为空时拒绝）、命名链如何以 `auto:<name>` 形式暴露给客户端，以及目录同步如何与精选链交互。根目录 [`README.md`](../README.md) 与 [`OVERVIEW.md`](../OVERVIEW.md) 将其索引为操作者控制路由器可用模型的主要机制。
+本域文档描述 LibrePool 的命名回退链系统：链如何存储、路由器如何解析活跃链（为空时拒绝）、命名链如何以 `auto:<name>` 形式暴露给客户端，以及目录同步如何与精选链交互。根目录 [`README.md`](../README.md) 与 [`OVERVIEW.md`](../OVERVIEW.md) 将其索引为操作者控制路由器可用模型的主要机制。
 
 ## 文件索引
 

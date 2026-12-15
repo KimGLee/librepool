@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/deployment/02-updates-and-backup.md) · **简体中文**
 
@@ -32,29 +32,29 @@ docker compose pull && docker compose up -d
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
-| `FREELLMAPI_UPDATE_CHECK` | 启用 | 设为 `off` 可关闭检查器，并阻止 Git 发现和对外发出的更新检查请求。这也会一并关掉自动版本提醒——一个独立的仪表盘设置项（更新对话框中的 **自动检查更新** 开关），在被打开之前始终保持关闭。 |
-| `FREELLMAPI_UPDATE_GITHUB_TOKEN` | 空（匿名检查） | 仅用于对 GitHub 做更新检查的可选令牌。只有在需要更高限额时才使用窄权限令牌；通用的 `GITHUB_TOKEN` 值会被有意忽略。 |
+| `LIBREPOOL_UPDATE_CHECK` | 启用 | 设为 `off` 可关闭检查器，并阻止 Git 发现和对外发出的更新检查请求。这也会一并关掉自动版本提醒——一个独立的仪表盘设置项（更新对话框中的 **自动检查更新** 开关），在被打开之前始终保持关闭。 |
+| `LIBREPOOL_UPDATE_GITHUB_TOKEN` | 空（匿名检查） | 仅用于对 GitHub 做更新检查的可选令牌。只有在需要更高限额时才使用窄权限令牌；通用的 `GITHUB_TOKEN` 值会被有意忽略。 |
 
-两个构建层面的事实支撑着版本显示：`FREELLMAPI_INSTALL_METHOD=docker` 告诉服务器该建议哪条升级路径；runtime 镜像还会复制 `desktop/package.json` ——发布版本号就住在那里，因为 `server/package.json` 跟踪的是工作区版本——作为一个约 400 字节的清单，让容器安装能报出自己的版本（#703）。
+两个构建层面的事实支撑着版本显示：`LIBREPOOL_INSTALL_METHOD=docker` 告诉服务器该建议哪条升级路径；runtime 镜像还会复制 `desktop/package.json` ——发布版本号就住在那里，因为 `server/package.json` 跟踪的是工作区版本——作为一个约 400 字节的清单，让容器安装能报出自己的版本（#703）。
 
 ## 备份 SQLite 数据卷
 
-要紧的东西都集中在一个地方：命名卷 `freellmapi-data`，挂载于 `/app/server/data`，里面有 SQLite 数据库（`freeapi.db`，或 `FREEAPI_DB_PATH` 指向的位置）、它的 `-wal`/`-shm` 边车文件，以及开发式安装的 `.encryption-key` 文件。把它们作为整体一起备份，并妥善保管配套的 `ENCRYPTION_KEY`——没有它，备份下来的提供方密钥只是无法解密的密文。
+要紧的东西都集中在一个地方：命名卷 `freellmapi-data`，挂载于 `/app/server/data`，里面有 SQLite 数据库（`librepool.db`，或 `LIBREPOOL_DB_PATH` 指向的位置）、它的 `-wal`/`-shm` 边车文件，以及开发式安装的 `.encryption-key` 文件。把它们作为整体一起备份，并妥善保管配套的 `ENCRYPTION_KEY`——没有它，备份下来的提供方密钥只是无法解密的密文。
 
-内置加密备份（推荐，零停机）。FreeLLMAPI 可以按计划推送活动数据库的加密备份：
+内置加密备份（推荐，零停机）。LibrePool 可以按计划推送活动数据库的加密备份：
 
 ```env
-FREEAPI_DB_BACKUP_PATH=/app/server/data/freellmapi.db.backup
+LIBREPOOL_DB_BACKUP_PATH=/app/server/data/librepool.db.backup
 # 或者：
-FREEAPI_DB_BACKUP_URL=https://example.com/freellmapi.db.backup
-FREEAPI_DB_BACKUP_TOKEN=optional-bearer-token
-FREEAPI_DB_BACKUP_KEY=64-char-hex-backup-key        # 默认取 ENCRYPTION_KEY
-FREEAPI_DB_BACKUP_INTERVAL_MS=300000
+LIBREPOOL_DB_BACKUP_URL=https://example.com/librepool.db.backup
+LIBREPOOL_DB_BACKUP_TOKEN=optional-bearer-token
+LIBREPOOL_DB_BACKUP_KEY=64-char-hex-backup-key        # 默认取 ENCRYPTION_KEY
+LIBREPOOL_DB_BACKUP_INTERVAL_MS=300000
 ```
 
-`FREEAPI_DB_BACKUP_TARGET` 是同一设置的第三个名称。它接受文件路径或 URL；设置后优先于 `FREEAPI_DB_BACKUP_URL` 和 `FREEAPI_DB_BACKUP_PATH`（按此顺序）。
+`LIBREPOOL_DB_BACKUP_TARGET` 是同一设置的第三个名称。它接受文件路径或 URL；设置后优先于 `LIBREPOOL_DB_BACKUP_URL` 和 `LIBREPOOL_DB_BACKUP_PATH`（按此顺序）。
 
-恢复语义：启动时若配置的数据库文件缺失，FreeLLMAPI 会在迁移运行之前恢复备份；服务器运行期间则定期上传新的加密备份。在临时磁盘的主机上，这是主要的保护手段。
+恢复语义：启动时若配置的数据库文件缺失，LibrePool 会在迁移运行之前恢复备份；服务器运行期间则定期上传新的加密备份。在临时磁盘的主机上，这是主要的保护手段。
 
 卷快照（纯 Docker 做法）。标准模式原样适用：
 
@@ -67,7 +67,7 @@ docker run --rm -v freellmapi-data:/data -v "$PWD":/backup alpine \
 
 ## 声明式配置与目录控制项（#f4cd7b4）
 
-对需要可复现的 Docker/服务器安装，FreeLLMAPI 可以在每次启动时应用一份 JSON 配置。设置 `FREEAPI_CONFIG_PATH=/path/to/freellmapi.config.json`，或者把同样的 JSON 内联进 `FREEAPI_CONFIG_JSON`。应用过程是幂等的：已有的密钥、自定义提供方、模型编辑、回退行和路由设置都会被更新而不是重复添加，且发生在每次启动的迁移之后。
+对需要可复现的 Docker/服务器安装，LibrePool 可以在每次启动时应用一份 JSON 配置。设置 `LIBREPOOL_CONFIG_PATH=/path/to/librepool.config.json`，或者把同样的 JSON 内联进 `LIBREPOOL_CONFIG_JSON`。应用过程是幂等的：已有的密钥、自定义提供方、模型编辑、回退行和路由设置都会被更新而不是重复添加，且发生在每次启动的迁移之后。
 
 ```json
 {

@@ -1,10 +1,10 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/api/OVERVIEW.md) · **简体中文**
 
 # API 域 —— 概览与文件索引
 
-本域记录 FreeLLMAPI 的 OpenAI 兼容 HTTP 接口，以及 Anthropic/Gemini 兼容适配层。根目录的 [`README.md`](../README.md) 和 [`OVERVIEW.md`](../OVERVIEW.md) 把它索引为网关的对外契约。
+本域记录 LibrePool 的 OpenAI 兼容 HTTP 接口，以及 Anthropic/Gemini 兼容适配层。根目录的 [`README.md`](../README.md) 和 [`OVERVIEW.md`](../OVERVIEW.md) 把它索引为网关的对外契约。
 
 ## 文件索引
 

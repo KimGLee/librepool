@@ -1,4 +1,4 @@
-> **Note:** This translation still describes FreeLLMAPI and has not yet been updated for the LibrePool rebrand (including the 15-day free-feed delay). The English documentation is current; this file is pending update.
+> **Note:** This translation uses LibrePool's names, but its content may lag behind the English documentation, which is current.
 
 [English](../../en/clients/02-supported-agents.md) · **简体中文**
 
@@ -49,7 +49,7 @@
 `/v1/models` 目录，先备份现有配置再合并写入，您的其他提供方配置保持不变：
 
 ```bash
-npx freellmapi setup-<agent> --url http://localhost:3001 --api-key <unified-key>
+npx librepool setup-<agent> --url http://localhost:3001 --api-key <unified-key>
 ```
 
 加 `--dry-run` 先查看差异，`--profile <name>` 新增一个条目而不改动默认设置，
