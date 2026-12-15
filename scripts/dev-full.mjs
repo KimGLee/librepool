@@ -420,23 +420,6 @@ export function sidecarEnv(env, extra = {}) {
 export const CLAWROUTER_PACKAGE = '@blockrun/xclawrouter@0.12.196';
 export const NINE_ROUTER_PACKAGE = '9router@0.6.1';
 
-/** On the first start of the day 9router (0.6.1 and 0.6.3) asks GitHub for a native Apple
- *  Silicon tray helper. The `tray-binaries` release it points at was never published, so
- *  the download is a 404 and it falls back to its Intel helper. A headless sidecar has no
- *  tray, so this drops that notice: the failure line and the two indented lines after it.
- *  Returns a new filter per stream because it counts those lines.
- *  shortcut: matches 9router's wording; remove once upstream publishes the asset. */
-export function nineRouterTrayNoise() {
-  let indented = 0;
-  return (line) => {
-    if (line.includes('Downloading native Apple Silicon tray binary')) return true;
-    if (line.includes('Native tray download failed')) { indented = 2; return true; }
-    if (indented > 0 && /^ {3}\S/.test(line)) { indented -= 1; return true; }
-    indented = 0;
-    return false;
-  };
-}
-
 const children = new Map();
 let shuttingDown = false;
 
@@ -500,23 +483,21 @@ async function waitForHealthz(port, timeoutMs = 30_000) {
   );
 }
 
-/** Relay a child's stream line by line with a `[name]` prefix; `drop(line)` hides a line. */
-export function prefixLines(name, stream, target, drop = () => false) {
+function prefixLines(name, stream, target) {
   let buffered = '';
-  const emit = (line) => { if (!drop(line)) target.write(`[${name}] ${line}\n`); };
   stream.setEncoding('utf8');
   stream.on('data', (chunk) => {
     buffered += chunk;
     const lines = buffered.split('\n');
     buffered = lines.pop() ?? '';
-    for (const line of lines) emit(line);
+    for (const line of lines) target.write(`[${name}] ${line}\n`);
   });
   stream.on('end', () => {
-    if (buffered) emit(buffered);
+    if (buffered) target.write(`[${name}] ${buffered}\n`);
   });
 }
 
-function startChild(name, command, args, { cwd, env, fatal = true, dropLine }) {
+function startChild(name, command, args, { cwd, env, fatal = true }) {
   const child = spawn(command, args, {
     cwd,
     env,
@@ -527,8 +508,8 @@ function startChild(name, command, args, { cwd, env, fatal = true, dropLine }) {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   children.set(name, child);
-  prefixLines(name, child.stdout, process.stdout, dropLine?.());
-  prefixLines(name, child.stderr, process.stderr, dropLine?.());
+  prefixLines(name, child.stdout, process.stdout);
+  prefixLines(name, child.stderr, process.stderr);
   child.on('error', (err) => {
     if (!shuttingDown) {
       if (!fatal) warn(`${name} failed to start: ${err.message} — continuing without it.`);
@@ -819,7 +800,6 @@ async function main() {
       // operator's standalone `9router`.
       env: sidecarEnv(env, pickEnvKeys(env, ['DATA_DIR', ...SIDECAR_PASSTHROUGH_KEYS])),
       fatal: false,
-      dropLine: nineRouterTrayNoise,
     });
     log(
       'starting 9Router proxy on http://127.0.0.1:20128/v1 (non-fatal sidecar; ' +
