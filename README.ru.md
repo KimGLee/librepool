@@ -252,7 +252,7 @@ print("Routed via:", resp.headers.get("x-routed-via"))
 
 **Где находятся логи?** Для Docker в журнале контейнера, при запуске из исходников в терминале, для настольной версии в `<data dir>/logs/freeapi.log`. Открыть каталог логов также можно через **Open Logs Folder** в меню трея.
 
-**Как удалить программу?** Удалите приложение (Корзина в macOS, *Параметры → Приложения* в Windows или `docker compose down -v` для Docker), затем при необходимости удалите каталог данных: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` либо `~/.config/FreeLLMAPI/`. Само удаление приложения не очищает эти каталоги. Если вы запускаете через `npx`, удалять приложение не нужно: остановите его и удалите `~/.librepool`.
+**Как удалить программу?** Удалите приложение (Корзина в macOS, *Параметры → Приложения* в Windows или `docker compose down -v` для Docker), затем при необходимости удалите каталог данных: `%APPDATA%\LibrePool\`, `~/Library/Application Support/LibrePool/` либо `~/.config/LibrePool/`. Само удаление приложения не очищает эти каталоги. Если вы запускаете через `npx`, удалять приложение не нужно: остановите его и удалите `~/.librepool`.
 
 Более подробные ответы для каждого способа установки: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

@@ -633,8 +633,10 @@ jobs:
       # so nothing here can touch the .exe, zip or latest.yml uploaded above.
       # It is NOT attached to the GitHub release: an unsigned MSIX will not
       # install outside the Store. The `store` job below submits it.
+      # Skipped unless MSSTORE_SUBMIT is set: the identity in
+      # electron-builder.yml is still upstream's listing.
       - name: Package Microsoft Store MSIX
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && (vars.MSSTORE_SUBMIT == 'draft' || vars.MSSTORE_SUBMIT == 'auto')
         shell: bash
         run: |
           set -e
@@ -647,7 +649,7 @@ jobs:
           ls -l dist-store/*.msix
 
       - name: Upload Microsoft Store package
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && (vars.MSSTORE_SUBMIT == 'draft' || vars.MSSTORE_SUBMIT == 'auto')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-store-package

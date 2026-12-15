@@ -267,7 +267,7 @@ Một yêu cầu vào, mô hình miễn phí tốt nhất ra: bộ định tuy�
 
 **Log nằm ở đâu?** Trong log container đối với Docker, trong terminal đối với bản chạy từ mã nguồn, và trong `<data dir>/logs/freeapi.log` đối với ứng dụng desktop — tới được từ mục **Open Logs Folder** trong menu khay.
 
-**Làm sao để gỡ cài đặt?** Xóa ứng dụng (Trash trên macOS, *Settings → Apps* trên Windows, `docker compose down -v` đối với Docker), rồi xóa thư mục dữ liệu: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/`, hoặc `~/.config/FreeLLMAPI/`. Việc gỡ cài đặt không bao giờ tự đụng vào thư mục đó. Nếu bạn chạy bằng `npx` thì không có ứng dụng nào để gỡ: hãy dừng nó rồi xóa `~/.librepool`.
+**Làm sao để gỡ cài đặt?** Xóa ứng dụng (Trash trên macOS, *Settings → Apps* trên Windows, `docker compose down -v` đối với Docker), rồi xóa thư mục dữ liệu: `%APPDATA%\LibrePool\`, `~/Library/Application Support/LibrePool/`, hoặc `~/.config/LibrePool/`. Việc gỡ cài đặt không bao giờ tự đụng vào thư mục đó. Nếu bạn chạy bằng `npx` thì không có ứng dụng nào để gỡ: hãy dừng nó rồi xóa `~/.librepool`.
 
 Câu trả lời dài hơn, theo từng phương thức cài đặt: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

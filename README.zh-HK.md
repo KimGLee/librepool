@@ -255,7 +255,7 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 **日誌喺邊度？** Docker 喺容器日誌入面；由原始碼運行就喺終端機；桌面應用程式就喺 `<data dir>/logs/freeapi.log` —— 可以由系統匣選單嘅 **Open Logs Folder** 打開。
 
-**點樣解除安裝？** 移除應用程式（macOS 拖去垃圾桶、Windows 喺 *Settings → Apps*、Docker 用 `docker compose down -v`），然後刪除資料目錄：`%APPDATA%\FreeLLMAPI\`、`~/Library/Application Support/FreeLLMAPI/` 或者 `~/.config/FreeLLMAPI/`。解除安裝本身從來唔會動嗰個資料夾。用 `npx` 執行嘅話，冇應用程式要移除：停咗佢，再刪除 `~/.librepool`。
+**點樣解除安裝？** 移除應用程式（macOS 拖去垃圾桶、Windows 喺 *Settings → Apps*、Docker 用 `docker compose down -v`），然後刪除資料目錄：`%APPDATA%\LibrePool\`、`~/Library/Application Support/LibrePool/` 或者 `~/.config/LibrePool/`。解除安裝本身從來唔會動嗰個資料夾。用 `npx` 執行嘅話，冇應用程式要移除：停咗佢，再刪除 `~/.librepool`。
 
 更詳細嘅答案，按安裝方式分類：**[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**。
 

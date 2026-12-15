@@ -1,12 +1,12 @@
 # LibrePool Desktop
 
-Lean Electron menu-bar app for [librepool](https://github.com/librepool/freellmapi):
+Lean Electron menu-bar app for [librepool](https://github.com/librepool/librepool):
 runs the whole router locally on `127.0.0.1:31415`, with a dark-glass tray
 popover (live 24h request chart, quick stats, copy URL/key) and the full
 dashboard in a native-feeling window.
 
 Download a Windows or Linux installer from
-[Releases](https://github.com/librepool/freellmapi/releases/latest),
+[Releases](https://github.com/librepool/librepool/releases/latest),
 or build against the server and client sources in this checkout.
 
 There is no macOS download, because the project has no Apple signing
@@ -68,8 +68,8 @@ open for real-screen captures.
 
 ## Notes
 
-- DB + config live in `~/Library/Application Support/FreeLLMAPI/` (macOS) /
-  `%APPDATA%/FreeLLMAPI/` (Windows).
+- DB + config live in `~/Library/Application Support/LibrePool/` (macOS) /
+  `%APPDATA%/LibrePool/` (Windows).
 - The server binds loopback only (`0.0.0.0` when **Allow LAN access** is on in
   the tray menu); default port 31415, scan-up on conflict, resolved port
   persisted.

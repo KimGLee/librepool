@@ -29,6 +29,11 @@ export interface DesktopConfig {
   gpuRecovery?: GpuRecoveryState;
 }
 
+/** The database, config and logs live here. Our own folder: FreeLLMAPI's desktop app uses <appData>/FreeLLMAPI. */
+export function setDataDir(): void {
+  app.setPath('userData', path.join(app.getPath('appData'), 'LibrePool'));
+}
+
 function configPath(): string {
   return path.join(app.getPath('userData'), 'config.json');
 }

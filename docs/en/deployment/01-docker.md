@@ -18,7 +18,7 @@ The production image, the Compose quickstart, and everything about running Libre
 LibrePool publishes a single production image containing the Express server and the built React dashboard:
 
 ```bash
-docker pull ghcr.io/librepool/freellmapi:latest   # or pin a release, e.g. :v1.2.3
+docker pull ghcr.io/librepool/librepool:latest   # or pin a release, e.g. :v1.2.3
 ```
 
 Published tags: `latest` (the newest stable release; prerelease tags such as `v1.2.3-rc1` do not move it), `main` (the default branch), `v*.*.*` (git release tags), and `sha-<commit>`. The image is multi-arch (`linux/amd64` + `linux/arm64`, so it runs on a Raspberry Pi).

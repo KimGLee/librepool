@@ -294,7 +294,7 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 **أين السجلات؟** في سجل الحاوية لـ Docker، وفي الطرفية للتشغيل من المصدر، وفي `<data dir>/logs/freeapi.log` لتطبيق سطح المكتب — ويمكن الوصول إليها من قائمة شريط المهام **Open Logs Folder**.
 
-**كيف أُلغي التثبيت؟** أزل التطبيق (سلة المهملات على macOS، *Settings ← Apps* على Windows، `docker compose down -v` لـ Docker)، ثم احذف مجلد البيانات: `%APPDATA%\FreeLLMAPI\` أو `~/Library/Application Support/FreeLLMAPI/` أو `~/.config/FreeLLMAPI/`. إلغاء التثبيت لا يلمس هذا المجلد تلقائيًا أبدًا. إذا كنت تشغّله عبر `npx` فلا يوجد تطبيق لإزالته: أوقفه ثم احذف `~/.librepool`.
+**كيف أُلغي التثبيت؟** أزل التطبيق (سلة المهملات على macOS، *Settings ← Apps* على Windows، `docker compose down -v` لـ Docker)، ثم احذف مجلد البيانات: `%APPDATA%\LibrePool\` أو `~/Library/Application Support/LibrePool/` أو `~/.config/LibrePool/`. إلغاء التثبيت لا يلمس هذا المجلد تلقائيًا أبدًا. إذا كنت تشغّله عبر `npx` فلا يوجد تطبيق لإزالته: أوقفه ثم احذف `~/.librepool`.
 
 إجابات أطول، حسب طريقة التثبيت: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 
