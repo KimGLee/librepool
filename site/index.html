@@ -26,6 +26,7 @@
           <h1>Free AI model tiers.<br>One API.</h1>
           <p>LibrePool runs on your machine. When one provider hits its limit, your request moves to the next.</p>
           <div class="install">
+            <p>On a Mac, run <code class="one-line">npx librepool@latest start</code> with Node.js 22 or newer. Or use Docker:</p>
             <pre tabindex="0"><code data-commands>git clone https://github.com/librepool/librepool.git &amp;&amp; cd librepool
 printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$(openssl rand -hex 32)" &gt; .env
 docker compose up -d --build</code></pre>
@@ -137,7 +138,9 @@ docker compose up -d --build</code></pre>
         <ol class="steps">
           <li data-reveal>
             <h3>Start it</h3>
-            <p>You need Git, Docker and OpenSSL.</p>
+            <p>On a Mac, with Node.js 22 or newer:</p>
+            <pre tabindex="0"><code class="one-line">npx librepool@latest start</code></pre>
+            <p>Or with Docker (you also need Git and OpenSSL):</p>
             <div class="install">
               <pre tabindex="0"><code data-commands>git clone https://github.com/librepool/librepool.git &amp;&amp; cd librepool
 printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$(openssl rand -hex 32)" &gt; .env

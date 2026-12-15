@@ -85,6 +85,8 @@ button[hidden] { display: none; }
   font: 0.875rem/1.9 ui-monospace, "SF Mono", Menlo, monospace;
 }
 .install button { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); font-weight: 650; }
+/* No copy button on a one-line command: one click selects all of it. */
+code.one-line { user-select: all; }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .buttons .button { font-size: 0.95rem; padding: 0.4rem 1rem; }
 .hero-shot { display: block; width: 100%; height: auto; margin-top: 3rem; border-radius: 16px; border: 2px solid var(--route); }
@@ -200,6 +202,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em;
 .steps li { counter-increment: step; border-top: 8px solid var(--route); padding-top: 2rem; position: relative; }
 .steps li::before { content: counter(step); position: absolute; top: -26px; left: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); border: 5px solid var(--signal); font-weight: 750; }
 .steps p { color: var(--muted); margin-bottom: 1rem; }
+.steps pre + p { margin-top: 1.25rem; }
+.steps li > pre { max-width: 52rem; }
 .steps pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface); border-radius: 14px; padding: 0.9rem 1rem; font-size: 0.85rem; line-height: 1.8; }
 
 .grid { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.9rem; margin-top: 3rem; }
