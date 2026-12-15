@@ -205,6 +205,8 @@ node server/dist/index.js     # 服务和仪表盘都在 :3001 上提供
 
 FreeLLMAPI 发布一个生产镜像，里面包含 Express 服务和构建好的 React 仪表盘：
 
+> 首个版本发布之前，`latest` 还拉不到。请按 [Docker Compose](#docker-compose) 一节从源码构建。
+
 ```bash
 docker pull ghcr.io/librepool/librepool:latest   # 也可以固定到某个版本，例如 :v1.2.3
 ```
