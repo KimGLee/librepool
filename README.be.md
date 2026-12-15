@@ -267,7 +267,7 @@ Streaming, стратэгіі маршрутызацыі `auto:*`, выклік 
 
 **Дзе логі?** У логу кантэйнера для Docker, у тэрмінале пры запуску з зыходнікаў і ў `<data dir>/logs/freeapi.log` для дэсктопнай праграмы — яны даступныя праз пункт меню ў трэі **Open Logs Folder**.
 
-**Як выдаліць праграму?** Выдаліце праграму (Trash у macOS, *Settings → Apps* у Windows, `docker compose down -v` для Docker), потым выдаліце каталог з данымі: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` або `~/.config/FreeLLMAPI/`. Выдаленне праграмы ніколі не чапае гэту тэчку само. Калі вы запускаеце праз `npx`, праграму выдаляць не трэба: спыніце яе і выдаліце `~/.librepool`.
+**Як выдаліць праграму?** Выдаліце праграму (Trash у macOS, *Settings → Apps* у Windows, `docker compose down -v` для Docker), потым выдаліце каталог з данымі: `%APPDATA%\LibrePool\`, `~/Library/Application Support/LibrePool/` або `~/.config/LibrePool/`. Выдаленне праграмы ніколі не чапае гэту тэчку само. Калі вы запускаеце праз `npx`, праграму выдаляць не трэба: спыніце яе і выдаліце `~/.librepool`.
 
 Падрабязнейшыя адказы для кожнага спосабу ўсталёўкі: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

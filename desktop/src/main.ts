@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { app, dialog, ipcMain, clipboard, nativeTheme, net, screen, shell, type Tray } from 'electron';
 import { startServer, ensureSessionToken, getUnifiedApiKey, isAutoUpdateCheckEnabled, backupBeforeUpdate, outboundProxyUrl, setCatalogFallbackFetch } from './server.mjs';
-import { loadConfig, saveConfig } from './config.js';
+import { loadConfig, saveConfig, setDataDir } from './config.js';
 import { installFileLogger } from './logger.js';
 import { buildTray, refreshTrayLocale, refreshTrayMenu } from './tray.js';
 import { trayIsInMenuBar } from './tray-visibility.js';
@@ -38,10 +38,8 @@ const DEFAULT_PORT = 31415;
 // (the popover/dashboard glass) needs GPU compositing; with hardware
 // acceleration disabled, transparent windows render an opaque white.
 app.setName('LibrePool');
-// userData dir keeps the FreeLLMAPI name: it holds the SQLite database,
-// so renaming it would orphan existing desktop installs' data. The DB file
-// inside it is librepool.db (with a freeapi.db fallback below).
-app.setPath('userData', path.join(app.getPath('appData'), 'FreeLLMAPI'));
+// Before the single-instance lock, which is keyed on this folder.
+setDataDir();
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -286,12 +284,7 @@ if (!app.requestSingleInstanceLock()) {
     applyDockVisibility(loadConfig().showInDock ?? true);
 
     const cfg = loadConfig();
-    // New installs use librepool.db; an existing install keeps its
-    // FreeLLMAPI-era freeapi.db instead of starting an empty database.
-    const dbPath = path.join(app.getPath('userData'), 'librepool.db');
-    const legacyDbPath = path.join(app.getPath('userData'), 'freeapi.db');
-    const resolvedDbPath =
-      !fs.existsSync(dbPath) && fs.existsSync(legacyDbPath) ? legacyDbPath : dbPath;
+    const resolvedDbPath = path.join(app.getPath('userData'), 'librepool.db');
     // Packaged: client/dist ships in extraResources (Resources/client-dist).
     // Dev: use this repo's own client/dist (desktop/ lives in the monorepo;
     // LIBREPOOL_REPO can still point at a different checkout if ever needed).

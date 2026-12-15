@@ -1,6 +1,6 @@
 # librepool
 
-Point your coding agent at a [LibrePool](https://github.com/librepool/freellmapi)
+Point your coding agent at a [LibrePool](https://github.com/librepool/librepool)
 gateway in one command. The generators read the models your server is actually
 serving and write the config file each tool expects.
 
@@ -138,11 +138,11 @@ them into the child process environment for that run only.
 Node.js >= 20.18. `start` needs Node.js 22 or newer, on 64-bit (x64 or arm64)
 macOS, Windows or Linux. The other commands talk to a running LibrePool
 gateway: `start`, or one from the
-[install guide](https://github.com/librepool/freellmapi/blob/main/docs/en/install/01-install.md).
+[install guide](https://github.com/librepool/librepool/blob/main/docs/en/install/01-install.md).
 
 ## Links
 
-- [Clients & coding agents guide](https://github.com/librepool/freellmapi/blob/main/docs/en/clients/01-agent-clients.md)
-- [Issue tracker](https://github.com/librepool/freellmapi/issues)
+- [Clients & coding agents guide](https://github.com/librepool/librepool/blob/main/docs/en/clients/01-agent-clients.md)
+- [Issue tracker](https://github.com/librepool/librepool/issues)
 
 MIT © Tashfeen Ahmed

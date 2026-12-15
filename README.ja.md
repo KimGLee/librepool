@@ -270,7 +270,7 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 **ログはどこにありますか?** Docker ではコンテナーのログ、ソースからの実行ではターミナル、デスクトップアプリでは `<data dir>/logs/freeapi.log` にあります。トレイメニューの **Open Logs Folder** から開けます。
 
-**アンインストールするには?** アプリを削除し(macOS ではゴミ箱、Windows では *設定 → アプリ*、Docker では `docker compose down -v`)、その後データディレクトリ(`%APPDATA%\FreeLLMAPI\`、`~/Library/Application Support/FreeLLMAPI/`、または `~/.config/FreeLLMAPI/`)を削除してください。アンインストールだけでは、そのフォルダーには手が付けられません。`npx` で実行している場合は削除するアプリはありません。停止してから `~/.librepool` を削除してください。
+**アンインストールするには?** アプリを削除し(macOS ではゴミ箱、Windows では *設定 → アプリ*、Docker では `docker compose down -v`)、その後データディレクトリ(`%APPDATA%\LibrePool\`、`~/Library/Application Support/LibrePool/`、または `~/.config/LibrePool/`)を削除してください。アンインストールだけでは、そのフォルダーには手が付けられません。`npx` で実行している場合は削除するアプリはありません。停止してから `~/.librepool` を削除してください。
 
 インストール方法ごとの詳しい回答: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**。
 

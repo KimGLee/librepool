@@ -15,7 +15,7 @@ Everything about getting LibrePool running: npm, Docker Compose, local developme
 - [Credentials and where your data lives](#credentials-and-where-your-data-lives)
 - [FAQ: passwords, logs, uninstall](#faq-passwords-logs-uninstall)
 
-On a Mac, use [npm](#npm). On Windows, the easiest path is the desktop **[`.exe` installer from Releases](https://github.com/librepool/freellmapi/releases/latest)** ([below](#desktop-app)); the Docker steps work in WSL or any bash shell.
+On a Mac, use [npm](#npm). On Windows, the easiest path is the desktop **[`.exe` installer from Releases](https://github.com/librepool/librepool/releases/latest)** ([below](#desktop-app)); the Docker steps work in WSL or any bash shell.
 
 On Android, see the experimental [Termux installation guide](02-android-termux.md). It uses Node's built-in SQLite driver and does not require the Android NDK.
 
@@ -284,7 +284,7 @@ after you change the config.
 LibrePool publishes a single production image that contains the Express server and the built React dashboard:
 
 ```bash
-docker pull ghcr.io/librepool/freellmapi:latest   # or pin a release, e.g. :v1.2.3
+docker pull ghcr.io/librepool/librepool:latest   # or pin a release, e.g. :v1.2.3
 ```
 
 The image is multi-arch (`linux/amd64` + `linux/arm64`, so it runs on a Raspberry Pi). Published tags: `latest` (the newest release), `main` (the default branch), `v*.*.*` (git release tags), and `sha-<commit>`.
@@ -339,7 +339,7 @@ request stats.
 
 ![LibrePool desktop app](../../../repo-assets/desktop.png)
 
-**[Download from Releases](https://github.com/librepool/freellmapi/releases/latest)** — the Windows and Linux installers are built and attached to every release by the [`desktop-release`](../../../.github/workflows/desktop-release.yml) workflow. Or build it from this repo in a few minutes:
+**[Download from Releases](https://github.com/librepool/librepool/releases/latest)** — the Windows and Linux installers are built and attached to every release by the [`desktop-release`](../../../.github/workflows/desktop-release.yml) workflow. Or build it from this repo in a few minutes:
 
 **On a Mac, use npm:** there is no macOS download, because the project has no Apple signing certificate and macOS blocks an unsigned download. Run LibrePool with [`npx librepool@latest start`](#npm); running it again picks up updates. You can also build the desktop app from this repo: choose `arm64` for Apple Silicon or `x64` for Intel, on macOS 12 Monterey or later.
 
@@ -379,14 +379,15 @@ another machine or into a container):
 
 | OS | Location |
 |----|----------|
-| Windows | `%APPDATA%\FreeLLMAPI\` (e.g. `C:\Users\<you>\AppData\Roaming\FreeLLMAPI\`) |
-| macOS | `~/Library/Application Support/FreeLLMAPI/` |
-| Linux | `~/.config/FreeLLMAPI/` |
+| Windows | `%APPDATA%\LibrePool\` (e.g. `C:\Users\<you>\AppData\Roaming\LibrePool\`) |
+| macOS | `~/Library/Application Support/LibrePool/` |
+| Linux | `~/.config/LibrePool/` |
 
 That folder holds `librepool.db` (all keys, models, settings, encrypted at rest),
-`config.json` (window/theme/port/LAN preferences) and `logs/librepool.log` (what
-the app would print to a terminal if it had one). Copy the first two to move an
-install. For the server (non-desktop) deployment, the equivalent state is the
+`.encryption-key` (the key that decrypts them), `config.json`
+(window/theme/port/LAN preferences) and `logs/librepool.log` (what the app would
+print to a terminal if it had one). Copy the first three to move an install:
+without `.encryption-key` the saved provider keys cannot be read. For the server (non-desktop) deployment, the equivalent state is the
 `.env` file and the SQLite DB at `server/data/librepool.db` (or wherever
 `LIBREPOOL_DB_PATH` points). With [npm](#npm), it is the `~/.librepool` folder.
 
@@ -433,7 +434,7 @@ rather than clicking repeatedly.
 The desktop app has no terminal attached, so it also tees everything it prints
 to a file: `librepool.log` in the `logs` folder inside the data directory listed
 [above](#credentials-and-where-your-data-lives) — for example
-`~/Library/Application Support/FreeLLMAPI/logs/librepool.log` on macOS. It keeps
+`~/Library/Application Support/LibrePool/logs/librepool.log` on macOS. It keeps
 the current file plus one rotated `librepool.log.1`, 1 MB each. Open it in any
 text editor; the reset code above appears there too.
 
@@ -452,9 +453,9 @@ the top.
    - **Windows** — *Settings → Apps → Installed apps → LibrePool → Uninstall*.
    - **Linux** — delete the AppImage, `sudo apt remove librepool` for the `.deb`, or `sudo dnf remove librepool` for the `.rpm`.
 3. Delete the data directory to remove your keys, settings and logs for good:
-   - **Windows** — `%APPDATA%\FreeLLMAPI\`
-   - **macOS** — `~/Library/Application Support/FreeLLMAPI/`
-   - **Linux** — `~/.config/FreeLLMAPI/`
+   - **Windows** — `%APPDATA%\LibrePool\`
+   - **macOS** — `~/Library/Application Support/LibrePool/`
+   - **Linux** — `~/.config/LibrePool/`
 
 **npm**
 
@@ -466,7 +467,7 @@ also run `npm uninstall -g librepool`.
 
 ```bash
 docker compose down -v            # -v also drops the freellmapi-data volume
-docker image rm ghcr.io/librepool/freellmapi:latest
+docker image rm ghcr.io/librepool/librepool:latest
 ```
 
 Leave off `-v` if you want to keep the database for a later reinstall.

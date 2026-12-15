@@ -4,7 +4,7 @@
 
 ## Package manifest
 
-`desktop/package.json` `librepool-desktop@0.16.72` — Electron `38.8.6`, `better-sqlite3@12.10.0`, `electron-builder@25.1.8`, `esbuild@0.24.0`. Entry `build/main.mjs` (`type: module`). AppId `com.librepool.desktop`, publish `github:librepool/freellmapi` (`desktop/electron-builder.yml`). `asar` + `client-dist` in `extraResources`; per-OS signing targets (mac `dmg`+`zip` `arm64`+`x64` signed/notarized/stapled via `refresh-mac-update-metadata.mjs`, win `nsis`+`zip` `x64` (plus an `appx` `.msix` for the Microsoft Store, built only by `dist:store`), linux `AppImage`+`deb`+`tar.xz`+`rpm` `x64` since #981 `d8fae97`).
+`desktop/package.json` `librepool-desktop@0.16.72` — Electron `38.8.6`, `better-sqlite3@12.10.0`, `electron-builder@25.1.8`, `esbuild@0.24.0`. Entry `build/main.mjs` (`type: module`). AppId `com.librepool.desktop`, publish `github:librepool/librepool` (`desktop/electron-builder.yml`). `asar` + `client-dist` in `extraResources`; per-OS signing targets (mac `dmg`+`zip` `arm64`+`x64` signed/notarized/stapled via `refresh-mac-update-metadata.mjs`, win `nsis`+`zip` `x64` (plus an `appx` `.msix` for the Microsoft Store, built only by `dist:store`), linux `AppImage`+`deb`+`tar.xz`+`rpm` `x64` since #981 `d8fae97`).
 
 ## Build pipeline
 
@@ -26,7 +26,7 @@ bundle:server → build:main / build:preload → stage:client → electron-build
 | `<userData>/backups` | Server dumps (`services/backups.ts` `dataDir()`) |
 | `Resources/client-dist` | Packaged client; dev: `client/dist` via `LIBREPOOL_REPO` |
 
-`~/Library/Application Support/FreeLLMAPI` (macOS), `%APPDATA%/FreeLLMAPI` (Windows), `~/.config/FreeLLMAPI` (Linux).
+`~/Library/Application Support/LibrePool` (macOS), `%APPDATA%/LibrePool` (Windows), `~/.config/LibrePool` (Linux).
 
 ## Embedded server-host
 

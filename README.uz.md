@@ -271,7 +271,7 @@ Bitta so'rov kiradi, eng yaxshi bepul model javob beradi: router barcha limitlar
 
 **Loglar qayerda?** Docker'da konteyner logida, manba koddan ishga tushirilganda terminalda, desktop ilovada esa `<data dir>/logs/freeapi.log` faylida. Unga trey menyusidagi **Open Logs Folder** orqali kirish mumkin.
 
-**Qanday o'chiraman?** Ilovani o'chiring (macOS'da Trash'ga tashlang, Windows'da *Settings → Apps*, Docker uchun `docker compose down -v`), so'ng ma'lumotlar papkasini o'chiring: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` yoki `~/.config/FreeLLMAPI/`. Ilovani o'chirish bu papkaga o'zi hech qachon tegmaydi. Agar `npx` orqali ishga tushirsangiz, o'chiriladigan ilova yo'q: uni to'xtating va `~/.librepool` papkasini o'chiring.
+**Qanday o'chiraman?** Ilovani o'chiring (macOS'da Trash'ga tashlang, Windows'da *Settings → Apps*, Docker uchun `docker compose down -v`), so'ng ma'lumotlar papkasini o'chiring: `%APPDATA%\LibrePool\`, `~/Library/Application Support/LibrePool/` yoki `~/.config/LibrePool/`. Ilovani o'chirish bu papkaga o'zi hech qachon tegmaydi. Agar `npx` orqali ishga tushirsangiz, o'chiriladigan ilova yo'q: uni to'xtating va `~/.librepool` papkasini o'chiring.
 
 Har bir o'rnatish usuli bo'yicha batafsil javoblar: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 
