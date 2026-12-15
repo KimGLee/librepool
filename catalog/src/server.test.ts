@@ -106,6 +106,23 @@ test('GET /v1/latest?since=<current version> returns 304', async (t) => {
   assert.equal(other.status, 200);
 });
 
+test('GET /v1/latest keeps shared caches out: private, no-store and Vary: Authorization on 200 and 304, with or without a key', async (t) => {
+  const s = await startServer();
+  t.after(s.close);
+  const callers: Array<Record<string, string>> = [{}, { Authorization: `Bearer ${s.key}` }];
+  for (const headers of callers) {
+    const ok = await fetch(`${s.base}/v1/latest`, { headers });
+    const { version } = await ok.json() as { version: string };
+    const notModified = await fetch(`${s.base}/v1/latest?since=${version}`, { headers });
+    assert.equal(ok.status, 200);
+    assert.equal(notModified.status, 304);
+    for (const res of [ok, notModified]) {
+      assert.equal(res.headers.get('cache-control'), 'private, no-store');
+      assert.equal(res.headers.get('vary'), 'Authorization');
+    }
+  }
+});
+
 test('POST /v1/license/activate: valid, unknown, and missing keys', async (t) => {
   const s = await startServer();
   t.after(s.close);

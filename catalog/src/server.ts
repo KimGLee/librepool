@@ -82,6 +82,10 @@ function bearerKey(req: http.IncomingMessage): string | null {
   return key.length > 0 ? key : null;
 }
 
+// /v1/latest answers differ by Authorization (live vs monthly tier), so a shared
+// cache or CDN must never store or reuse them.
+const NO_SHARED_CACHE = { 'Cache-Control': 'private, no-store', Vary: 'Authorization' };
+
 export function createFeedHandler(deps: FeedServiceDeps): (req: http.IncomingMessage, res: http.ServerResponse) => void {
   const { catalogStore, licenseStore, privateKey } = deps;
   const stripeConfig = deps.stripeConfig ?? loadStripeConfig();
@@ -108,7 +112,7 @@ export function createFeedHandler(deps: FeedServiceDeps): (req: http.IncomingMes
         const doc = live ? catalogStore.liveDocument() : catalogStore.monthlyDocument();
         const since = url.searchParams.get('since');
         if (since && since === doc.version) {
-          res.writeHead(304);
+          res.writeHead(304, NO_SHARED_CACHE);
           res.end();
           return;
         }
@@ -116,6 +120,7 @@ export function createFeedHandler(deps: FeedServiceDeps): (req: http.IncomingMes
         res.writeHead(200, {
           'Content-Type': 'application/json',
           'x-catalog-signature': signBytes(privateKey, bytes),
+          ...NO_SHARED_CACHE,
         });
         res.end(bytes);
         return;
