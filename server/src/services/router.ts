@@ -1120,7 +1120,8 @@ export function refreshStatsCache(db: Db, force = false): void {
   invalidateCommunityPriorCache();
   invalidateProbeScoreCache();
 
-  const since = new Date(Date.now() - WINDOW_MS).toISOString();
+  // Match SQLite's datetime('now') format so same-day rows compare by time as well as date.
+  const since = new Date(Date.now() - WINDOW_MS).toISOString().slice(0, 19).replace('T', ' ');
   // Grouped by (model, key, day age): still a handful of rows per model — key
   // count × ≤7 day buckets — so the finer grain keeps the same one-query,
   // 60s-cached shape. Aggregated two ways below: rolled up per model (ordering)
