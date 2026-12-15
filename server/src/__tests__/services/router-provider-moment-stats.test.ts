@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import {
   getRoutingScores, refreshStatsCache, setProviderMomentAttribution, failureAttributionFor,
 } from '../../services/router.js';
@@ -143,3 +143,41 @@ describe("key-scoped rows in the reliability stats (#2271 follow-up)", () => {
   });
 });
 
+
+
+describe('routing statistics history window', () => {
+  it('includes history just inside the cutoff and excludes earlier rows on the same UTC date', () => {
+    process.env.ENCRYPTION_KEY = '0'.repeat(64);
+    initDb(':memory:');
+
+    const inside = addModel('groq', 'inside-history');
+    const outside = addModel('groq', 'outside-history');
+    const baseline = addModel('groq', 'no-history');
+    const db = getDb();
+
+    // Tomorrow at noon gives us a daytime cutoff without freezing SQLite's
+    // clock. SQLite still computes each observation's age from wall time.
+    const now = new Date();
+    now.setUTCDate(now.getUTCDate() + 1);
+    now.setUTCHours(12, 0, 0, 0);
+    const cutoff = now.getTime() / 1000 - (7 * 24 * 60 * 60);
+    const insert = db.prepare(`
+      INSERT INTO requests (platform, model_id, status, input_tokens, output_tokens, latency_ms, created_at)
+      VALUES ('groq', ?, 'error', 0, 0, 100, datetime(?, 'unixepoch'))
+    `);
+    insert.run('inside-history', cutoff + 60);
+    insert.run('outside-history', cutoff - 60);
+
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now.getTime());
+    try {
+      refreshStatsCache(db, true);
+      const prior = scoreFor(baseline)!.reliability;
+      expect(scoreFor(outside)!.reliability).toBe(prior);
+      // Request counts shown by the score API are rounded after decay; the
+      // reliability axis still exposes the weight of a single older failure.
+      expect(scoreFor(inside)!.reliability).toBeLessThan(prior);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+});
