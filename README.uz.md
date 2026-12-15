@@ -144,7 +144,13 @@ Loyiha ataylab tor doirada. [Hali qo'llab-quvvatlanmaydigan narsalar](docs/en/ar
 
 ## Tez boshlash
 
-Docker yordamida manba kodidan yig‘ib ishga tushiring (Git, Docker va OpenSSL kerak):
+**Mac** ([Node.js](https://nodejs.org/) 22+):
+
+```bash
+npx librepool@latest start
+```
+
+Yoki Docker yordamida manba kodidan yig‘ib ishga tushiring (Git, Docker va OpenSSL kerak):
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -160,7 +166,7 @@ Windows buyruqlari, lokal ishlab chiqish, sozlamalar va zaxira nusxalar: **[o‘
 
 ![LibrePool desktop ilovasi](repo-assets/desktop.png)
 
-Desktop o‘rnatgichlari [Releases](https://github.com/librepool/librepool/releases) sahifasida e’lon qilinadi. Ungacha [ilovani manba kodidan yig‘ing](docs/en/install/01-install.md#desktop-app).
+Desktop o‘rnatgichlari [Releases](https://github.com/librepool/librepool/releases) sahifasida e’lon qilinadi. Ungacha [ilovani manba kodidan yig‘ing](docs/en/install/01-install.md#desktop-app). macOS uchun yuklab olinadigan versiya yo‘q: Mac’da `npx librepool@latest start` buyrug‘ini ishga tushiring.
 
 ## OpenAI bilan mos klientlar
 
@@ -265,7 +271,7 @@ Bitta so'rov kiradi, eng yaxshi bepul model javob beradi: router barcha limitlar
 
 **Loglar qayerda?** Docker'da konteyner logida, manba koddan ishga tushirilganda terminalda, desktop ilovada esa `<data dir>/logs/freeapi.log` faylida. Unga trey menyusidagi **Open Logs Folder** orqali kirish mumkin.
 
-**Qanday o'chiraman?** Ilovani o'chiring (macOS'da Trash'ga tashlang, Windows'da *Settings → Apps*, Docker uchun `docker compose down -v`), so'ng ma'lumotlar papkasini o'chiring: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` yoki `~/.config/FreeLLMAPI/`. Ilovani o'chirish bu papkaga o'zi hech qachon tegmaydi.
+**Qanday o'chiraman?** Ilovani o'chiring (macOS'da Trash'ga tashlang, Windows'da *Settings → Apps*, Docker uchun `docker compose down -v`), so'ng ma'lumotlar papkasini o'chiring: `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/` yoki `~/.config/FreeLLMAPI/`. Ilovani o'chirish bu papkaga o'zi hech qachon tegmaydi. Agar `npx` orqali ishga tushirsangiz, o'chiriladigan ilova yo'q: uni to'xtating va `~/.librepool` papkasini o'chiring.
 
 Har bir o'rnatish usuli bo'yicha batafsil javoblar: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

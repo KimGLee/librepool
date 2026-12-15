@@ -148,7 +148,13 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 
 ## 빠른 시작
 
-Docker로 소스에서 빌드해 실행합니다(Git, Docker, OpenSSL 필요):
+**Mac**([Node.js](https://nodejs.org/) 22+):
+
+```bash
+npx librepool@latest start
+```
+
+또는 Docker로 소스에서 빌드해 실행합니다(Git, Docker, OpenSSL 필요):
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -164,7 +170,7 @@ Windows 명령, 로컬 개발, 설정, 백업은 **[설치 안내](docs/en/insta
 
 ![LibrePool 데스크톱 앱](repo-assets/desktop.png)
 
-데스크톱 설치 파일은 [Releases](https://github.com/librepool/librepool/releases)에 게시할 예정입니다. 그 전에는 [소스에서 빌드](docs/en/install/01-install.md#desktop-app)하세요.
+데스크톱 설치 파일은 [Releases](https://github.com/librepool/librepool/releases)에 게시할 예정입니다. 그 전에는 [소스에서 빌드](docs/en/install/01-install.md#desktop-app)하세요. macOS용 다운로드는 없습니다. Mac에서는 `npx librepool@latest start`를 실행하세요.
 
 ## OpenAI 호환 클라이언트 연결
 
@@ -263,7 +269,7 @@ API 문서에는 스트리밍, `auto:*` 라우팅 전략, 도구 호출, 이미�
 
 **로그는 어디서 보나요?** Docker는 컨테이너 로그, 소스에서 실행한 서버는 터미널, 데스크톱 앱은 `<data dir>/logs/freeapi.log`에서 확인하세요. 데스크톱 앱에서는 트레이 메뉴의 **Open Logs Folder**를 누르면 로그 폴더가 열립니다.
 
-**어떻게 삭제하나요?** macOS에서는 앱을 휴지통에 넣고, Windows에서는 **설정 → 앱**에서 제거하세요. Docker는 `docker compose down -v`를 실행합니다. 설치 방식에 따라 `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/`, `~/.config/FreeLLMAPI/`에 남은 데이터 폴더도 직접 삭제하세요. 앱을 제거해도 이 폴더는 자동으로 지워지지 않습니다.
+**어떻게 삭제하나요?** macOS에서는 앱을 휴지통에 넣고, Windows에서는 **설정 → 앱**에서 제거하세요. Docker는 `docker compose down -v`를 실행합니다. 설치 방식에 따라 `%APPDATA%\FreeLLMAPI\`, `~/Library/Application Support/FreeLLMAPI/`, `~/.config/FreeLLMAPI/`에 남은 데이터 폴더도 직접 삭제하세요. 앱을 제거해도 이 폴더는 자동으로 지워지지 않습니다. `npx`로 실행했다면 제거할 앱이 없습니다. 실행을 중지한 뒤 `~/.librepool`을 삭제하세요.
 
 설치 방식별 자세한 설명은 설치 문서에 있습니다. **[비밀번호, 로그, 제거 방법](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**
 

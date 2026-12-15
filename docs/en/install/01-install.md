@@ -4,8 +4,9 @@
 
 [← Back to README](../README.md) · [Documentation index](../README.md)
 
-Everything about getting LibrePool running: Docker Compose, local development, declarative config, production builds, the desktop app, where your data lives, and how to reset a password, read the logs, or uninstall.
+Everything about getting LibrePool running: npm, Docker Compose, local development, declarative config, production builds, the desktop app, where your data lives, and how to reset a password, read the logs, or uninstall.
 
+- [npm](#npm)
 - [Docker Compose](#docker-compose)
 - [Local development](#local-development)
 - [Declarative startup config](#declarative-startup-config)
@@ -14,9 +15,24 @@ Everything about getting LibrePool running: Docker Compose, local development, d
 - [Credentials and where your data lives](#credentials-and-where-your-data-lives)
 - [FAQ: passwords, logs, uninstall](#faq-passwords-logs-uninstall)
 
-On Windows, the easiest path is the desktop **[`.exe` installer from Releases](https://github.com/librepool/freellmapi/releases/latest)** ([below](#desktop-app)); the Docker steps work in WSL or any bash shell.
+On a Mac, use [npm](#npm). On Windows, the easiest path is the desktop **[`.exe` installer from Releases](https://github.com/librepool/freellmapi/releases/latest)** ([below](#desktop-app)); the Docker steps work in WSL or any bash shell.
 
 On Android, see the experimental [Termux installation guide](02-android-termux.md). It uses Node's built-in SQLite driver and does not require the Android NDK.
+
+## npm
+
+The way to run LibrePool on a Mac. It also works on Windows and Linux, and needs
+[Node.js](https://nodejs.org/) 22 or newer on x64 or arm64.
+
+```bash
+npx librepool@latest start
+```
+
+Open <http://127.0.0.1:3001> on the same computer, create your account and add
+provider keys. Press Ctrl+C to stop. Run the same command to start it again,
+with a newer release if there is one. Your database and the key that encrypts it
+are in `~/.librepool`, so back up the folder as a whole. Set `PORT` or `HOST` to
+listen elsewhere, and `LIBREPOOL_DB_PATH` to keep the database somewhere else.
 
 ## Docker Compose
 
@@ -325,7 +341,7 @@ request stats.
 
 **[Download from Releases](https://github.com/librepool/freellmapi/releases/latest)** — the Windows and Linux installers are built and attached to every release by the [`desktop-release`](../../../.github/workflows/desktop-release.yml) workflow. Or build it from this repo in a few minutes:
 
-**On a Mac, use Docker:** there is no macOS download, because the project has no Apple signing certificate and macOS blocks an unsigned download. Run LibrePool with the [Docker quick start](../../../README.md#quick-start) and update it with `git pull && docker compose up -d --build`. You can also build the desktop app from this repo: choose `arm64` for Apple Silicon or `x64` for Intel, on macOS 12 Monterey or later.
+**On a Mac, use npm:** there is no macOS download, because the project has no Apple signing certificate and macOS blocks an unsigned download. Run LibrePool with [`npx librepool@latest start`](#npm); running it again picks up updates. You can also build the desktop app from this repo: choose `arm64` for Apple Silicon or `x64` for Intel, on macOS 12 Monterey or later.
 
 **Updating:** the installed app updates itself on Windows (the `Setup` installer) and from the Linux AppImage. **⋯ → Check for updates** (or the tray's **Check for Updates…**) downloads the new release and offers **Restart to update**; a full database backup, listed as *Pre-update* on the Backups page, is written before it installs. With **Automatic update check** on, new releases download in the background and install on the next restart or quit; the app never restarts on its own. The Linux `.deb`/`.rpm`/`.tar.xz` and the portable Windows `.zip` update by downloading the new release, and a Mac app you built yourself by pulling and building again. The Microsoft Store build never updates itself: the Store installs each update, and the update dialog points to the Store.
 
@@ -372,7 +388,7 @@ That folder holds `librepool.db` (all keys, models, settings, encrypted at rest)
 the app would print to a terminal if it had one). Copy the first two to move an
 install. For the server (non-desktop) deployment, the equivalent state is the
 `.env` file and the SQLite DB at `server/data/librepool.db` (or wherever
-`LIBREPOOL_DB_PATH` points).
+`LIBREPOOL_DB_PATH` points). With [npm](#npm), it is the `~/.librepool` folder.
 
 ## FAQ: passwords, logs, uninstall
 
@@ -385,7 +401,7 @@ A browser tab on the same computer (for example http://127.0.0.1:31415) signs in
 the same way. Only another device reaching the app over LAN access is asked to
 sign in.
 
-**Server installs** (Docker, `npm run dev`) do have an email +
+**Server installs** (npm, Docker, `npm run dev`) do have an email +
 password account, and there is no email delivery to send a reset link to. The
 flow is a one-time code printed to the server log:
 
@@ -407,6 +423,7 @@ rather than clicking repeatedly.
 
 | Install method | Where the log goes |
 |----------------|--------------------|
+| npm (`librepool start`) | the terminal it is running in |
 | Docker Compose | `docker compose logs -f librepool` |
 | Plain Docker | `docker logs -f <container>` (`docker ps` lists the name) |
 | One-liner install | `cd ~/librepool && docker compose logs -f librepool` |
@@ -438,6 +455,12 @@ the top.
    - **Windows** — `%APPDATA%\FreeLLMAPI\`
    - **macOS** — `~/Library/Application Support/FreeLLMAPI/`
    - **Linux** — `~/.config/FreeLLMAPI/`
+
+**npm**
+
+Press Ctrl+C to stop it, then delete `~/.librepool` to remove your keys and
+settings. `npx` installs nothing globally; if you ran `npm install -g librepool`,
+also run `npm uninstall -g librepool`.
 
 **Docker**
 

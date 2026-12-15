@@ -163,7 +163,13 @@ npx librepool setup-claude --url http://localhost:3001 --api-key <unified-key>
 
 ## البدء السريع
 
-ابنِه وشغّله من المصدر باستخدام Docker (يلزم Git وDocker وOpenSSL):
+**Mac** ([Node.js](https://nodejs.org/) 22+):
+
+```bash
+npx librepool@latest start
+```
+
+أو ابنِه وشغّله من المصدر باستخدام Docker (يلزم Git وDocker وOpenSSL):
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -179,7 +185,7 @@ docker compose up -d --build
 
 ![LibrePool desktop app](repo-assets/desktop.png)
 
-ستُنشر مثبّتات سطح المكتب في [Releases](https://github.com/librepool/librepool/releases). وحتى ذلك الحين [ابنِ التطبيق من المصدر](docs/en/install/01-install.md#desktop-app).
+ستُنشر مثبّتات سطح المكتب في [Releases](https://github.com/librepool/librepool/releases). وحتى ذلك الحين [ابنِ التطبيق من المصدر](docs/en/install/01-install.md#desktop-app). لا يتوفر تنزيل لنظام macOS: على Mac شغّل `npx librepool@latest start`.
 
 ## يعمل مع عملاء OpenAI-المتوافقين
 
@@ -288,7 +294,7 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 **أين السجلات؟** في سجل الحاوية لـ Docker، وفي الطرفية للتشغيل من المصدر، وفي `<data dir>/logs/freeapi.log` لتطبيق سطح المكتب — ويمكن الوصول إليها من قائمة شريط المهام **Open Logs Folder**.
 
-**كيف أُلغي التثبيت؟** أزل التطبيق (سلة المهملات على macOS، *Settings ← Apps* على Windows، `docker compose down -v` لـ Docker)، ثم احذف مجلد البيانات: `%APPDATA%\FreeLLMAPI\` أو `~/Library/Application Support/FreeLLMAPI/` أو `~/.config/FreeLLMAPI/`. إلغاء التثبيت لا يلمس هذا المجلد تلقائيًا أبدًا.
+**كيف أُلغي التثبيت؟** أزل التطبيق (سلة المهملات على macOS، *Settings ← Apps* على Windows، `docker compose down -v` لـ Docker)، ثم احذف مجلد البيانات: `%APPDATA%\FreeLLMAPI\` أو `~/Library/Application Support/FreeLLMAPI/` أو `~/.config/FreeLLMAPI/`. إلغاء التثبيت لا يلمس هذا المجلد تلقائيًا أبدًا. إذا كنت تشغّله عبر `npx` فلا يوجد تطبيق لإزالته: أوقفه ثم احذف `~/.librepool`.
 
 إجابات أطول، حسب طريقة التثبيت: **[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**.
 

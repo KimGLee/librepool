@@ -25,7 +25,13 @@ A disponibilidade dos modelos e seus limites dependem de cada provedor e das cha
 
 Uma instalação nova traz 108 modelos de 15 provedores e adaptadores para 129. Os demais modelos devem chegar por um catálogo assinado, que ainda não está no ar.
 
-Compile e execute a partir do código-fonte com Docker (requer Git, Docker e OpenSSL):
+**Mac** ([Node.js](https://nodejs.org/) 22+):
+
+```bash
+npx librepool@latest start
+```
+
+Ou compile e execute a partir do código-fonte com Docker (requer Git, Docker e OpenSSL):
 
 ```bash
 git clone https://github.com/librepool/librepool.git && cd librepool
@@ -33,7 +39,7 @@ printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$(openssl rand -hex 32)" > .env
 docker compose up -d --build
 ```
 
-Comandos para Windows, desenvolvimento local e backups: **[guia de instalação](docs/en/install/01-install.md)**. Os instaladores para desktop serão publicados em [Releases](https://github.com/librepool/librepool/releases); até lá, [compile o app](docs/en/install/01-install.md#desktop-app).
+Comandos para Windows, desenvolvimento local e backups: **[guia de instalação](docs/en/install/01-install.md)**. Os instaladores para desktop serão publicados em [Releases](https://github.com/librepool/librepool/releases); até lá, [compile o app](docs/en/install/01-install.md#desktop-app). Não há download para macOS: no Mac, execute `npx librepool@latest start`.
 
 O LibrePool é um fork do [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi), de Tashfeen Ahmed.
 
