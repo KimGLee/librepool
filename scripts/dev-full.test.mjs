@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
 
 import {
@@ -18,8 +20,10 @@ import {
   maskLicenseKey,
   mergeLicenseIntoConfig,
   nineRouterEnabled,
+  nineRouterTrayNoise,
   nodeSupportsCatalog,
   pickEnvKeys,
+  prefixLines,
   renderDailyRankingsPlist,
   sidecarEnv,
 } from './dev-full.mjs';
@@ -307,4 +311,29 @@ test('ensureDailyLaunchAgent: writes + bootstraps when missing, no-ops when curr
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("prefixLines drops 9router's Apple Silicon tray download noise and keeps every other line", async () => {
+  // 9router asks GitHub for a native tray helper from a release it never published (the
+  // download is a 404), then falls back to its Intel one. A headless sidecar has no tray.
+  const lines = [
+    'server listening on 20128',
+    '⏳ Downloading native Apple Silicon tray binary...',
+    '⚠️  Native tray download failed — falling back to the Intel binary',
+    '   Reason: curl: (22) The requested URL returned error: 404',
+    '   The Intel tray needs Rosetta 2: softwareupdate --install-rosetta --agree-to-license',
+    '   Reason: out of disk space', // indented, but not part of the tray block: kept
+    'ready',
+  ];
+  const input = new PassThrough();
+  const written = [];
+  prefixLines('9router', input, { write: (s) => written.push(s) }, nineRouterTrayNoise());
+  const ended = once(input, 'end');
+  input.end(`${lines.join('\n')}\n`);
+  await ended;
+  assert.deepEqual(written, [
+    '[9router] server listening on 20128\n',
+    '[9router]    Reason: out of disk space\n',
+    '[9router] ready\n',
+  ]);
 });
