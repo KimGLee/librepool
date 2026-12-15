@@ -2,7 +2,7 @@
 
 These providers use your own credentials, stored locally like other API keys.
 Their tested model entries arrive from the signed hosted catalog, not bundled
-seeds or model-list discovery. The existing Premium-now / Free-after-30-days
+seeds or model-list discovery. The existing Premium-now / Free-after-15-days
 catalog policy is unchanged.
 
 | Provider | Shared renewable Free allowance | Adapter |

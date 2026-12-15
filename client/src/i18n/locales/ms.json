@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Status carian tidak tersedia. Semak pelayan dan cuba lagi.",
-    "catalogMissing": "{providers}: tiada dalam katalog ini. Semak kemas kini di Premium. Enjin baharu tiba di Free 30 hari selepas Premium.",
+    "catalogMissing": "{providers}: tiada dalam katalog ini. Semak kemas kini di Premium. Enjin baharu tiba di Free 15 hari selepas Premium.",
     "keysNotReady": "Tambah, aktifkan atau semak kunci carian pada halaman Kunci.",
     "enginesDisabled": "Aktifkan enjin di Model → Carian.",
     "keysCoolingDown": "Kunci carian dalam tempoh menunggu. Cuba lagi kemudian.",

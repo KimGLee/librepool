@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Search status unavailable. Check the server and retry.",
-    "catalogMissing": "{providers}: not in this catalog. Check updates on Premium. New engines reach Free 30 days after Premium.",
+    "catalogMissing": "{providers}: not in this catalog. Check updates on Premium. New engines reach Free 15 days after Premium.",
     "keysNotReady": "Add, enable or check a search key on the Keys page.",
     "enginesDisabled": "Enable an engine in Models → Search.",
     "keysCoolingDown": "Search keys are cooling down. Retry later.",

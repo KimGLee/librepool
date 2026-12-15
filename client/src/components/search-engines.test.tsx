@@ -115,7 +115,7 @@ it('shows API errors and retry instead of claiming the catalog is empty', async 
 it('explains configured keys missing from the catalog without enrolling engines', async () => {
   await mount([], { missing: ['parallel', 'keenable'], syncError: 'signature verification failed' })
   expect(container.textContent).toContain('Parallel, Keenable')
-  expect(container.textContent).toContain('30 days')
+  expect(container.textContent).toContain('15 days')
   expect(container.textContent).toContain('test-catalog')
   expect(container.textContent).toContain('signature verification failed')
   expect(container.querySelector('a[href="/premium"]')).not.toBeNull()

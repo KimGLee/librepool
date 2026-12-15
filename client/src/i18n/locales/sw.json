@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Hali ya utafutaji haipatikani. Kagua seva na ujaribu tena.",
-    "catalogMissing": "{providers}: hazipo kwenye katalogi hii. Angalia masasisho kwenye Premium. Injini mpya hufika Free siku 30 baada ya Premium.",
+    "catalogMissing": "{providers}: hazipo kwenye katalogi hii. Angalia masasisho kwenye Premium. Injini mpya hufika Free siku 15 baada ya Premium.",
     "keysNotReady": "Ongeza, washa au kagua ufunguo wa utafutaji kwenye ukurasa wa Funguo.",
     "enginesDisabled": "Washa injini kwenye Miundo → Utafutaji.",
     "keysCoolingDown": "Funguo za utafutaji zinasubiri. Jaribu tena baadaye.",

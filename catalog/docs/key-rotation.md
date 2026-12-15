@@ -22,9 +22,9 @@ emergency procedure for a compromised key.
    the host never.
 3. **No production key exists yet.** Do not "rotate" to anything until
    Alex / the host operator generates the first production keypair.
-   `PINNED_CATALOG_PUBKEY` in the router still holds the upstream
-   FreeLLMAPI key — replacing it is an Alex/host step, not something
-   any agent does unilaterally.
+   `PINNED_CATALOG_PUBKEY` in the router still holds the dev key from
+   rule 1, not a production key — replacing it is an Alex/host step,
+   not something any agent does unilaterally.
 4. Never put a real key value in code, config, docs, or reports. The
    only place a production private key lives is the host secret store;
    the only place a production public key lives is the pinned constant

@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Søgestatus er ikke tilgængelig. Kontrollér serveren, og prøv igen.",
-    "catalogMissing": "{providers}: findes ikke i dette katalog. Se efter opdateringer under Premium. Nye søgemaskiner når Free 30 dage efter Premium.",
+    "catalogMissing": "{providers}: findes ikke i dette katalog. Se efter opdateringer under Premium. Nye søgemaskiner når Free 15 dage efter Premium.",
     "keysNotReady": "Tilføj, aktivér eller kontrollér en søgenøgle på siden Nøgler.",
     "enginesDisabled": "Aktivér en søgemaskine under Modeller → Søgning.",
     "keysCoolingDown": "Søgenøglerne er i ventetid. Prøv igen senere.",

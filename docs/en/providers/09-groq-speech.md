@@ -3,7 +3,7 @@
 Use the existing Groq API key on the Keys page. The signed catalog supplies
 `canopylabs/orpheus-v1-english` and `canopylabs/orpheus-arabic-saudi` as audio
 models, not chat models. No bundled seeds or key-triggered discovery bypass
-the existing Premium-now / Free-after-30-days catalog rule.
+the existing Premium-now / Free-after-15-days catalog rule.
 
 Call `POST /v1/audio/speech` with either model or normal audio routing.
 The adapter returns validated PCM16 WAV bytes (`response_format: "wav"`).

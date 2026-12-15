@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Stav vyhľadávania nie je dostupný. Skontrolujte server a skúste to znova.",
-    "catalogMissing": "{providers}: nie sú v tomto katalógu. Skontrolujte aktualizácie v Premium. Nové vyhľadávače prichádzajú do Free 30 dní po Premium.",
+    "catalogMissing": "{providers}: nie sú v tomto katalógu. Skontrolujte aktualizácie v Premium. Nové vyhľadávače prichádzajú do Free 15 dní po Premium.",
     "keysNotReady": "Pridajte, povoľte alebo skontrolujte vyhľadávací kľúč na stránke Kľúče.",
     "enginesDisabled": "Povoľte vyhľadávač v Modely → Vyhľadávanie.",
     "keysCoolingDown": "Vyhľadávacie kľúče čakajú na obnovenie. Skúste neskôr.",

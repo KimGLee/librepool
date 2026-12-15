@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Статус пошуку недоступний. Перевірте сервер і повторіть спробу.",
-    "catalogMissing": "{providers}: відсутні в цьому каталозі. Перевірте оновлення в Premium. Нові системи надходять до Free через 30 днів після Premium.",
+    "catalogMissing": "{providers}: відсутні в цьому каталозі. Перевірте оновлення в Premium. Нові системи надходять до Free через 15 днів після Premium.",
     "keysNotReady": "Додайте, увімкніть або перевірте ключ пошуку на сторінці ключів.",
     "enginesDisabled": "Увімкніть систему в Моделі → Пошук.",
     "keysCoolingDown": "Ключі пошуку очікують. Повторіть спробу пізніше.",

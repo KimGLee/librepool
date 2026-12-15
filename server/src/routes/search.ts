@@ -10,7 +10,7 @@ import { getSyncState } from '../services/catalog-sync.js';
 export const searchRouter = Router();
 
 // Dashboard diagnostics only: local catalog/key/cooldown state. No provider
-// probes, license changes, catalog enrollment or bypass of the 30-day gate.
+// probes, license changes, catalog enrollment or bypass of the 15-day gate.
 searchRouter.get('/status', (_req: Request, res: Response) => {
   const { appliedVersion, appliedTier, lastSyncMs, lastError } = getSyncState();
   res.setHeader('Cache-Control', 'no-store');

@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Axtarış statusu əlçatan deyil. Serveri yoxlayın və yenidən cəhd edin.",
-    "catalogMissing": "{providers}: bu kataloqda yoxdur. Premium-da yeniləmələri yoxlayın. Yeni mühərriklər Premium-dan 30 gün sonra Free-yə gəlir.",
+    "catalogMissing": "{providers}: bu kataloqda yoxdur. Premium-da yeniləmələri yoxlayın. Yeni mühərriklər Premium-dan 15 gün sonra Free-yə gəlir.",
     "keysNotReady": "Açarlar səhifəsində axtarış açarı əlavə edin, aktivləşdirin və ya yoxlayın.",
     "enginesDisabled": "Modellər → Axtarış bölməsində mühərriki aktivləşdirin.",
     "keysCoolingDown": "Axtarış açarları gözləmə müddətindədir. Daha sonra cəhd edin.",

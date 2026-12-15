@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "Arama durumu kullanılamıyor. Sunucuyu kontrol edip yeniden deneyin.",
-    "catalogMissing": "{providers}: bu katalogda yok. Premium'da güncellemeleri kontrol edin. Yeni motorlar Premium'dan 30 gün sonra Free'ye gelir.",
+    "catalogMissing": "{providers}: bu katalogda yok. Premium'da güncellemeleri kontrol edin. Yeni motorlar Premium'dan 15 gün sonra Free'ye gelir.",
     "keysNotReady": "Anahtarlar sayfasında arama anahtarı ekleyin, etkinleştirin veya kontrol edin.",
     "enginesDisabled": "Modeller → Arama bölümünde bir motoru etkinleştirin.",
     "keysCoolingDown": "Arama anahtarları bekleme süresinde. Daha sonra deneyin.",

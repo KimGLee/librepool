@@ -1459,7 +1459,7 @@
     "playgroundHeading": "Web search",
     "playgroundHelp": "Looks things up with your search keys before answering, and lists sources.",
     "readinessError": "શોધની સ્થિતિ ઉપલબ્ધ નથી. સર્વર તપાસીને ફરી પ્રયત્ન કરો.",
-    "catalogMissing": "{providers}: આ કેટલોગમાં નથી. Premium પર અપડેટ તપાસો. નવા એન્જિન Premium પછી 30 દિવસે Freeમાં આવે છે.",
+    "catalogMissing": "{providers}: આ કેટલોગમાં નથી. Premium પર અપડેટ તપાસો. નવા એન્જિન Premium પછી 15 દિવસે Freeમાં આવે છે.",
     "keysNotReady": "કી પૃષ્ઠ પર શોધ કી ઉમેરો, સક્રિય કરો અથવા તપાસો.",
     "enginesDisabled": "મોડેલ → શોધમાં એન્જિન સક્રિય કરો.",
     "keysCoolingDown": "શોધ કીઓ રાહ જોવાના સમયગાળામાં છે. પછી પ્રયત્ન કરો.",

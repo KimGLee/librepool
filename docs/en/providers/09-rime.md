@@ -9,7 +9,7 @@ Rime Free includes **$50 shared usage per month**, without a card. It is not
 $50 per model. See [current pricing](https://www.rime.ai/pricing).
 
 Models arrive through the signed catalog: Premium gets the live feed; Free
-gets each new row after the existing 30-day aging. Adding a key does not seed
+gets each new row after the existing 15-day aging. Adding a key does not seed
 models or bypass that rule. Rime cannot be used for chat or embeddings.
 
 ## Text to speech

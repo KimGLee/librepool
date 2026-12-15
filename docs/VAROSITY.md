@@ -40,7 +40,7 @@ credential-free downloads from allowlisted storage hosts, with redirects
 blocked and private-address checks. Video polling honors client cancellation.
 
 Models are delivered only by the signed hosted catalog. Adding this adapter
-or a key does not seed models or change Premium-now / Free-after-30-days
+or a key does not seed models or change Premium-now / Free-after-15-days
 availability. No catalog publication or release is performed by this PR.
 
 Sources checked November 7, 2026:
