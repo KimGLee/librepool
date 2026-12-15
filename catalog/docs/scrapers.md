@@ -236,7 +236,7 @@ Notes from the probes:
   both rosters churn (AIHubMix had 42 free on 2026-11-08; Nous 4, down
   from 7 on 2026-10-15).
 
-## Registry coverage (60 seed platforms)
+## Registry coverage (62 seed platforms)
 
 | Platform | Kind | List / filter |
 |---|---|---|
@@ -261,6 +261,8 @@ Notes from the probes:
 | pollinations | generic | `/v1/models`, all ids — free rule **unverified**; additions need operator review |
 | xkiro | generic | `/v1/models`, `access_tier: "free"` (26 of 69 live, all $0) |
 | crowllm | generic | `/v1/models`, frozen zero-priced free-group set (21 ids, public `/api/pricing` 2026-12-12; `:free` suffix alone is NOT free — 3 metered) |
+| powertokens | stub | list requires a key (401 keyless, 2026-12-15); glm-4.7-flash free claim not publicly verifiable (adapter notes only); added on Alex's go-ahead 2026-12-15; serving unprobed |
+| tokenreply | stub | list requires a key (401 keyless, 2026-12-15); 10 free ids from the public guide (dated 2026-11-10); some account-gated (Discord link); added on Alex's go-ahead 2026-12-15; serving unprobed |
 | sandbase | stub | list requires a key (401 keyless, 2026-12-12); seed row is the $0 DeepSeek V4.1 Flash card |
 | meta | stub | TEMPORARY: muse-ember-1.1 free only thru 11:59pm PT Dec 15, 2026, then paid; no public list to poll, seed row must be removed/rechecked Dec 16, 2026 |
 | runcomputer | stub | list requires a key (401 keyless); free claim for deepseek-v4.1-flash-1017 + subq-savant-1.4-free contradicts own $0.005/$0.005 price table, no published quota; Alex approved 2026-12-12, serving unprobed |
