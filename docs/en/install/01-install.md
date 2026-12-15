@@ -384,9 +384,10 @@ another machine or into a container):
 | Linux | `~/.config/LibrePool/` |
 
 That folder holds `librepool.db` (all keys, models, settings, encrypted at rest),
-`config.json` (window/theme/port/LAN preferences) and `logs/librepool.log` (what
-the app would print to a terminal if it had one). Copy the first two to move an
-install. For the server (non-desktop) deployment, the equivalent state is the
+`.encryption-key` (the key that decrypts them), `config.json`
+(window/theme/port/LAN preferences) and `logs/librepool.log` (what the app would
+print to a terminal if it had one). Copy the first three to move an install:
+without `.encryption-key` the saved provider keys cannot be read. For the server (non-desktop) deployment, the equivalent state is the
 `.env` file and the SQLite DB at `server/data/librepool.db` (or wherever
 `LIBREPOOL_DB_PATH` points). With [npm](#npm), it is the `~/.librepool` folder.
 
