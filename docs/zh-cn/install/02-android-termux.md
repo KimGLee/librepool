@@ -36,8 +36,8 @@ node --version
 然后克隆并启动 FreeLLMAPI：
 
 ```bash
-git clone https://github.com/tashfeenahmed/freellmapi.git
-cd freellmapi
+git clone https://github.com/librepool/librepool.git
+cd librepool
 npm install --no-audit --no-fund
 npm run dev
 ```

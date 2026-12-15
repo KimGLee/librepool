@@ -107,4 +107,4 @@ docker run --rm -v freellmapi-data:/data -v "$PWD":/backup alpine \
 }
 ```
 
-目录方面：安装会从经过签名的目录订阅源保持模型名册最新（完整目录见 freellmapi.co/models），所以升级之外无需手工维护名册。
+目录方面：安装会从经过签名的目录订阅源保持模型名册最新，所以升级之外无需手工维护名册。

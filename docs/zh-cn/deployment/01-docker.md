@@ -19,8 +19,10 @@
 
 FreeLLMAPI 发布单个生产镜像，内含 Express 服务器和构建好的 React 仪表盘：
 
+> 首个版本发布之前，`latest` 还拉不到。请按 [Compose 快速开始](#compose-快速开始) 一节从源码构建。
+
 ```bash
-docker pull ghcr.io/tashfeenahmed/freellmapi:latest   # 或固定到某个发布版本，如 :v1.2.3
+docker pull ghcr.io/librepool/librepool:latest   # 或固定到某个发布版本，如 :v1.2.3
 ```
 
 已发布的标签：`latest`（最新的稳定版本；`v1.2.3-rc1` 这类预发布标签不会移动它）、`main`（默认分支）、`v*.*.*`（git release 标签）和 `sha-<commit>`。镜像是多架构的（`linux/amd64` + `linux/arm64`，所以树莓派也能跑）。
@@ -38,20 +40,20 @@ docker pull ghcr.io/tashfeenahmed/freellmapi:latest   # 或固定到某个发布
 前置条件：Docker、Docker Compose、OpenSSL。macOS/Linux：
 
 ```bash
-git clone https://github.com/tashfeenahmed/freellmapi.git
-cd freellmapi
+git clone https://github.com/librepool/librepool.git
+cd librepool
 
 # 生成用于静态存储密钥的加密密钥
 ENCRYPTION_KEY="$(openssl rand -hex 32)"
 printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$ENCRYPTION_KEY" > .env
 
-docker compose up -d
+docker compose up -d --build
 ```
 
-Windows PowerShell 版本和 curl 一行命令引导见 [docs/zh-cn/install/01-install.md#docker-compose](../install/01-install.md#docker-compose)。然后跟踪日志：
+Windows PowerShell 版本见 [docs/zh-cn/install/01-install.md#docker-compose](../install/01-install.md#docker-compose)。然后跟踪日志：
 
 ```bash
-docker compose logs -f freellmapi
+docker compose logs -f librepool
 ```
 
 在还没有任何仪表盘账户时，每次启动日志都会显示一个一次性的启动代码：
@@ -113,5 +115,5 @@ Dockerfile 和 Compose 文件定义了同一个探针：一条 Node 单行命令
 想分辨自己撞上的是哪种情况，直接问容器本身：
 
 ```bash
-docker compose exec freellmapi node -e "fetch('https://generativelanguage.googleapis.com/').then(r=>console.log('ok',r.status)).catch(e=>console.log('fail',e.cause?.code||e.message))"
+docker compose exec librepool node -e "fetch('https://generativelanguage.googleapis.com/').then(r=>console.log('ok',r.status)).catch(e=>console.log('fail',e.cause?.code||e.message))"
 ```
