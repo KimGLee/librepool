@@ -56,33 +56,23 @@
 
 **Cause:** The GitHub `.exe` is not code-signed. Smart App Control only runs files Microsoft's cloud already trusts or that carry a signature from a trusted certificate authority, and it has no per-app exception.
 
-**Fix:** Install LibrePool from the **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)**: the Store signs its package, so it runs with Smart App Control on, and the Store keeps it updated. Docker Desktop also works (see `install/01-install.md`). Turning Smart App Control off also works, but on some Windows builds it cannot be turned back on without reinstalling Windows.
+**Fix:** Run LibrePool with Docker Desktop instead (see `install/01-install.md`). Turning Smart App Control off also works, but on some Windows builds it cannot be turned back on without reinstalling Windows.
 
-If the Store itself fails to download or install the app (for example "Something went wrong" after resetting the Store cache), install it directly from the [latest release](https://github.com/librepool/freellmapi/releases/latest) instead: `LibrePool-Setup-<version>.exe` (installer) or `LibrePool-<version>-win.zip` (portable; unzip and run `LibrePool.exe`). With Smart App Control off, a SmartScreen "Windows protected your PC" prompt can be passed with **More info → Run anyway** (#2141).
-
-The Store package is built by `npm --prefix desktop run dist:store` on Windows and by the release workflow's "Package Microsoft Store MSIX" step; the `store` job submits it when the `MSSTORE_SUBMIT` repository variable is `draft` or `auto`. Microsoft certifies each Store version, which takes one to three days, so the Store copy can be a release or two behind GitHub. The `store` job does not replace a submission that is still in certification, and the `Microsoft Store catch-up` workflow sends the newest release once the Store is clear (#2103).
+With Smart App Control off, install it from the [latest release](https://github.com/librepool/freellmapi/releases/latest): `LibrePool-Setup-<version>.exe` (installer) or `LibrePool-<version>-win.zip` (portable; unzip and run `LibrePool.exe`). A SmartScreen "Windows protected your PC" prompt can be passed with **More info → Run anyway** (#2141).
 
 ## Windows: Microsoft Defender reports `Trojan:Win32/Wacatac.B!ml`
 
-**Symptom:** After you install or open LibrePool on Windows, Microsoft Defender shows `Trojan:Win32/Wacatac.B!ml` and quarantines `LibrePool.exe`, the Start menu and desktop shortcuts, and the running LibrePool processes. The same detection can appear for the Microsoft Store copy, because the Store package contains the same `LibrePool.exe` (#2179).
+**Symptom:** After you install or open LibrePool on Windows, Microsoft Defender shows `Trojan:Win32/Wacatac.B!ml` and quarantines `LibrePool.exe`, the Start menu and desktop shortcuts, and the running LibrePool processes.
 
 **Cause:** The `!ml` suffix means the detection comes from Defender's machine-learning model, not from a signature for a known threat. These models often flag new, unsigned Electron apps. `LibrePool.exe` is the standard Electron `electron.exe` with our icon and version text added. The GitHub `.exe` is not code-signed, and every release has a new file hash, so each release starts with no reputation.
-
-For v0.16.55 we compared the release files with their sources:
-
-- The installer and the zip on the release page are byte-for-byte the files that the public [GitHub Actions run](https://github.com/tashfeenahmed/freellmapi/actions/runs/46302833938) built from the `v0.16.55` tag.
-- `LibrePool.exe` has the same code as Electron 38.8.6's `electron.exe` from Electron's own release. Only the resource section (icon, version text, asar checksum) is different. The bundled JavaScript matches a build of the tagged source, and the native modules that the app loads match their upstream releases.
-- `LibrePool.exe` in the Store package is the same file as in the GitHub zip (SHA-256 `1cc2975f47ae8fd6086bd3ad46e75c67f0a4d4f70a860d8eea37de4a9fa85536` for v0.16.55).
-
-We report the detection to Microsoft as a false positive. Until Microsoft updates its definitions, the detection can come back.
 
 **Check your download:** Get the SHA-256 of the file that you downloaded and compare it with the **SHA-256 checksums** section on the release page, `SHA256SUMS.txt`, or the value that GitHub records for the release (see also the short [Windows security warnings and download verification](../install/04-windows-warnings.md) guide):
 
 ```powershell
-Get-FileHash .\LibrePool-Setup-0.16.55.exe -Algorithm SHA256
+Get-FileHash .\LibrePool-Setup-<version>.exe -Algorithm SHA256
 ```
 
-The `digest` field of each file in `https://api.github.com/repos/librepool/freellmapi/releases/tags/v0.16.55` must show the same value (for example `sha256:5ac27d3f98c87aa1fbe4a2b87e52ac9e189664ea9b5d0894c4bbd95618f98867` for `LibrePool-Setup-0.16.55.exe`). Change the version in the command and the URL for other releases. If the values are different, do not run the file. Download it again from the [releases page](https://github.com/librepool/freellmapi/releases) only.
+The `digest` field of the file in `https://api.github.com/repos/librepool/librepool/releases/tags/v<version>` must show the same value. If the values are different, do not run the file. Download it again from the [releases page](https://github.com/librepool/freellmapi/releases) only.
 
 **Restore the app (only after the check above):** You need admin rights on the PC.
 

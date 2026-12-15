@@ -20,9 +20,8 @@ The `!ml` ending means the alert came from Defender's machine-learning model, no
 
 - The GitHub Windows builds (`LibrePool-Setup-<version>.exe` and `LibrePool-<version>-win.zip`) are not code-signed yet.
 - Each release creates a new file hash, so Windows treats every new version as unknown.
-- **Why the Microsoft Store copy can also trigger Defender**: the Microsoft Store signs the outer `.msix` package, which lets it pass Smart App Control. It does not add a separate Authenticode signature to the inner `LibrePool.exe` binary. When Defender scans `LibrePool.exe` on disk, its machine-learning model can still flag it.
 
-We are working on Windows code signing for GitHub releases. We cannot promise a date. Until signed builds are live and build reputation with Microsoft, these warnings can appear on new releases.
+Until the builds are signed and have built up reputation with Microsoft, these warnings can appear on new releases.
 
 ## Step 1: Verify the SHA-256 hash
 
@@ -42,12 +41,12 @@ Get-FileHash .\LibrePool-Setup-<version>.exe -Algorithm SHA256
 
 Every official release file is built directly from the tagged source by the public [`desktop-release.yml`](../../../.github/workflows/desktop-release.yml) GitHub Actions workflow.
 
-**If the hash does not match, do not run the file.** Delete it and download it again only from the official [GitHub Releases](https://github.com/librepool/freellmapi/releases) page or the [Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F).
+**If the hash does not match, do not run the file.** Delete it and download it again only from the official [GitHub Releases](https://github.com/librepool/freellmapi/releases) page.
 
 ## Step 2: Run or restore the app (only after the hash matches)
 
 - **SmartScreen prompt**: click **More info**, then click **Run anyway**.
-- **Smart App Control block**: install from the [Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F), or run LibrePool with [Docker Compose](01-install.md#docker-compose).
+- **Smart App Control block**: run LibrePool with [Docker Compose](01-install.md#docker-compose).
 - **Defender quarantined the file (`Wacatac.B!ml`)**:
   1. Open **Windows Security**, then **Virus & threat protection**, then **Protection history**.
   2. Select the quarantined LibrePool item, open **Actions**, and select **Restore**.

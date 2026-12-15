@@ -12,7 +12,7 @@
 
 **修复：** 在 Docker Desktop 上使用 `host.docker.internal`，Linux 上使用 `172.17.0.1` 或宿主机局域网 IP，并确保代理（Clash / v2rayN / sing-box）监听 `0.0.0.0` 而非 `127.0.0.1`。Compose 的 `host-gateway` 映射：`extra_hosts: ["host.docker.internal:host-gateway"]`。
 
-**诊断：** 镜像里没有 `curl`，请用 Node：`docker compose exec freellmapi node -e "fetch('http://host.docker.internal:11434/api/tags').then(r=>console.log('ok',r.status)).catch(e=>console.log('fail',e.cause?.code||e.message))"`。
+**诊断：** 镜像里没有 `curl`，请用 Node：`docker compose exec librepool node -e "fetch('http://host.docker.internal:11434/api/tags').then(r=>console.log('ok',r.status)).catch(e=>console.log('fail',e.cause?.code||e.message))"`。
 
 ## 空链 `400`
 
@@ -54,47 +54,37 @@
 
 ## Windows：「智能应用控制阻止了可能不安全的应用」
 
-**现象：** 在开启了智能应用控制的 Windows 11 上，`FreeLLMAPI-Setup-*.exe` 安装包（或它安装的应用）被拦截，提示「无法验证发布者」，并且没有「仍要运行」按钮（#1933）。
+**现象：** 在开启了智能应用控制的 Windows 11 上，`LibrePool-Setup-*.exe` 安装包（或它安装的应用）被拦截，提示「无法验证发布者」，并且没有「仍要运行」按钮（#1933）。
 
 **原因：** GitHub 上的 `.exe` 没有代码签名。智能应用控制只运行微软云端已经信任的文件，或带有受信任证书颁发机构签名的文件，而且不支持按应用设置例外。
 
-**修复：** 从 **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** 安装 FreeLLMAPI：Store 会为它的包签名，所以开启智能应用控制时也能运行，并且由 Store 保持更新。Docker Desktop 同样可行（参见 `install/01-install.md`）。关闭智能应用控制也能解决，但在某些 Windows 版本上，关闭后不重装 Windows 就无法再打开。
+**修复：** 改用 Docker Desktop 运行（参见 `install/01-install.md`）。关闭智能应用控制也能解决，但在某些 Windows 版本上，关闭后不重装 Windows 就无法再打开。
 
-如果 Store 本身无法下载或安装该应用（例如重置 Store 缓存后出现「出现错误」），请改为直接从[最新发布](https://github.com/tashfeenahmed/freellmapi/releases/latest)安装：`FreeLLMAPI-Setup-<version>.exe`（安装包）或 `FreeLLMAPI-<version>-win.zip`（便携版；解压后运行 `FreeLLMAPI.exe`）。关闭智能应用控制后，SmartScreen 的「Windows 已保护你的电脑」提示可以通过 **更多信息 → 仍要运行** 放行（#2141）。
-
-Store 包在 Windows 上由 `npm --prefix desktop run dist:store` 构建，在发布工作流中由「Package Microsoft Store MSIX」步骤构建；当仓库变量 `MSSTORE_SUBMIT` 为 `draft` 或 `auto` 时，`store` 作业会提交它。微软会对每个 Store 版本做认证，耗时一到三天，所以 Store 上的版本可能比 GitHub 落后一两个发布。`store` 作业不会替换仍在认证中的提交；等 Store 空出来后，`Microsoft Store catch-up` 工作流会发送最新的发布（#2103）。
+关闭智能应用控制后，可以从[最新发布](https://github.com/librepool/librepool/releases/latest)安装：`LibrePool-Setup-<version>.exe`（安装包）或 `LibrePool-<version>-win.zip`（便携版；解压后运行 `LibrePool.exe`）。SmartScreen 的「Windows 已保护你的电脑」提示可以通过 **更多信息 → 仍要运行** 放行（#2141）。
 
 ## Windows：Microsoft Defender 报告 `Trojan:Win32/Wacatac.B!ml`
 
-**现象：** 在 Windows 上安装或打开 FreeLLMAPI 后，Microsoft Defender 报告 `Trojan:Win32/Wacatac.B!ml`，并隔离 `FreeLLMAPI.exe`、开始菜单和桌面快捷方式，以及正在运行的 FreeLLMAPI 进程。Microsoft Store 版本也可能出现同样的检测，因为 Store 包里是同一个 `FreeLLMAPI.exe`（#2179）。
+**现象：** 在 Windows 上安装或打开 LibrePool 后，Microsoft Defender 报告 `Trojan:Win32/Wacatac.B!ml`，并隔离 `LibrePool.exe`、开始菜单和桌面快捷方式，以及正在运行的 LibrePool 进程。
 
-**原因：** 后缀 `!ml` 表示检测来自 Defender 的机器学习模型，而不是匹配到已知威胁的特征码。这类模型经常误报新发布的、未签名的 Electron 应用。`FreeLLMAPI.exe` 就是标准的 Electron `electron.exe`，只加上了我们的图标和版本文字。GitHub 上的 `.exe` 没有代码签名，而且每个发布的文件哈希都是新的，所以每个发布都从零信誉开始。
-
-针对 v0.16.55，我们把发布文件与其来源做了比对：
-
-- 发布页上的安装包和 zip，与公开的 [GitHub Actions 运行](https://github.com/tashfeenahmed/freellmapi/actions/runs/46302833938)从 `v0.16.55` 标签构建出的文件逐字节一致。
-- `FreeLLMAPI.exe` 的代码与 Electron 官方发布中 Electron 38.8.6 的 `electron.exe` 相同，只有资源段（图标、版本文字、asar 校验和）不同。打包的 JavaScript 与对应标签源码的构建结果一致，应用加载的原生模块也与其上游发布一致。
-- Store 包中的 `FreeLLMAPI.exe` 与 GitHub zip 中的是同一个文件（v0.16.55 的 SHA-256 为 `1cc2975f47ae8fd6086bd3ad46e75c67f0a4d4f70a860d8eea37de4a9fa85536`）。
-
-我们已把该检测作为误报报告给微软。在微软更新其定义之前，检测可能还会再次出现。
+**原因：** 后缀 `!ml` 表示检测来自 Defender 的机器学习模型，而不是匹配到已知威胁的特征码。这类模型经常误报新发布的、未签名的 Electron 应用。`LibrePool.exe` 就是标准的 Electron `electron.exe`，只加上了我们的图标和版本文字。GitHub 上的 `.exe` 没有代码签名，而且每个发布的文件哈希都是新的，所以每个发布都从零信誉开始。
 
 **校验你的下载：** 计算你下载的文件的 SHA-256，并与发布页上的 **SHA-256 checksums** 小节、`SHA256SUMS.txt` 或 GitHub 为该发布记录的值比对（另见简短的 [Windows 安全警告与下载校验](../install/04-windows-warnings.md) 指南）：
 
 ```powershell
-Get-FileHash .\FreeLLMAPI-Setup-0.16.55.exe -Algorithm SHA256
+Get-FileHash .\LibrePool-Setup-<version>.exe -Algorithm SHA256
 ```
 
-`https://api.github.com/repos/tashfeenahmed/freellmapi/releases/tags/v0.16.55` 中每个文件的 `digest` 字段必须显示相同的值（例如 `FreeLLMAPI-Setup-0.16.55.exe` 为 `sha256:5ac27d3f98c87aa1fbe4a2b87e52ac9e189664ea9b5d0894c4bbd95618f98867`）。其他发布请替换命令和 URL 中的版本号。如果值不一致，请勿运行该文件，只从[发布页](https://github.com/tashfeenahmed/freellmapi/releases)重新下载。
+`https://api.github.com/repos/librepool/librepool/releases/tags/v<version>` 中该文件的 `digest` 字段必须显示相同的值。如果值不一致，请勿运行该文件，只从[发布页](https://github.com/librepool/librepool/releases)重新下载。
 
 **恢复应用（仅在完成上述校验之后）：** 你需要这台电脑的管理员权限。
 
 1. 打开 **Windows 安全中心** → **病毒和威胁防护** → **保护历史记录**。
-2. 选中被隔离的 `FreeLLMAPI.exe` 条目，然后 **操作** → **还原**。
+2. 选中被隔离的 `LibrePool.exe` 条目，然后 **操作** → **还原**。
 3. Defender 随后会为同一文件显示一个新的 **发现威胁 - 需要执行操作** 条目。选中它并选择 **在设备上允许**。
 
 逐个还原每个被隔离的条目（应用和快捷方式）。如果 Defender 直接删除了文件而不是隔离，请重新安装应用后再允许它。详情见微软的[保护历史记录](https://support.microsoft.com/windows/protection-history-f1e5fd95-09b4-46d1-b8c7-1059a1e09708)页面。保护历史记录只保留两周内的事件。
 
-**帮助我们：** 如果你遇到了这个检测，请在 issue 中附上 Defender 的检测名称、Defender 定义版本和 FreeLLMAPI 版本。这有助于向微软报告。
+**帮助我们：** 如果你遇到了这个检测，请在 issue 中附上 Defender 的检测名称、Defender 定义版本和 LibrePool 版本。这有助于向微软报告。
 
 ## 更新检查显示无更新 / 未签名构建无法自动更新
 
