@@ -6,11 +6,13 @@ page is written for AlmaLinux 9 with Centmin Mod's Nginx; step 5 and the
 renewal check in step 6 are Centmin-specific. For hosted options see
 [hosting-options.md](hosting-options.md).
 
-Status: steps 1 to 7 were run on a real AlmaLinux 9.9 server with Centmin Mod
-on 2026-12-16. Step 8 was not, and the backup commands it points to have not
-been run yet. Of the checks under "Verification" in
-[key-rotation.md](key-rotation.md), 1, 3 and 4 passed; 2 (needs a license
-key) was not run.
+Status: steps 1 to 6 were run on a real AlmaLinux 9.9 server with Centmin Mod
+on 2026-12-16. Step 7 ran there in an earlier form that deployed code by
+itself; the script below (seed only from cron, code deployed by hand) has been
+tested against a local stand-in repository, not on the server. Step 8 was not
+run, and neither were the backup commands it points to. Of the checks under
+"Verification" in [key-rotation.md](key-rotation.md), 1, 3 and 4 passed; 2
+(needs a license key) was not run.
 
 ## Before you start
 
@@ -57,7 +59,8 @@ install -d -o librepool-catalog -g librepool-catalog -m 0700 /var/lib/librepool-
 ## 2. Code
 
 Root owns the code, so the service cannot change the files it runs. Do not
-edit files in `/opt/librepool`: the update script in step 7 resets them.
+edit files in `/opt/librepool`: the cron job in step 7 replaces the seed file
+and a deploy resets everything else.
 
 ```sh
 umask 022
@@ -199,38 +202,78 @@ into the project's releases needs the owner's go-ahead (rule 3 there).
 
 ## 7. Keep it current
 
-The daily catalog updates land in `catalog/data/seed-catalog.json` on `main`.
-The server re-reads that file when it changes, so pulling is enough for them.
-Any other change under `catalog/` also needs `npm ci` and a restart, and this
-script does both. It compares against the last deploy that fully succeeded, so
-if `npm ci` or the restart fails, the next run tries again. The server signs
-whatever `main` holds, so a signature means "merged to `main`", nothing more.
+The daily catalog updates land in `catalog/data/seed-catalog.json` on `main`,
+and the server re-reads that file when it changes. So the cron job below copies
+that one file and does nothing else: no install, no restart. Everything else
+(code, the lockfile) waits until you deploy a commit by hand. The service runs
+next to the signing key, so a merge to `main` must not be able to change what
+runs there by itself: an attacker would also need your server login. The seed
+is still trusted data, so a signature means "merged to `main`", nothing more.
+
+To deploy code, review the merged change on GitHub first. Then run
+`librepool-catalog-update deploy` on the server to list what is waiting, and
+`librepool-catalog-update deploy <commit>` with the commit hash you reviewed.
+That deploys exactly that commit of `main` (not whatever is newest), installs
+the dependencies, restarts the service and leaves the seed at the newest one.
+The commit must be among the last 100 of `main`. A rollback is the same command
+with an older commit. If a deploy fails, nothing retries it: fix the cause and
+run the same command again. If a change alters the seed format, deploy it
+before the next daily seed lands.
+
 Save the script as `/usr/local/sbin/librepool-catalog-update` and run `chmod 755`
 on it:
 
 ```sh
 #!/bin/sh
-# Fetch the latest catalog. Restart only when something besides the daily seed changed
-# since the last deploy that fully succeeded (the first run always deploys).
+# Keeps the catalog server current.
+#   librepool-catalog-update                   (from cron) copy the daily seed file, nothing else
+#   librepool-catalog-update deploy            list the changes waiting on main
+#   librepool-catalog-update deploy <commit>   deploy that reviewed commit of main
 set -eu
 umask 022
 # Use the service's Node, not whatever cron would find.
 PATH=/opt/node24/bin:$PATH
 export PATH
 repo=/opt/librepool
-state="$repo/.git/deployed"
-git -C "$repo" fetch --quiet --depth 1 origin main
-git -C "$repo" reset --quiet --hard FETCH_HEAD
-head=$(git -C "$repo" rev-parse HEAD)
-last=$(cat "$state" 2>/dev/null || true)
-if [ -z "$last" ] || ! git -C "$repo" diff --quiet "$last" "$head" -- catalog ':!catalog/data/seed-catalog.json' 2>/dev/null; then
-  # A failed npm ci can leave node_modules broken even if main later reverts the commit.
-  # Forget the last deploy until this one succeeds, so the next run starts again.
-  rm -f "$state"
-  (cd "$repo/catalog" && npm ci --omit=dev --ignore-scripts --silent)
-  systemctl restart librepool-catalog
-fi
-echo "$head" > "$state"
+seed=catalog/data/seed-catalog.json
+
+# Put the seed of commit $1 in place. A rename, so the server never reads half a file.
+copy_seed() {
+  trap 'rm -f "$repo/$seed.new"' EXIT
+  git -C "$repo" show "$1:$seed" > "$repo/$seed.new"
+  if cmp -s "$repo/$seed.new" "$repo/$seed"; then rm -f "$repo/$seed.new"; else mv "$repo/$seed.new" "$repo/$seed"; fi
+}
+
+case "${1:-}" in
+  "")
+    git -C "$repo" fetch --quiet --depth 1 origin main
+    copy_seed FETCH_HEAD
+    ;;
+  deploy)
+    git -C "$repo" fetch --quiet --depth 100 origin main
+    tip=$(git -C "$repo" rev-parse FETCH_HEAD)
+    commit=${2:-}
+    if [ -z "$commit" ]; then
+      echo "deployed $(git -C "$repo" rev-parse --short HEAD); main is at $(git -C "$repo" rev-parse --short "$tip"). Waiting, besides the seed:"
+      git -C "$repo" diff --stat=120 HEAD "$tip" -- catalog ":!$seed"
+      echo "To deploy a commit you have reviewed: $0 deploy <commit>"
+      exit 0
+    fi
+    case "$commit" in *[!0-9a-f]*) echo "not a commit hash: $commit" >&2; exit 2;; esac
+    [ "${#commit}" -ge 7 ] || { echo "not a commit hash: $commit" >&2; exit 2; }
+    git -C "$repo" merge-base --is-ancestor "$commit" "$tip" 2>/dev/null ||
+      { echo "$commit is not one of the last 100 commits of main" >&2; exit 2; }
+    git -C "$repo" reset --quiet --hard "$commit"
+    copy_seed "$tip"
+    (cd "$repo/catalog" && npm ci --omit=dev --ignore-scripts --silent)
+    systemctl restart librepool-catalog
+    echo "deployed $(git -C "$repo" rev-parse --short HEAD)"
+    ;;
+  *)
+    echo "usage: $0 [deploy [<commit>]]" >&2
+    exit 2
+    ;;
+esac
 ```
 
 Save this as `/etc/cron.d/librepool-catalog` (four runs a day):
