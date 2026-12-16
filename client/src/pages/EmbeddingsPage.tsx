@@ -215,10 +215,17 @@ export default function EmbeddingsPage() {
 
   const deleteCustom = useMutation({
     mutationFn: (id: number) => apiFetch(`/api/embeddings/custom/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['embeddings'] })
-      queryClient.invalidateQueries({ queryKey: ['embeddings', 'usage'] })
+    onSuccess: async () => {
       setLocalFamilies(null)
+      void queryClient.invalidateQueries({ queryKey: ['embeddings', 'usage'] })
+      await queryClient.invalidateQueries({ queryKey: ['embeddings'], exact: true })
+      const refreshed = queryClient.getQueryData<EmbeddingsData>(['embeddings'])
+      if (refreshed) {
+        // Removing one provider does not necessarily remove its family.
+        setLocalDefault(current =>
+          refreshed.families.some(f => f.family === current) ? current : null,
+        )
+      }
     },
   })
 
@@ -384,7 +391,7 @@ export default function EmbeddingsPage() {
         <FloatingBar show={hasChanges}>
           <span className="text-xs text-muted-foreground">{t('embeddings.unsavedChanges')}</span>
           <Button variant="outline" size="sm" onClick={discard}>{t('common.discard')}</Button>
-          <Button size="sm" onClick={handleSave} disabled={saveMutation.isPending}>
+          <Button size="sm" onClick={handleSave} disabled={!hasChanges || deleteCustom.isPending || saveMutation.isPending}>
             {saveMutation.isPending ? t('embeddings.savingChanges') : t('embeddings.saveChanges')}
           </Button>
         </FloatingBar>
