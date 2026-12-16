@@ -65,7 +65,7 @@ interface Catalog {
 
 ```typescript
 const PINNED_CATALOG_PUBKEY = `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAq9yv4+3EeyMHKsfVYBhkcz1lYgIXSUeHNnN6tNgYX3k=
+MCowBQYDK2VwAyEAy4qSqqdeS3wbc610dXAglSiH3pc1MiVu2qNL8PW+2Jg=
 -----END PUBLIC KEY-----`;
 
 // 抓取
