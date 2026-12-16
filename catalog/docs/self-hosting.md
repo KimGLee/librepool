@@ -100,10 +100,10 @@ free feed works. The service listens on loopback only; Nginx is the only way in.
    (orange cloud) record needs its Cloudflare DNS-API validation instead.
 2. Create the site the way you created your others, but do not install
    WordPress: `nv -d api.librepool.com -s lelived`. Centmin needs
-   `LETSENCRYPT_DETECT='y'` in `/etc/centminmod/custom_config.inc` first. Its
-   documentation lists the bare and `www.` names as needing DNS records, so if
-   the certificate request fails on `www.api.librepool.com`, add a DNS-only
-   record for it too.
+   `LETSENCRYPT_DETECT='y'` in `/etc/centminmod/custom_config.inc` first. The
+   certificate covers `api.librepool.com` only, so no `www.` record is needed.
+   `nv` restarts Nginx, which interrupts every site on the server for a moment:
+   run it at a quiet time, after backing up `/usr/local/nginx/conf`.
 3. Edit `/usr/local/nginx/conf/conf.d/api.librepool.com.ssl.conf`. Keep the
    `listen`, `server_name`, `ssl_*` and log lines. Remove the generated
    `location` blocks and the `include` lines for PHP, static files and
@@ -147,23 +147,29 @@ the router pins this key. Pinning needs the owner's go-ahead (rule 3 there).
 The daily catalog updates land in `catalog/data/seed-catalog.json` on `main`.
 The server re-reads that file when it changes, so pulling is enough for them.
 Any other change under `catalog/` also needs `npm ci` and a restart, and this
-script does both. The server signs whatever `main` holds, so a signature means
-"merged to `main`", nothing more. Save the script as
-`/usr/local/sbin/librepool-catalog-update` and run `chmod 755` on it:
+script does both. It compares against the last deploy that fully succeeded, so
+if `npm ci` or the restart fails, the next run tries again. The server signs
+whatever `main` holds, so a signature means "merged to `main`", nothing more.
+Save the script as `/usr/local/sbin/librepool-catalog-update` and run `chmod 755`
+on it:
 
 ```sh
 #!/bin/sh
-# Fetch the latest catalog. Restart only when something besides the daily seed changed.
+# Fetch the latest catalog. Restart only when something besides the daily seed changed
+# since the last deploy that fully succeeded (the first run always deploys).
 set -eu
 umask 022
 repo=/opt/librepool
-before=$(git -C "$repo" rev-parse HEAD)
+state="$repo/.git/deployed"
 git -C "$repo" fetch --quiet --depth 1 origin main
 git -C "$repo" reset --quiet --hard FETCH_HEAD
-if ! git -C "$repo" diff --quiet "$before" HEAD -- catalog ':!catalog/data/seed-catalog.json'; then
+head=$(git -C "$repo" rev-parse HEAD)
+last=$(cat "$state" 2>/dev/null || true)
+if [ -z "$last" ] || ! git -C "$repo" diff --quiet "$last" "$head" -- catalog ':!catalog/data/seed-catalog.json' 2>/dev/null; then
   (cd "$repo/catalog" && npm ci --omit=dev --ignore-scripts --silent)
   systemctl restart librepool-catalog
 fi
+echo "$head" > "$state"
 ```
 
 Save this as `/etc/cron.d/librepool-catalog` (four runs a day):
