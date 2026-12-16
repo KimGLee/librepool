@@ -223,6 +223,9 @@ git -C "$repo" reset --quiet --hard FETCH_HEAD
 head=$(git -C "$repo" rev-parse HEAD)
 last=$(cat "$state" 2>/dev/null || true)
 if [ -z "$last" ] || ! git -C "$repo" diff --quiet "$last" "$head" -- catalog ':!catalog/data/seed-catalog.json' 2>/dev/null; then
+  # A failed npm ci can leave node_modules broken even if main later reverts the commit.
+  # Forget the last deploy until this one succeeds, so the next run starts again.
+  rm -f "$state"
   (cd "$repo/catalog" && npm ci --omit=dev --ignore-scripts --silent)
   systemctl restart librepool-catalog
 fi
