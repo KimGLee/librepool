@@ -45,11 +45,13 @@ const MEDIA_MODALITIES = new Set(['image', 'audio']);
 
 const DEFAULT_BASE_URL = 'https://api.librepool.com';
 
-// The Ed25519 public key the production catalog is signed with. The private
-// half was generated on the catalog host and has never left it. Self-hosters
-// running their own catalog server can override both via env.
-const PINNED_CATALOG_PUBKEY = `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAbBDBPDq2VbDqTXylUtFrfmk0l3BaV1vanAD4dEmLzSg=
+// The Ed25519 public key the production catalog is signed with (fingerprint
+// e25af001a9f98a27). The private half was generated on the catalog host, not in
+// this repo (catalog/docs/key-rotation.md). Self-hosters running their own
+// catalog server can override the URL and this key via CATALOG_BASE_URL and
+// CATALOG_PUBKEY.
+export const PINNED_CATALOG_PUBKEY = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAy4qSqqdeS3wbc610dXAglSiH3pc1MiVu2qNL8PW+2Jg=
 -----END PUBLIC KEY-----
 `;
 

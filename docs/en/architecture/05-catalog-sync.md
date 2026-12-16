@@ -63,7 +63,7 @@ interface Catalog {
 
 ```typescript
 const PINNED_CATALOG_PUBKEY = `-----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAbBDBPDq2VbDqTXylUtFrfmk0l3BaV1vanAD4dEmLzSg=
+MCowBQYDK2VwAyEAy4qSqqdeS3wbc610dXAglSiH3pc1MiVu2qNL8PW+2Jg=
 -----END PUBLIC KEY-----`;
 
 // Fetch

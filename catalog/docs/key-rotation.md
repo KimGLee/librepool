@@ -14,17 +14,17 @@ emergency procedure for a compromised key.
    git-ignored (`.gitignore: catalog/dev-keys/` — verify it stays that
    way; `git check-ignore -v catalog/dev-keys/signing-private.pem`
    must match). A dev key is generated on a dev machine, has been
-   copied around, and its public half is already pinned in the fork
-   today — treat it as public knowledge.
+   copied around, and its public half was pinned in the fork until the
+   production key replaced it (2026-12-16) — treat it as public knowledge.
 2. **A production keypair is generated ON the feed host** (or in the
    host's secret store), never on a dev machine, never in this repo,
    never pasted into chat, email, or a ticket. The private key leaves
    the host never.
-3. **No production key exists yet.** Do not "rotate" to anything until
-   Alex / the host operator generates the first production keypair.
-   `PINNED_CATALOG_PUBKEY` in the router still holds the dev key from
-   rule 1, not a production key — replacing it is an Alex/host step,
-   not something any agent does unilaterally.
+3. **The production key is pinned.** It was generated on the feed host
+   on 2026-12-16 (fingerprint `e25af001a9f98a27`) and is
+   `PINNED_CATALOG_PUBKEY` in the router. Do not "rotate" to anything
+   else until Alex / the host operator decides to — changing the pin is
+   an Alex/host step, not something any agent does unilaterally.
 4. Never put a real key value in code, config, docs, or reports. The
    only place a production private key lives is the host secret store;
    the only place a production public key lives is the pinned constant
