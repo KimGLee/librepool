@@ -31,11 +31,12 @@ hosting options).
 - Ed25519 keypair. The production public key (generated on the feed host,
   fingerprint `e25af001a9f98a27`) is pinned in the router as
   `PINNED_CATALOG_PUBKEY` (`server/src/services/catalog-sync.ts`).
-- **Private keys live on the feed host only.** For local dev the key is
+- **Private keys live on the feed host.** For local dev the key is
   `catalog/dev-keys/signing-private.pem` — that directory is git-ignored and
   must NEVER be committed. Production keys come from the host's secret store
   via `CATALOG_SIGNING_PRIVATE_KEY_PEM` (inline PEM, `\n` escapes) or
-  `CATALOG_SIGNING_KEY_PATH`.
+  `CATALOG_SIGNING_KEY_PATH`. The one allowed copy elsewhere is an
+  encrypted backup the owner keeps (`catalog/docs/key-rotation.md`).
 - Generate a new pair: `node scripts/generate-keypair.ts` (writes to
   `dev-keys/`; prints the public PEM to paste into the router). It refuses
   to overwrite existing key files without `--force` and prints the key

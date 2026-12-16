@@ -75,7 +75,7 @@ const bytes = Buffer.from(await res.arrayBuffer());
 const verified = crypto.verify(null, bytes, catalogPublicKey(), Buffer.from(signature, 'base64'));
 ```
 
-- **钉死公钥**：私钥半边从未离开目录主机。
+- **钉死公钥**：私钥半边在目录主机上生成并留在那里，只有一份由所有者保管的加密备份例外。
 - **自托管目录覆盖**：`CATALOG_BASE_URL`、`CATALOG_PUBKEY` 环境变量。
 - **防篡改**：未签名或被改的直接丢弃。被攻陷的 CDN / MITM 无法注入模型或 quirks。
 

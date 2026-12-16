@@ -281,6 +281,9 @@ backups/PITR apply to its managed Postgres, not to your disk).
 server (e.g. Node service behind Caddy/Nginx, static site from the same
 box or a second vhost). One box, one bill.
 
+**Already have a Linux server with Nginx?** [self-hosting.md](self-hosting.md)
+has the steps; they work on any server with systemd.
+
 **Cost — [secondary, Oct 2026 for prices; availability verified on the
 live page in this pass]:**
 

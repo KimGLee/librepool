@@ -73,7 +73,7 @@ const bytes = Buffer.from(await res.arrayBuffer());
 const verified = crypto.verify(null, bytes, catalogPublicKey(), Buffer.from(signature, 'base64'));
 ```
 
-- **Pinned key**: private half never left catalog host.
+- **Pinned key**: the private half is generated on the catalog host and stays there, apart from one encrypted backup the owner keeps.
 - **Self-hosted catalog override**: `CATALOG_BASE_URL`, `CATALOG_PUBKEY` env vars.
 - **Tamper-proof**: anything unsigned or modified is discarded. Compromised CDN / MITM cannot inject models or quirks.
 
