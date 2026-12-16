@@ -108,16 +108,18 @@ If gpg complains about the agent or the terminal, run
 - If the backup file and its passphrase may both have been exposed,
   treat the key as leaked: see "Emergency rotation".
 
-To restore on a rebuilt host, put the file on the host and run:
+To restore on a rebuilt host, put the backup at `"$key.gpg"` (the name
+it had when you made it) and run:
 
 ```bash
-(umask 077; gpg --pinentry-mode loopback --decrypt signing-private.pem.gpg > "$key")
+key=/path/to/signing-private.pem
+(umask 077; gpg --pinentry-mode loopback --decrypt "$key.gpg" > "$key")
 openssl pkey -in "$key" -pubout
 ```
 
 The printed public key must equal `PINNED_CATALOG_PUBKEY`. Give the file
 to the service account (mode 0600), restart the feed service and delete
-the copy of the backup from the host.
+the copy of the backup from the host (`rm "$key.gpg"`).
 
 ## Rotation flow (planned rotation)
 
