@@ -4,7 +4,9 @@
  * The router verifies `x-catalog-signature` (base64 Ed25519 over the exact
  * response bytes) against the pinned public key in
  * server/src/services/catalog-sync.ts. The private key lives on the feed host
- * only: locally it is catalog/dev-keys/signing-private.pem (git-ignored, see
+ * (one encrypted backup is the only other copy allowed, see
+ * catalog/docs/key-rotation.md): locally it is
+ * catalog/dev-keys/signing-private.pem (git-ignored, see
  * catalog/README.md); in production it comes from the host's secret store via
  * CATALOG_SIGNING_PRIVATE_KEY_PEM or CATALOG_SIGNING_KEY_PATH.
  */

@@ -7,8 +7,9 @@ renewal check in step 6 are Centmin-specific. For hosted options see
 [hosting-options.md](hosting-options.md).
 
 Status: steps 1 to 7 were run on a real AlmaLinux 9.9 server with Centmin Mod
-on 2026-12-16. Step 8 (key backup) was not. Of the checks under "Verification"
-in [key-rotation.md](key-rotation.md), 1, 3 and 4 passed; 2 (needs a license
+on 2026-12-16. Step 8 was not, and the backup commands it points to have not
+been run yet. Of the checks under "Verification" in
+[key-rotation.md](key-rotation.md), 1, 3 and 4 passed; 2 (needs a license
 key) was not run.
 
 ## Before you start
@@ -252,9 +253,11 @@ installed copy until it is updated.
   WordPress site cannot read it. If someone gets root on the server, treat the
   key as leaked and follow "Emergency rotation" in
   [key-rotation.md](key-rotation.md).
-- Back up `/var/lib/librepool-catalog/keys` off the server, encrypted. That is a
-  deliberate exception to rule 2 in [key-rotation.md](key-rotation.md) ("the
-  private key leaves the host never"): it protects against losing the server,
-  at the price of one more copy to guard. Skip it if you keep rule 2.
+- Make the one encrypted off-server copy that rule 2 in
+  [key-rotation.md](key-rotation.md) allows. Do it yourself, in your own
+  terminal: gpg asks for a passphrase, and that passphrase must never be given
+  to an agent or typed into a chat. The commands, the passphrase rules and the
+  restore are under "Backing up the key" there. This server's key file is
+  `/var/lib/librepool-catalog/keys/signing-private.pem`.
 - The license database (`licenses.db`) matters once Stripe is configured; see
   [license-store.md](license-store.md) for backing it up.

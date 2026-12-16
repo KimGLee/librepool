@@ -18,17 +18,20 @@ emergency procedure for a compromised key.
    production key replaced it (2026-12-16) — treat it as public knowledge.
 2. **A production keypair is generated ON the feed host** (or in the
    host's secret store), never on a dev machine, never in this repo,
-   never pasted into chat, email, or a ticket. The private key leaves
-   the host never.
+   never pasted into chat, email, or a ticket. The plaintext private key
+   never leaves the host. The one exception is a single encrypted backup
+   of the key file, made as described in "Backing up the key" and kept
+   where only the owner can reach it.
 3. **The production key is pinned.** It was generated on the feed host
    on 2026-12-16 (fingerprint `e25af001a9f98a27`) and is
    `PINNED_CATALOG_PUBKEY` in the router. Do not "rotate" to anything
    else until Alex / the host operator decides to — changing the pin is
    an Alex/host step, not something any agent does unilaterally.
 4. Never put a real key value in code, config, docs, or reports. The
-   only place a production private key lives is the host secret store;
-   the only place a production public key lives is the pinned constant
-   (and the `CATALOG_PUBKEY` override when testing).
+   only places a production private key lives are the host secret store
+   and the one encrypted backup rule 2 allows; the only place a
+   production public key lives is the pinned constant (and the
+   `CATALOG_PUBKEY` override when testing).
 5. Keep the old private key until the rotation is verified end to end.
    Destroying it early turns a bad deploy into an outage with no
    rollback.
@@ -70,6 +73,52 @@ The feed service logs the signing public key (and therefore its
 fingerprint, via `keyFingerprint()`) at startup — that is the value to
 compare against the router's pin.
 
+## Backing up the key
+
+The pin cannot be revoked without an app update, so losing the only copy
+of the private key forces a rotation: a new key and a new release, and
+every installed copy stays on the old pin until it updates. Rule 2
+therefore allows exactly one encrypted copy off the host.
+
+The owner makes it, in their own terminal. The commands ask for a
+passphrase, and nobody else (no agent, no script) types or sees it. The
+passphrase is random, at least 20 characters, made by the owner's
+password manager and kept only there: never on the host, and never in
+chat, email, a ticket or a command line. Back up only the private key
+file (the one `CATALOG_SIGNING_KEY_PATH` points at); the public key can
+be derived from it. On the host, as root:
+
+```bash
+key=/path/to/signing-private.pem
+gpg --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+    --s2k-digest-algo SHA512 --s2k-count 65011712 --output "$key.gpg" "$key"
+# Type the passphrase again: this must print "backup matches".
+gpg --pinentry-mode loopback --decrypt "$key.gpg" | cmp - "$key" && echo "backup matches"
+```
+
+If gpg complains about the agent or the terminal, run
+`export GPG_TTY=$(tty)` and repeat. Only after the check prints
+"backup matches":
+
+- Copy `"$key.gpg"` to storage only the owner controls (their own
+  computer, a private drive), then delete it from the host with
+  `rm "$key.gpg"`. Never put it in the repo, chat, email or a ticket.
+- Keep exactly one backup. When the key is rotated (step 6 below),
+  delete the old one and make a new one.
+- If the backup file and its passphrase may both have been exposed,
+  treat the key as leaked: see "Emergency rotation".
+
+To restore on a rebuilt host, put the file on the host and run:
+
+```bash
+(umask 077; gpg --pinentry-mode loopback --decrypt signing-private.pem.gpg > "$key")
+openssl pkey -in "$key" -pubout
+```
+
+The printed public key must equal `PINNED_CATALOG_PUBKEY`. Give the file
+to the service account (mode 0600), restart the feed service and delete
+the copy of the backup from the host.
+
 ## Rotation flow (planned rotation)
 
 There is no overlap window in the protocol: the router trusts exactly
@@ -105,8 +154,9 @@ until the last step.
 5. **Verify a live round-trip** (see below). All three checks must pass
    before the old key is retired.
 6. **Retire the old key.** Only after step 5 passes: remove the old
-   private key from the host secret store, remove any `CATALOG_PUBKEY`
-   override that still points at the old key, and record the rotation
+   private key from the host secret store, delete its encrypted backup
+   (and back up the new key), remove any `CATALOG_PUBKEY` override that
+   still points at the old key, and record the rotation
    (date, old fingerprint → new fingerprint) in the ops notes. The old
    public key can stay in git history — it is public — but it must not
    remain pinned or configured anywhere live.
@@ -144,16 +194,16 @@ If a production private key is suspected leaked:
    the new pin as fast as the pipeline allows (same steps 2–4 above,
    compressed — accept the verification gap; a leaked key is worse).
 3. Verify the round-trip (step 5 above).
-4. Retire the old key everywhere and treat every catalog payload signed
-   with it after the compromise window as untrusted (routers already
-   reject them once the pin moves).
+4. Retire the old key everywhere, its encrypted backup included, and
+   treat every catalog payload signed with it after the compromise
+   window as untrusted (routers already reject them once the pin moves).
 5. Investigate the leak: how the key left the host, what else was
    exposed, and whether the host itself needs rebuilding before it is
    trusted with the next key.
 
 There is no way to revoke a single Ed25519 key without rotating the
-pin — the pin IS the trust root. That is why the private key never
-leaves the host in the first place.
+pin — the pin IS the trust root. That is why the plaintext private key
+never leaves the host.
 
 ## What agents must not do
 
@@ -164,3 +214,6 @@ leaves the host in the first place.
 - Do not commit `catalog/dev-keys/` or any `*.pem` (verify with
   `git status --short` after any key work — nothing under `dev-keys/`
   may ever appear).
+- Do not make, copy or restore the key backup, and do not ask for or
+  handle its passphrase ("Backing up the key"). The owner does that in
+  their own terminal.
