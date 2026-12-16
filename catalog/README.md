@@ -28,8 +28,9 @@ hosting options).
 
 ## Signing
 
-- Fresh Ed25519 keypair, generated for LibrePool. The public key is pinned in
-  the router as `PINNED_CATALOG_PUBKEY` (`server/src/services/catalog-sync.ts`).
+- Ed25519 keypair. The production public key (generated on the feed host,
+  fingerprint `e25af001a9f98a27`) is pinned in the router as
+  `PINNED_CATALOG_PUBKEY` (`server/src/services/catalog-sync.ts`).
 - **Private keys live on the feed host only.** For local dev the key is
   `catalog/dev-keys/signing-private.pem` — that directory is git-ignored and
   must NEVER be committed. Production keys come from the host's secret store
@@ -42,7 +43,7 @@ hosting options).
 - Full rotation flow (generate on the host → set env → update the router
   pin → deploy feed → deploy router → live round-trip verify → retire the
   old key): `catalog/docs/key-rotation.md`. The dev keypair in `dev-keys/`
-  must NEVER be used in production; no production keypair exists yet.
+  must NEVER be used in production.
 - Sign a document offline: `node scripts/sign-catalog.ts --in catalog.json [--out signed.json]`.
 - The live service signs the exact bytes it serves, at request time.
 
@@ -327,11 +328,6 @@ node --test src/*.test.ts        # 137 tests: signing, snapshot, ranking, licens
 
 ## What remains (not done here)
 
-- Deploy the feed service: hosting choice (options + trade-offs in
-  `catalog/docs/hosting-options.md` — no pick made), domain purchase
-  (librepool.com / librepool.ai checked available, nothing bought), TLS,
-  real Ed25519 keys on the host (flow in `catalog/docs/key-rotation.md` —
-  the dev keypair in `dev-keys/` must never be used in production).
 - Live Stripe end-to-end: Stripe account + $19/yr price + webhook secret +
   Resend key + verified sender; run a test-mode Checkout → webhook →
   email delivery.
