@@ -2,24 +2,49 @@
 
 The catalog server is one Node process. It listens on `127.0.0.1:8080`, and
 Nginx adds HTTPS, a rate limit and a request-size cap in front of it. This
-page is written for AlmaLinux 9 with Centmin Mod's Nginx; only step 5 is
-Centmin-specific. For hosted options see [hosting-options.md](hosting-options.md).
+page is written for AlmaLinux 9 with Centmin Mod's Nginx; step 5 and the
+renewal check in step 6 are Centmin-specific. For hosted options see
+[hosting-options.md](hosting-options.md).
 
-Status: the clone, install, key generation, start-up and checks were run on a
-fresh clone with a throwaway key, and so was the update script in step 7. The
-systemd unit, the Nginx block and the Centmin commands follow those tools'
-documentation and have not been run on a real server yet. Fix this page after
-the first deployment.
+Status: steps 1 to 7 were run on a real AlmaLinux 9.9 server with Centmin Mod
+on 2026-12-16. Step 8 (key backup) was not. Of the checks under "Verification"
+in [key-rotation.md](key-rotation.md), 1, 3 and 4 passed; 2 (needs a license
+key) was not run.
 
 ## Before you start
 
 - Root access, `systemd`, `git` and Nginx.
-- Node.js `>=22.18 <25`, installed for all users. `command -v node` must print
-  a path like `/usr/bin/node`. A Node under `/root` or `/home` (nvm) cannot be
-  used by the service account. If the path differs, change `ExecStart` below.
+- Node.js `>=22.18 <25` that the service account can run. A Node under `/root`
+  or `/home` (nvm) cannot be used. `/usr/bin/node --version` shows what the
+  system has. If that is in range, use `/usr/bin/node` wherever this page says
+  `/opt/node24/bin/node` and leave out the `PATH` lines in steps 2 and 7. If it
+  is too old and something else on the server uses it, do not upgrade it;
+  install a private copy as below.
 - Nothing already listening on port 8080: `ss -ltn | grep -w 8080` prints
   nothing. If it does, add `Environment=CATALOG_PORT=<port>` to the unit and
   use the same port in `proxy_pass`.
+
+### A private Node 24
+
+```sh
+(
+  set -eu
+  cd "$(mktemp -d)"
+  base=https://nodejs.org/dist/latest-v24.x
+  curl -fsSLO "$base/SHASUMS256.txt.asc"
+  curl -fsSLo node-keys.kbx https://github.com/nodejs/release-keys/raw/HEAD/gpg/pubring.kbx
+  gpgv --keyring "$PWD/node-keys.kbx" --output SHASUMS256.txt SHASUMS256.txt.asc
+  file=$(awk '$2 ~ /^node-v24\.[0-9.]+-linux-x64\.tar\.xz$/ {print $2}' SHASUMS256.txt)
+  curl -fsSLO "$base/$file"
+  grep -F "  $file" SHASUMS256.txt | sha256sum -c -
+  tar -xJf "$file" -C /opt --no-same-owner
+  ln -sfn "/opt/${file%.tar.xz}" /opt/node24
+)
+```
+
+`gpgv` must say `Good signature`; its warning about "not a detached signature"
+is expected here. `dnf` does not update this copy. To take a Node security
+release, run the block again and restart the service.
 
 ## 1. Service account and data folder
 
@@ -36,7 +61,7 @@ edit files in `/opt/librepool`: the update script in step 7 resets them.
 ```sh
 umask 022
 git clone --depth 1 https://github.com/librepool/librepool.git /opt/librepool
-cd /opt/librepool/catalog && npm ci --omit=dev --ignore-scripts
+cd /opt/librepool/catalog && PATH=/opt/node24/bin:$PATH npm ci --omit=dev --ignore-scripts
 ```
 
 ## 3. Signing key
@@ -45,7 +70,7 @@ Generate it on this server, as the service account
 ([key-rotation.md](key-rotation.md) explains why):
 
 ```sh
-runuser -u librepool-catalog -- node /opt/librepool/catalog/scripts/generate-keypair.ts --out /var/lib/librepool-catalog/keys
+runuser -u librepool-catalog -- /opt/node24/bin/node /opt/librepool/catalog/scripts/generate-keypair.ts --out /var/lib/librepool-catalog/keys
 ```
 
 It prints the public key and its fingerprint. The public key is the only part
@@ -65,7 +90,7 @@ After=network.target
 [Service]
 User=librepool-catalog
 WorkingDirectory=/opt/librepool/catalog
-ExecStart=/usr/bin/node src/index.ts
+ExecStart=/opt/node24/bin/node src/index.ts
 Environment=CATALOG_SIGNING_KEY_PATH=/var/lib/librepool-catalog/keys/signing-private.pem
 Environment=CATALOG_LICENSE_DB_PATH=/var/lib/librepool-catalog/licenses.db
 Restart=on-failure
@@ -87,10 +112,11 @@ journalctl -u librepool-catalog -n 20 --no-pager
 curl -fsS http://127.0.0.1:8080/healthz
 ```
 
-The journal shows the signing public key and `listening on http://127.0.0.1:8080`,
-plus an `ExperimentalWarning` about SQLite, which is expected. Stripe and email
-are not configured, so checkout and billing answer "not configured" and the
-free feed works. The service listens on loopback only; Nginx is the only way in.
+The journal shows the signing public key and `listening on http://127.0.0.1:8080`.
+Some Node versions also print an `ExperimentalWarning` about SQLite, which is
+expected. Stripe and email are not configured, so checkout and billing answer
+"not configured" and the free feed works. The service listens on loopback only;
+Nginx is the only way in.
 
 ## 5. Nginx and HTTPS (Centmin Mod)
 
@@ -98,32 +124,45 @@ free feed works. The service listens on loopback only; Nginx is the only way in.
    **DNS only** (grey cloud). Let's Encrypt and Centmin's automatic renewals
    reach the server on port 80, and Centmin's documentation says a proxied
    (orange cloud) record needs its Cloudflare DNS-API validation instead.
+   No `www.api` record is needed: the certificate covers `api` only.
 2. Create the site the way you created your others, but do not install
    WordPress: `nv -d api.librepool.com -s lelived`. Centmin needs
-   `LETSENCRYPT_DETECT='y'` in `/etc/centminmod/custom_config.inc` first. The
-   certificate covers `api.librepool.com` only, so no `www.` record is needed.
-   `nv` restarts Nginx, which interrupts every site on the server for a moment:
-   run it at a quiet time, after backing up `/usr/local/nginx/conf`.
-3. Edit `/usr/local/nginx/conf/conf.d/api.librepool.com.ssl.conf`. Keep the
-   `listen`, `server_name`, `ssl_*` and log lines. Remove the generated
-   `location` blocks and the `include` lines for PHP, static files and
-   caching. Add:
+   `LETSENCRYPT_DETECT='y'` in `/etc/centminmod/custom_config.inc` first.
+   Without `-u` it creates no FTP account. It restarts Nginx, which briefly
+   interrupts every site on the server, so back up `/usr/local/nginx/conf`
+   first and run it at a quiet time.
+3. Edit `/usr/local/nginx/conf/conf.d/api.librepool.com.ssl.conf`. It holds two
+   `server` blocks: port 80, which redirects to HTTPS, and port 443. Keep the
+   `listen`, `server_name`, `return`, `ssl_*`, header, `root` and log lines.
+   Remove the generated `location` block and these `include` lines, in both
+   blocks: `staticfiles.conf`, `503include-main.conf`, `php.conf`,
+   `pre-staticfiles-local-api.librepool.com.conf`,
+   `pre-staticfiles-global.conf` and `drop.conf`. Add:
 
    ```nginx
    # top of the file, outside server { }
    limit_req_zone $binary_remote_addr zone=librepool_catalog:10m rate=10r/s;
 
-   # inside server { }
+   # inside the port 443 server { }
    client_max_body_size 1m;
    limit_req_status 429;
+   # Certificate renewal. Port 80 redirects here, so this path must not be proxied.
+   location ^~ /.well-known/acme-challenge/ {
+       root /home/nginx/domains/api.librepool.com/public;
+   }
    location / {
        limit_req zone=librepool_catalog burst=40 nodelay;
        proxy_pass http://127.0.0.1:8080;
    }
    ```
 
-4. `nginx -t && systemctl reload nginx`. If `nginx -t` rejects `limit_req_zone`
-   where you put it, move that one line into the `http { }` block of
+   Do not leave out the `.well-known` location. Without it, renewal requests can
+   end up at the catalog server and fail, and the daily renewal job discards its
+   output, so the first sign may be an expired certificate.
+
+4. `nginx -t && systemctl reload nginx`. Warnings that `listen ... http2` is
+   deprecated are harmless. If `nginx -t` rejects `limit_req_zone` where you put
+   it, move that one line into the `http { }` block of
    `/usr/local/nginx/conf/nginx.conf`.
 
 Keep the record DNS-only. If you proxy it through Cloudflare later, set up the
@@ -138,9 +177,24 @@ curl -sD - -o /dev/null https://api.librepool.com/v1/latest
 ```
 
 The second must show a `200`, an `x-catalog-signature` header,
-`cache-control: private, no-store` and `vary: Authorization`. Then do the live
-round-trip under "Verification" in [key-rotation.md](key-rotation.md) before
-the router pins this key. Pinning needs the owner's go-ahead (rule 3 there).
+`cache-control: private, no-store` and `vary: Authorization` (Nginx adds its own
+`vary: Accept-Encoding` line too).
+
+Then check that the certificate can renew, with a trial run against Let's
+Encrypt's staging server. It leaves the real certificate alone and must report
+`Cert success`:
+
+```sh
+t=$(mktemp -d) && mkdir "$t/config" "$t/certs"
+/root/.acme.sh/acme.sh --issue --staging -d api.librepool.com \
+  -w /home/nginx/domains/api.librepool.com/public \
+  --config-home "$t/config" --cert-home "$t/certs"
+```
+
+Then do the live round-trip under "Verification" in
+[key-rotation.md](key-rotation.md). To use your own server with a router, set
+`CATALOG_BASE_URL` and `CATALOG_PUBKEY` on that router. Changing the key built
+into the project's releases needs the owner's go-ahead (rule 3 there).
 
 ## 7. Keep it current
 
@@ -159,6 +213,9 @@ on it:
 # since the last deploy that fully succeeded (the first run always deploys).
 set -eu
 umask 022
+# Use the service's Node, not whatever cron would find.
+PATH=/opt/node24/bin:$PATH
+export PATH
 repo=/opt/librepool
 state="$repo/.git/deployed"
 git -C "$repo" fetch --quiet --depth 1 origin main
