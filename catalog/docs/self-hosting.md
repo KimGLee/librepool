@@ -7,12 +7,13 @@ renewal check in step 6 are Centmin-specific. For hosted options see
 [hosting-options.md](hosting-options.md).
 
 Status: steps 1 to 6 were run on a real AlmaLinux 9.9 server with Centmin Mod
-on 2026-12-16. Step 7 ran there in an earlier form that deployed code by
-itself; the script below (seed only from cron, code deployed by hand) has been
-tested against a local stand-in repository, not on the server. Step 8 was not
-run, and neither were the backup commands it points to. Of the checks under
-"Verification" in [key-rotation.md](key-rotation.md), 1, 3 and 4 passed; 2
-(needs a license key) was not run.
+on 2026-12-16. Step 7 first ran there in an earlier form that deployed code by
+itself. The script below (seed only from cron, code deployed by hand) is now
+installed there: its cron mode and its listing have run, and it was tested
+against a local stand-in repository, but a real `deploy <commit>` has not been
+run. Step 8 was not run, and neither were the backup commands it points to. Of
+the checks under "Verification" in [key-rotation.md](key-rotation.md), 1, 3 and
+4 passed; 2 (needs a license key) was not run.
 
 ## Before you start
 
