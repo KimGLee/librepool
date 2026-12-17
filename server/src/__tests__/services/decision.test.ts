@@ -269,6 +269,29 @@ describe('decision service', () => {
     expect(or).toMatchObject({ modelId: 'inception/mercury-decide:free', keyCount: 0, decisionsThisMonth: 0 });
   });
 
+  it('counts only the credentials for each custom decision model endpoint', () => {
+    const first = addKey('custom', 'first-test-key');
+    const sibling = addKey('custom', 'sibling-test-key');
+    const second = addKey('custom', 'second-test-key');
+    addKey('cloudflare', 'acct:fixture');
+    const db = getDb();
+    db.prepare("UPDATE api_keys SET base_url = ? WHERE id IN (?, ?)").run('https://first.invalid/v1', first, sibling);
+    db.prepare("UPDATE api_keys SET base_url = ?, enabled = 0 WHERE id = ?").run('https://second.invalid/v1', second);
+    const insert = db.prepare(`
+      INSERT INTO media_models (platform, model_id, display_name, modality, priority, enabled, quota_label, key_id)
+      VALUES ('custom', ?, ?, 'decision', 20, 1, '', ?)
+    `);
+    insert.run('first-model', 'First', first);
+    insert.run('second-model', 'Second', second);
+    insert.run('unbound-model', 'Unbound', null);
+
+    const rows = listDecisionModels();
+    expect(rows.find(m => m.modelId === 'first-model')).toMatchObject({ keyCount: 2, healthyKeyCount: 2 });
+    expect(rows.find(m => m.modelId === 'second-model')).toMatchObject({ keyCount: 1, healthyKeyCount: 0 });
+    expect(rows.find(m => m.modelId === 'unbound-model')).toMatchObject({ keyCount: 0, healthyKeyCount: 0 });
+    expect(rows.find(m => m.platform === 'cloudflare')).toMatchObject({ keyCount: 1, healthyKeyCount: 1 });
+  });
+
   it('keeps decision models off the image/audio media list', () => {
     expect(listAllMediaModels().some(m => m.modality === 'decision')).toBe(false);
   });

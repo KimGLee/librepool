@@ -16,6 +16,7 @@ import { proxyFetch } from '../lib/proxy.js';
 import { recordMonthlyUsage, secondsUntilNextMonth } from './key-budget.js';
 import { noteBudgetAlerts } from './budget-alerts.js';
 import { reserveProviderCredential, type ReservedProviderCredential } from './provider-credential.js';
+import { customEndpointKeyIds } from './custom-endpoint.js';
 import { meterCloudflare, roughTokens, type CloudflareNeuronCapError } from './cloudflare-neurons.js';
 import { isOnCooldown, setCooldown } from './ratelimit.js';
 import { markKeyHealthyFromRequest } from './health.js';
@@ -1166,9 +1167,9 @@ export function listDecisionModels(): DecisionModelView[] {
   const db = getDb();
   const platforms = [...DECISION_PLATFORMS];
   const keyRows = db.prepare(`
-    SELECT platform, enabled, status FROM api_keys
+    SELECT id, platform, enabled, status FROM api_keys
      WHERE platform IN (${platforms.map(() => '?').join(', ')})
-  `).all(...platforms) as { platform: string; enabled: number; status: string }[];
+  `).all(...platforms) as { id: number; platform: string; enabled: number; status: string }[];
   const healthy = (k: { enabled: number; status: string }) => k.enabled === 1 && (k.status === 'healthy' || k.status === 'unknown');
   const monthCounts = new Map(
     (db.prepare(`
@@ -1179,7 +1180,12 @@ export function listDecisionModels(): DecisionModelView[] {
   );
   return allDecisionRows().map(row => {
     const meta = parseMeta(row.meta_json);
-    const keys = keyRows.filter(k => k.platform === row.platform);
+    const endpointKeyIds = row.platform === 'custom'
+      ? row.key_id == null ? new Set<number>() : customEndpointKeyIds(db, row.key_id)
+      : null;
+    const keys = keyRows.filter(k =>
+      k.platform === row.platform && (endpointKeyIds == null || endpointKeyIds.has(k.id)),
+    );
     return {
       id: row.id,
       platform: row.platform,
